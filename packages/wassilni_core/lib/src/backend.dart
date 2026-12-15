@@ -1,0 +1,131 @@
+import 'package:flutter/foundation.dart';
+
+import 'models.dart';
+
+/// A friendly error shown to the user as-is (Arabic message).
+class AppException implements Exception {
+  final String message;
+  AppException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// The single data layer used by every screen.
+///
+/// Two implementations:
+///  * [DemoBackend]     – runs fully in memory with demo data (no accounts needed).
+///  * [SupabaseBackend] – the real thing, talks to Supabase (database + auth).
+///
+/// The backend is a [ChangeNotifier]: whenever data changes (locally or from
+/// the server in real time) it notifies, and screens reload what they show.
+abstract class Backend extends ChangeNotifier {
+  bool get isDemo;
+
+  // ---------------- auth ----------------
+  AppUser? get currentUser;
+  Future<void> sendOtp(String phone);
+  Future<void> verifyOtp(String phone, String code, {String? fullName});
+  Future<void> signOut();
+  Future<void> updateMyName(String name);
+
+  // ---------------- shared reads ----------------
+  Future<List<Area>> areas({bool includeInactive = false});
+  Future<List<DeliveryFee>> deliveryFees();
+  Future<List<StoreCategory>> categories();
+  Future<PlatformSettings> settings();
+  Future<double?> quoteFee(String fromAreaId, String toAreaId, {String vehicle = 'motorcycle'});
+
+  // ---------------- customer ----------------
+  Future<List<Store>> stores({String? categorySlug});
+  Future<Store> store(String id);
+  Future<List<ProductSection>> sections(String storeId);
+  Future<List<Product>> products(String storeId);
+  Future<List<Offer>> activeOffers();
+  Future<List<Address>> myAddresses();
+  Future<Address> addAddress(
+      {required String areaId, required String label, required String details, double? lat, double? lng});
+  Future<void> deleteAddress(String id);
+  Future<Order> placeOrder({
+    required String storeId,
+    required List<CartLine> lines,
+    required String fulfillment,
+    String? addressId,
+    required String customerName,
+    required String customerPhone,
+    required String paymentMethod,
+    String? notes,
+    DateTime? scheduledFor,
+  });
+  Future<Order> createParcel({
+    required Place pickup,
+    required Place dropoff,
+    required String recipientName,
+    required String recipientPhone,
+    required String description,
+    required String size,
+    required bool fragile,
+    required String customerName,
+    required String customerPhone,
+    required String feePayer,
+    required String paymentMethod,
+    String? notes,
+  });
+  Future<List<Order>> myOrders();
+  Future<Order> order(String id);
+  Future<Map<String, dynamic>> tracking(String orderId);
+  Future<void> cancelMyOrder(String orderId, {String? reason});
+  Future<void> confirmParcelPrice(String orderId);
+  Future<void> respondToChange(String requestId, bool approve);
+  Future<void> rateOrder(String orderId, int courierStars, {int? storeStars, String? comment});
+  Future<void> remindWhenOpen(String storeId);
+  Future<List<AppNotification>> notifications();
+  Future<void> markNotificationsRead();
+  Future<void> submitComplaint({required String subject, required String body, String category, String? orderId});
+  Future<List<Complaint>> myComplaints();
+
+  // ---------------- admin ----------------
+  Future<DashboardStats> dashboardStats();
+  Future<List<Order>> allOrders({String? statusGroup, String? search});
+  Future<List<AdminAlert>> alerts({bool openOnly = true});
+  Future<void> resolveAlert(String alertId, String note);
+  Future<void> adminCancelOrder(String orderId, String reason);
+  Future<void> adminSetParcelPrice(String orderId, double fee, String vehicle, String reason);
+  Future<void> adminProposeChange(String orderId, String description, double? newTotal);
+  Future<void> adminRecordPhoneAnswer(String requestId, bool approve);
+  Future<void> adminRedispatch(String orderId);
+  Future<void> adminAssignCourier(String orderId, String courierId);
+
+  Future<List<Store>> adminStores();
+  Future<Store> saveStore(Store store, {String? ownerName, String? ownerPhone});
+  Future<List<Product>> adminProducts({String? storeId, String? approvalStatus});
+  Future<Product> saveProduct(Product product);
+  Future<void> reviewProduct(String productId, bool approve, {String? reason});
+  Future<void> addSection(String storeId, String name);
+
+  Future<List<Offer>> adminOffers();
+  Future<void> reviewOffer(String offerId, bool approve);
+
+  Future<List<Courier>> couriers();
+  Future<void> inviteCourier({
+    required String name,
+    required String phone,
+    required String vehicleType,
+    required String vehicleOwner,
+    String? plate,
+    String? licenseNumber,
+    DateTime? licenseExpiry,
+  });
+  Future<void> updateCourier(Courier courier);
+
+  Future<void> saveArea(Area area);
+  Future<void> saveFee(DeliveryFee fee);
+  Future<void> saveSettings(PlatformSettings settings);
+
+  Future<List<Complaint>> allComplaints();
+  Future<void> updateComplaint(String complaintId, {String? status, String? reply, bool internal = false});
+
+  Future<FinanceReport> financeReport(DateTime from, DateTime to);
+  Future<void> recordSettlement(
+      {required String partyType, required String partyId, required DateTime from, required DateTime to,
+      required double amount, required String method, String? notes});
+}

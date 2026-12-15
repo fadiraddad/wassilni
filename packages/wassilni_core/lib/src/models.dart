@@ -1,0 +1,963 @@
+// Data models shared by all Wassilni apps. Field names follow the database.
+
+DateTime? _dt(dynamic v) => v == null ? null : DateTime.parse(v as String).toLocal();
+double _d(dynamic v) => v == null ? 0 : (v as num).toDouble();
+double? _dn(dynamic v) => v == null ? null : (v as num).toDouble();
+
+enum UserRole { admin, customer, storeOwner, courier }
+
+UserRole roleFromDb(String? r) => switch (r) {
+      'admin' => UserRole.admin,
+      'store_owner' => UserRole.storeOwner,
+      'courier' => UserRole.courier,
+      _ => UserRole.customer,
+    };
+
+String roleToDb(UserRole r) => switch (r) {
+      UserRole.admin => 'admin',
+      UserRole.storeOwner => 'store_owner',
+      UserRole.courier => 'courier',
+      UserRole.customer => 'customer',
+    };
+
+class AppUser {
+  final String id;
+  final String name;
+  final String phone;
+  final UserRole role;
+  const AppUser({required this.id, required this.name, required this.phone, required this.role});
+  AppUser copyWith({String? name}) => AppUser(id: id, name: name ?? this.name, phone: phone, role: role);
+}
+
+class Area {
+  final String id;
+  final String name;
+  final String code;
+  final bool isActive;
+  final int sortOrder;
+  const Area({required this.id, required this.name, required this.code, this.isActive = true, this.sortOrder = 0});
+  factory Area.fromJson(Map<String, dynamic> j) => Area(
+      id: j['id'], name: j['name'], code: j['code'], isActive: j['is_active'] ?? true, sortOrder: j['sort_order'] ?? 0);
+  Area copyWith({String? name, String? code, bool? isActive}) => Area(
+      id: id, name: name ?? this.name, code: code ?? this.code, isActive: isActive ?? this.isActive, sortOrder: sortOrder);
+}
+
+class DeliveryFee {
+  final String id;
+  final String fromAreaId;
+  final String toAreaId;
+  final String vehicleType; // motorcycle | car
+  final double fee;
+  final bool isActive;
+  const DeliveryFee(
+      {required this.id,
+      required this.fromAreaId,
+      required this.toAreaId,
+      required this.vehicleType,
+      required this.fee,
+      this.isActive = true});
+  factory DeliveryFee.fromJson(Map<String, dynamic> j) => DeliveryFee(
+      id: j['id'],
+      fromAreaId: j['from_area_id'],
+      toAreaId: j['to_area_id'],
+      vehicleType: j['vehicle_type'],
+      fee: _d(j['fee']),
+      isActive: j['is_active'] ?? true);
+  DeliveryFee copyWith({double? fee, bool? isActive}) => DeliveryFee(
+      id: id,
+      fromAreaId: fromAreaId,
+      toAreaId: toAreaId,
+      vehicleType: vehicleType,
+      fee: fee ?? this.fee,
+      isActive: isActive ?? this.isActive);
+}
+
+class StoreCategory {
+  final String id;
+  final String slug; // restaurants | drinks_sweets | grocery
+  final String name;
+  const StoreCategory({required this.id, required this.slug, required this.name});
+  factory StoreCategory.fromJson(Map<String, dynamic> j) => StoreCategory(id: j['id'], slug: j['slug'], name: j['name']);
+}
+
+class Store {
+  final String id;
+  final String name;
+  final String? description;
+  final String? categoryId;
+  final String? categorySlug;
+  final String areaId;
+  final List<String> servedAreaIds;
+  final bool isOpen;
+  final bool isFeatured;
+  final bool isApproved;
+  final bool isSuspended;
+  final bool pickupEnabled;
+  final bool scheduledOrdersEnabled;
+  final int avgPrepMinutes;
+  final double rating;
+  final int ratingCount;
+  final int completedOrders;
+  final DateTime createdAt;
+  // admin-only
+  final String? phone;
+  final String? addressText;
+  final String? ownerId;
+  final double? commissionPct;
+  final double? lat;
+  final double? lng;
+
+  const Store({
+    required this.id,
+    required this.name,
+    this.description,
+    this.categoryId,
+    this.categorySlug,
+    required this.areaId,
+    this.servedAreaIds = const [],
+    this.isOpen = false,
+    this.isFeatured = false,
+    this.isApproved = true,
+    this.isSuspended = false,
+    this.pickupEnabled = true,
+    this.scheduledOrdersEnabled = false,
+    this.avgPrepMinutes = 20,
+    this.rating = 0,
+    this.ratingCount = 0,
+    this.completedOrders = 0,
+    required this.createdAt,
+    this.phone,
+    this.addressText,
+    this.ownerId,
+    this.commissionPct,
+    this.lat,
+    this.lng,
+  });
+
+  bool get isNew => DateTime.now().difference(createdAt).inDays <= 30;
+  bool serves(String areaId) => areaId == this.areaId || servedAreaIds.contains(areaId);
+
+  factory Store.fromJson(Map<String, dynamic> j) => Store(
+        id: j['id'],
+        name: j['name'],
+        description: j['description'],
+        categoryId: j['category_id'],
+        categorySlug: j['category_slug'],
+        areaId: j['area_id'],
+        servedAreaIds: ((j['served_area_ids'] as List?) ?? const []).cast<String>(),
+        isOpen: j['is_open'] ?? false,
+        isFeatured: j['is_featured'] ?? false,
+        isApproved: j['is_approved'] ?? true,
+        isSuspended: j['is_suspended'] ?? false,
+        pickupEnabled: j['pickup_enabled'] ?? true,
+        scheduledOrdersEnabled: j['scheduled_orders_enabled'] ?? false,
+        avgPrepMinutes: j['avg_prep_minutes'] ?? 20,
+        rating: _d(j['rating_avg']),
+        ratingCount: j['rating_count'] ?? 0,
+        completedOrders: j['completed_orders'] ?? 0,
+        createdAt: _dt(j['created_at']) ?? DateTime.now(),
+        phone: j['phone'],
+        addressText: j['address_text'],
+        ownerId: j['owner_id'],
+        commissionPct: _dn(j['commission_pct']),
+        lat: _dn(j['latitude']),
+        lng: _dn(j['longitude']),
+      );
+
+  Store copyWith({
+    String? name,
+    String? description,
+    String? categoryId,
+    String? categorySlug,
+    String? areaId,
+    List<String>? servedAreaIds,
+    bool? isOpen,
+    bool? isFeatured,
+    bool? isApproved,
+    bool? isSuspended,
+    bool? pickupEnabled,
+    bool? scheduledOrdersEnabled,
+    int? avgPrepMinutes,
+    String? phone,
+    String? addressText,
+    double? commissionPct,
+    bool clearCommission = false,
+    int? completedOrders,
+  }) =>
+      Store(
+        id: id,
+        name: name ?? this.name,
+        description: description ?? this.description,
+        categoryId: categoryId ?? this.categoryId,
+        categorySlug: categorySlug ?? this.categorySlug,
+        areaId: areaId ?? this.areaId,
+        servedAreaIds: servedAreaIds ?? this.servedAreaIds,
+        isOpen: isOpen ?? this.isOpen,
+        isFeatured: isFeatured ?? this.isFeatured,
+        isApproved: isApproved ?? this.isApproved,
+        isSuspended: isSuspended ?? this.isSuspended,
+        pickupEnabled: pickupEnabled ?? this.pickupEnabled,
+        scheduledOrdersEnabled: scheduledOrdersEnabled ?? this.scheduledOrdersEnabled,
+        avgPrepMinutes: avgPrepMinutes ?? this.avgPrepMinutes,
+        rating: rating,
+        ratingCount: ratingCount,
+        completedOrders: completedOrders ?? this.completedOrders,
+        createdAt: createdAt,
+        phone: phone ?? this.phone,
+        addressText: addressText ?? this.addressText,
+        ownerId: ownerId,
+        commissionPct: clearCommission ? null : (commissionPct ?? this.commissionPct),
+        lat: lat,
+        lng: lng,
+      );
+}
+
+class ProductSection {
+  final String id;
+  final String storeId;
+  final String name;
+  final int sortOrder;
+  const ProductSection({required this.id, required this.storeId, required this.name, this.sortOrder = 0});
+  factory ProductSection.fromJson(Map<String, dynamic> j) =>
+      ProductSection(id: j['id'], storeId: j['store_id'], name: j['name'], sortOrder: j['sort_order'] ?? 0);
+}
+
+class Product {
+  final String id;
+  final String storeId;
+  final String? sectionId;
+  final String name;
+  final String? description;
+  final double price;
+  final bool isAvailable;
+  final String approvalStatus; // pending | approved | rejected
+  final double discountPct;
+  final String? imageUrl;
+  const Product({
+    required this.id,
+    required this.storeId,
+    this.sectionId,
+    required this.name,
+    this.description,
+    required this.price,
+    this.isAvailable = true,
+    this.approvalStatus = 'approved',
+    this.discountPct = 0,
+    this.imageUrl,
+  });
+  double get finalPrice => double.parse((price * (1 - discountPct / 100)).toStringAsFixed(2));
+  factory Product.fromJson(Map<String, dynamic> j, {double discount = 0}) => Product(
+        id: j['id'],
+        storeId: j['store_id'],
+        sectionId: j['category_id'],
+        name: j['name'],
+        description: j['description'],
+        price: _d(j['price']),
+        isAvailable: j['is_available'] ?? true,
+        approvalStatus: j['approval_status'] ?? 'approved',
+        discountPct: discount,
+        imageUrl: j['image_url'],
+      );
+  Product copyWith({String? name, String? description, double? price, bool? isAvailable, String? approvalStatus,
+          double? discountPct, String? sectionId}) =>
+      Product(
+        id: id,
+        storeId: storeId,
+        sectionId: sectionId ?? this.sectionId,
+        name: name ?? this.name,
+        description: description ?? this.description,
+        price: price ?? this.price,
+        isAvailable: isAvailable ?? this.isAvailable,
+        approvalStatus: approvalStatus ?? this.approvalStatus,
+        discountPct: discountPct ?? this.discountPct,
+        imageUrl: imageUrl,
+      );
+}
+
+class Offer {
+  final String id;
+  final String storeId;
+  final String? storeName;
+  final String? productId;
+  final String title;
+  final String? description;
+  final double discountPct;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final String status; // pending | approved | rejected | cancelled
+  final bool isPaid;
+  final double price;
+  const Offer({
+    required this.id,
+    required this.storeId,
+    this.storeName,
+    this.productId,
+    required this.title,
+    this.description,
+    required this.discountPct,
+    required this.startsAt,
+    required this.endsAt,
+    required this.status,
+    this.isPaid = false,
+    this.price = 0,
+  });
+  bool get isActive => status == 'approved' && DateTime.now().isAfter(startsAt) && DateTime.now().isBefore(endsAt);
+  factory Offer.fromJson(Map<String, dynamic> j) => Offer(
+        id: j['id'],
+        storeId: j['store_id'],
+        storeName: j['stores']?['name'] ?? j['store_name'],
+        productId: j['product_id'],
+        title: j['title'],
+        description: j['description'],
+        discountPct: _d(j['discount_pct']),
+        startsAt: _dt(j['starts_at'])!,
+        endsAt: _dt(j['ends_at'])!,
+        status: j['status'],
+        isPaid: j['is_paid'] ?? false,
+        price: _d(j['price']),
+      );
+  Offer copyWith({String? status}) => Offer(
+      id: id,
+      storeId: storeId,
+      storeName: storeName,
+      productId: productId,
+      title: title,
+      description: description,
+      discountPct: discountPct,
+      startsAt: startsAt,
+      endsAt: endsAt,
+      status: status ?? this.status,
+      isPaid: isPaid,
+      price: price);
+}
+
+class Address {
+  final String id;
+  final String areaId;
+  final String label;
+  final String details;
+  final double? lat;
+  final double? lng;
+  final bool isDefault;
+  const Address(
+      {required this.id,
+      required this.areaId,
+      required this.label,
+      required this.details,
+      this.lat,
+      this.lng,
+      this.isDefault = false});
+  factory Address.fromJson(Map<String, dynamic> j) => Address(
+      id: j['id'],
+      areaId: j['area_id'],
+      label: j['label'],
+      details: j['details'] ?? '',
+      lat: _dn(j['latitude']),
+      lng: _dn(j['longitude']),
+      isDefault: j['is_default'] ?? false);
+}
+
+class OrderItem {
+  final String? productId;
+  final String name;
+  final double unitPrice;
+  final double discountPct;
+  final int quantity;
+  final double lineTotal;
+  final String? notes;
+  const OrderItem(
+      {this.productId,
+      required this.name,
+      required this.unitPrice,
+      this.discountPct = 0,
+      required this.quantity,
+      required this.lineTotal,
+      this.notes});
+  factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
+      productId: j['product_id'],
+      name: j['product_name'],
+      unitPrice: _d(j['unit_price']),
+      discountPct: _d(j['discount_pct']),
+      quantity: j['quantity'],
+      lineTotal: _d(j['line_total']),
+      notes: j['notes']);
+}
+
+class StatusEvent {
+  final String status;
+  final DateTime at;
+  final String? note;
+  const StatusEvent(this.status, this.at, [this.note]);
+  factory StatusEvent.fromJson(Map<String, dynamic> j) => StatusEvent(j['status'], _dt(j['created_at'])!, j['notes']);
+}
+
+class ChangeRequest {
+  final String id;
+  final String description;
+  final double? newTotal;
+  final DateTime expiresAt;
+  final String status;
+  const ChangeRequest(
+      {required this.id, required this.description, this.newTotal, required this.expiresAt, this.status = 'pending'});
+  factory ChangeRequest.fromJson(Map<String, dynamic> j) => ChangeRequest(
+      id: j['id'],
+      description: j['description'],
+      newTotal: _dn(j['new_total']),
+      expiresAt: _dt(j['expires_at'])!,
+      status: j['status'] ?? 'pending');
+}
+
+/// Order kinds: store_order | store_courier_request | personal_parcel
+/// Statuses: pending_review, pending_store, preparing, ready, awaiting_courier,
+///           picked_up, delivered, cancelled, rejected, on_hold
+class Order {
+  final String id;
+  final int number;
+  final String kind;
+  final String status;
+  final String fulfillment; // delivery | pickup
+  final String? customerId;
+  final String? storeId;
+  final String? storeName;
+  final String? courierId;
+  final String? courierName;
+  final String? courierPhone;
+  final String? customerName;
+  final String? customerPhone;
+  final String? recipientName;
+  final String? recipientPhone;
+  final String? pickupAreaId;
+  final String? pickupText;
+  final String? dropoffAreaId;
+  final String? dropoffText;
+  final String? parcelDescription;
+  final String? parcelSize;
+  final bool parcelFragile;
+  final double subtotal;
+  final double discountTotal;
+  final double deliveryFee;
+  final double total;
+  final String feePayer;
+  final String paymentMethod; // cash | card
+  final String paymentStatus;
+  final double storeCommissionAmount;
+  final double? courierEarning;
+  final double? platformDeliveryShare;
+  final String? notes;
+  final int? prepMinutes;
+  final DateTime? scheduledFor;
+  final DateTime? expectedReadyAt;
+  final DateTime createdAt;
+  final DateTime? deliveredAt;
+  final String? cancelReason;
+  final String? rejectReason;
+  final String vehicleType;
+  final DateTime? feeOverrideAt;
+  final String? feeOverrideReason;
+  final List<OrderItem> items;
+  final List<StatusEvent> history;
+  final ChangeRequest? pendingChange;
+  final bool rated;
+
+  const Order({
+    required this.id,
+    required this.number,
+    required this.kind,
+    required this.status,
+    this.fulfillment = 'delivery',
+    this.customerId,
+    this.storeId,
+    this.storeName,
+    this.courierId,
+    this.courierName,
+    this.courierPhone,
+    this.customerName,
+    this.customerPhone,
+    this.recipientName,
+    this.recipientPhone,
+    this.pickupAreaId,
+    this.pickupText,
+    this.dropoffAreaId,
+    this.dropoffText,
+    this.parcelDescription,
+    this.parcelSize,
+    this.parcelFragile = false,
+    this.subtotal = 0,
+    this.discountTotal = 0,
+    this.deliveryFee = 0,
+    this.total = 0,
+    this.feePayer = 'customer',
+    this.paymentMethod = 'cash',
+    this.paymentStatus = 'pending',
+    this.storeCommissionAmount = 0,
+    this.courierEarning,
+    this.platformDeliveryShare,
+    this.notes,
+    this.prepMinutes,
+    this.scheduledFor,
+    this.expectedReadyAt,
+    required this.createdAt,
+    this.deliveredAt,
+    this.cancelReason,
+    this.rejectReason,
+    this.vehicleType = 'motorcycle',
+    this.feeOverrideAt,
+    this.feeOverrideReason,
+    this.items = const [],
+    this.history = const [],
+    this.pendingChange,
+    this.rated = false,
+  });
+
+  bool get isFinished => const {'delivered', 'cancelled', 'rejected'}.contains(status);
+  bool get isActive => !isFinished;
+  bool get isParcel => kind == 'personal_parcel';
+  bool get canCustomerCancel =>
+      (kind == 'store_order' && status == 'pending_store') ||
+      (kind == 'personal_parcel' && (status == 'pending_review' || status == 'awaiting_courier'));
+  bool get awaitingPriceConfirmation => status == 'pending_review' && feeOverrideAt != null;
+
+  factory Order.fromJson(Map<String, dynamic> j) => Order(
+        id: j['id'],
+        number: (j['order_number'] as num).toInt(),
+        kind: j['kind'],
+        status: j['status'],
+        fulfillment: j['fulfillment'] ?? 'delivery',
+        customerId: j['customer_id'],
+        storeId: j['store_id'],
+        storeName: j['stores']?['name'],
+        courierId: j['courier_id'],
+        courierName: j['courier']?['full_name'],
+        courierPhone: j['courier']?['phone'],
+        customerName: j['customer_name'],
+        customerPhone: j['customer_phone'],
+        recipientName: j['recipient_name'],
+        recipientPhone: j['recipient_phone'],
+        pickupAreaId: j['pickup_area_id'],
+        pickupText: j['pickup_text'],
+        dropoffAreaId: j['dropoff_area_id'],
+        dropoffText: j['dropoff_text'],
+        parcelDescription: j['parcel_description'],
+        parcelSize: j['parcel_size'],
+        parcelFragile: j['parcel_fragile'] ?? false,
+        subtotal: _d(j['subtotal']),
+        discountTotal: _d(j['discount_total']),
+        deliveryFee: _d(j['delivery_fee']),
+        total: _d(j['total']),
+        feePayer: j['fee_payer'] ?? 'customer',
+        paymentMethod: j['payment_method'] ?? 'cash',
+        paymentStatus: j['payment_status'] ?? 'pending',
+        storeCommissionAmount: _d(j['store_commission_amount']),
+        courierEarning: _dn(j['courier_earning']),
+        platformDeliveryShare: _dn(j['platform_delivery_share']),
+        notes: j['customer_notes'],
+        prepMinutes: j['prep_minutes'],
+        scheduledFor: _dt(j['scheduled_for']),
+        expectedReadyAt: _dt(j['expected_ready_at']),
+        createdAt: _dt(j['created_at'])!,
+        deliveredAt: _dt(j['delivered_at']),
+        cancelReason: j['cancel_reason'],
+        rejectReason: j['reject_reason'],
+        vehicleType: j['vehicle_type'] ?? 'motorcycle',
+        feeOverrideAt: _dt(j['fee_override_at']),
+        feeOverrideReason: j['fee_override_reason'],
+        items: ((j['order_items'] as List?) ?? const [])
+            .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        history: (((j['order_status_history'] as List?) ?? const [])
+                .map((e) => StatusEvent.fromJson(e as Map<String, dynamic>))
+                .toList())
+          ..sort((a, b) => a.at.compareTo(b.at)),
+        pendingChange: (() {
+          final l = ((j['order_change_requests'] as List?) ?? const [])
+              .cast<Map<String, dynamic>>()
+              .where((e) => e['status'] == 'pending');
+          return l.isEmpty ? null : ChangeRequest.fromJson(l.first);
+        })(),
+        rated: ((j['ratings'] as List?) ?? const []).isNotEmpty,
+      );
+}
+
+class AdminAlert {
+  final String id;
+  final String type;
+  final String message;
+  final String? orderId;
+  final int? orderNumber;
+  final String status; // open | resolved
+  final String? resolutionNote;
+  final DateTime createdAt;
+  final DateTime? resolvedAt;
+  const AdminAlert({
+    required this.id,
+    required this.type,
+    required this.message,
+    this.orderId,
+    this.orderNumber,
+    this.status = 'open',
+    this.resolutionNote,
+    required this.createdAt,
+    this.resolvedAt,
+  });
+  bool get isOpen => status == 'open';
+  factory AdminAlert.fromJson(Map<String, dynamic> j) => AdminAlert(
+        id: j['id'],
+        type: j['type'],
+        message: j['message'],
+        orderId: j['order_id'],
+        orderNumber: (j['orders']?['order_number'] as num?)?.toInt(),
+        status: j['status'],
+        resolutionNote: j['resolution_note'],
+        createdAt: _dt(j['created_at'])!,
+        resolvedAt: _dt(j['resolved_at']),
+      );
+}
+
+class Courier {
+  final String id;
+  final String name;
+  final String phone;
+  final String vehicleType;
+  final String vehicleOwner; // own | company
+  final String? vehiclePlate;
+  final double? platformPct;
+  final String? licenseNumber;
+  final DateTime? licenseExpiry;
+  final String documentsStatus;
+  final bool isApproved;
+  final bool isSuspended;
+  final String? suspensionReason;
+  final bool isOnline;
+  final bool isBusy;
+  final double rating;
+  final int ratingCount;
+  final bool isInvite; // invited by admin but hasn't signed in yet
+  const Courier({
+    required this.id,
+    required this.name,
+    required this.phone,
+    this.vehicleType = 'motorcycle',
+    this.vehicleOwner = 'own',
+    this.vehiclePlate,
+    this.platformPct,
+    this.licenseNumber,
+    this.licenseExpiry,
+    this.documentsStatus = 'pending',
+    this.isApproved = false,
+    this.isSuspended = false,
+    this.suspensionReason,
+    this.isOnline = false,
+    this.isBusy = false,
+    this.rating = 0,
+    this.ratingCount = 0,
+    this.isInvite = false,
+  });
+  factory Courier.fromJson(Map<String, dynamic> j, {bool busy = false}) => Courier(
+        id: j['user_id'],
+        name: j['profiles']?['full_name'] ?? '',
+        phone: j['profiles']?['phone'] ?? '',
+        vehicleType: j['vehicle_type'],
+        vehicleOwner: j['vehicle_owner'],
+        vehiclePlate: j['vehicle_plate'],
+        platformPct: _dn(j['platform_pct']),
+        licenseNumber: j['license_number'],
+        licenseExpiry: j['license_expiry'] == null ? null : DateTime.parse(j['license_expiry']),
+        documentsStatus: j['documents_status'],
+        isApproved: j['is_approved'] ?? false,
+        isSuspended: j['is_suspended'] ?? false,
+        suspensionReason: j['suspension_reason'],
+        isOnline: j['is_online'] ?? false,
+        isBusy: busy,
+        rating: _d(j['rating_avg']),
+        ratingCount: j['rating_count'] ?? 0,
+      );
+  Courier copyWith({
+    bool? isApproved,
+    bool? isSuspended,
+    String? suspensionReason,
+    bool? isOnline,
+    bool? isBusy,
+    String? documentsStatus,
+    double? platformPct,
+    bool clearPct = false,
+    String? vehicleOwner,
+    String? vehicleType,
+    DateTime? licenseExpiry,
+  }) =>
+      Courier(
+        id: id,
+        name: name,
+        phone: phone,
+        vehicleType: vehicleType ?? this.vehicleType,
+        vehicleOwner: vehicleOwner ?? this.vehicleOwner,
+        vehiclePlate: vehiclePlate,
+        platformPct: clearPct ? null : (platformPct ?? this.platformPct),
+        licenseNumber: licenseNumber,
+        licenseExpiry: licenseExpiry ?? this.licenseExpiry,
+        documentsStatus: documentsStatus ?? this.documentsStatus,
+        isApproved: isApproved ?? this.isApproved,
+        isSuspended: isSuspended ?? this.isSuspended,
+        suspensionReason: suspensionReason ?? this.suspensionReason,
+        isOnline: isOnline ?? this.isOnline,
+        isBusy: isBusy ?? this.isBusy,
+        rating: rating,
+        ratingCount: ratingCount,
+        isInvite: isInvite,
+      );
+}
+
+class ComplaintMessage {
+  final String? authorName;
+  final bool fromAdmin;
+  final String body;
+  final bool isInternal;
+  final DateTime at;
+  const ComplaintMessage(
+      {this.authorName, required this.fromAdmin, required this.body, this.isInternal = false, required this.at});
+}
+
+class Complaint {
+  final String id;
+  final int number;
+  final String subject;
+  final String category;
+  final String submitterRole;
+  final String? submitterName;
+  final String? orderId;
+  final int? orderNumber;
+  final String status; // new | in_review | awaiting_reply | resolved | closed
+  final DateTime createdAt;
+  final List<ComplaintMessage> messages;
+  const Complaint({
+    required this.id,
+    required this.number,
+    required this.subject,
+    required this.category,
+    required this.submitterRole,
+    this.submitterName,
+    this.orderId,
+    this.orderNumber,
+    required this.status,
+    required this.createdAt,
+    this.messages = const [],
+  });
+  Complaint copyWith({String? status, List<ComplaintMessage>? messages}) => Complaint(
+      id: id,
+      number: number,
+      subject: subject,
+      category: category,
+      submitterRole: submitterRole,
+      submitterName: submitterName,
+      orderId: orderId,
+      orderNumber: orderNumber,
+      status: status ?? this.status,
+      createdAt: createdAt,
+      messages: messages ?? this.messages);
+}
+
+class AppNotification {
+  final String id;
+  final String title;
+  final String body;
+  final DateTime at;
+  final bool read;
+  final Map<String, dynamic> data;
+  const AppNotification(
+      {required this.id, required this.title, required this.body, required this.at, this.read = false, this.data = const {}});
+}
+
+/// Everything the admin can change from «إعدادات المنصة» and «إعدادات التوصيل».
+class PlatformSettings {
+  String platformName;
+  String slogan;
+  String supportWhatsapp;
+  String supportMessage;
+  double storeCommissionPct;
+  double courierPlatformPctOwn;
+  double courierPlatformPctCompany;
+  bool cardPaymentEnabled;
+  bool carDeliveryEnabled;
+  bool personalParcelEnabled;
+  bool storeCourierRequestEnabled;
+  int storeResponseAlertSeconds;
+  int courierAcceptTimeoutSeconds;
+  int dispatchLeadMinutes;
+  int storeDelayAlertMinutes;
+  int courierNearMeters;
+  int modifiedOrderTimeoutMinutes;
+  String modifiedOrderTimeoutAction; // cancel | keep_original
+  int freeOffersPer30Days;
+
+  PlatformSettings({
+    this.platformName = 'وصّللي',
+    this.slogan = 'اطلبها... وبتوصلك لعندك!',
+    this.supportWhatsapp = '+970590000000',
+    this.supportMessage = 'فريق وصّللي جاهز لمساعدتك',
+    this.storeCommissionPct = 10,
+    this.courierPlatformPctOwn = 10,
+    this.courierPlatformPctCompany = 30,
+    this.cardPaymentEnabled = false,
+    this.carDeliveryEnabled = false,
+    this.personalParcelEnabled = true,
+    this.storeCourierRequestEnabled = true,
+    this.storeResponseAlertSeconds = 20,
+    this.courierAcceptTimeoutSeconds = 20,
+    this.dispatchLeadMinutes = 10,
+    this.storeDelayAlertMinutes = 10,
+    this.courierNearMeters = 500,
+    this.modifiedOrderTimeoutMinutes = 30,
+    this.modifiedOrderTimeoutAction = 'cancel',
+    this.freeOffersPer30Days = 1,
+  });
+
+  factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
+        platformName: j['platform_name'] ?? 'وصّللي',
+        slogan: j['platform_slogan'] ?? '',
+        supportWhatsapp: j['support_whatsapp'] ?? '',
+        supportMessage: j['support_message'] ?? '',
+        storeCommissionPct: _d(j['store_commission_pct'] ?? 10),
+        courierPlatformPctOwn: _d(j['courier_platform_pct_own'] ?? 10),
+        courierPlatformPctCompany: _d(j['courier_platform_pct_company'] ?? 30),
+        cardPaymentEnabled: j['card_payment_enabled'] ?? false,
+        carDeliveryEnabled: j['car_delivery_enabled'] ?? false,
+        personalParcelEnabled: j['personal_parcel_enabled'] ?? true,
+        storeCourierRequestEnabled: j['store_courier_request_enabled'] ?? true,
+        storeResponseAlertSeconds: j['store_response_alert_seconds'] ?? 20,
+        courierAcceptTimeoutSeconds: j['courier_accept_timeout_seconds'] ?? 20,
+        dispatchLeadMinutes: j['dispatch_lead_minutes'] ?? 10,
+        storeDelayAlertMinutes: j['store_delay_alert_minutes'] ?? 10,
+        courierNearMeters: j['courier_near_meters'] ?? 500,
+        modifiedOrderTimeoutMinutes: j['modified_order_timeout_minutes'] ?? 30,
+        modifiedOrderTimeoutAction: j['modified_order_timeout_action'] ?? 'cancel',
+        freeOffersPer30Days: j['free_offers_per_30_days'] ?? 1,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'platform_name': platformName,
+        'platform_slogan': slogan,
+        'support_whatsapp': supportWhatsapp,
+        'support_message': supportMessage,
+        'store_commission_pct': storeCommissionPct,
+        'courier_platform_pct_own': courierPlatformPctOwn,
+        'courier_platform_pct_company': courierPlatformPctCompany,
+        'card_payment_enabled': cardPaymentEnabled,
+        'car_delivery_enabled': carDeliveryEnabled,
+        'personal_parcel_enabled': personalParcelEnabled,
+        'store_courier_request_enabled': storeCourierRequestEnabled,
+        'store_response_alert_seconds': storeResponseAlertSeconds,
+        'courier_accept_timeout_seconds': courierAcceptTimeoutSeconds,
+        'dispatch_lead_minutes': dispatchLeadMinutes,
+        'store_delay_alert_minutes': storeDelayAlertMinutes,
+        'courier_near_meters': courierNearMeters,
+        'modified_order_timeout_minutes': modifiedOrderTimeoutMinutes,
+        'modified_order_timeout_action': modifiedOrderTimeoutAction,
+        'free_offers_per_30_days': freeOffersPer30Days,
+      };
+
+  PlatformSettings copy() => PlatformSettings.fromJson(toJson());
+}
+
+class DashboardStats {
+  final int newOrders;
+  final int activeOrders;
+  final int openStores;
+  final int onlineCouriers;
+  final int freeCouriers;
+  final int openAlerts;
+  final int todayOrders;
+  final int todayDelivered;
+  final double todaySales;
+  final double todayPlatformRevenue;
+  final int pendingProducts;
+  final int pendingOffers;
+  final int openComplaints;
+  const DashboardStats({
+    this.newOrders = 0,
+    this.activeOrders = 0,
+    this.openStores = 0,
+    this.onlineCouriers = 0,
+    this.freeCouriers = 0,
+    this.openAlerts = 0,
+    this.todayOrders = 0,
+    this.todayDelivered = 0,
+    this.todaySales = 0,
+    this.todayPlatformRevenue = 0,
+    this.pendingProducts = 0,
+    this.pendingOffers = 0,
+    this.openComplaints = 0,
+  });
+  factory DashboardStats.fromJson(Map<String, dynamic> j) => DashboardStats(
+        newOrders: j['new_orders'] ?? 0,
+        activeOrders: j['active_orders'] ?? 0,
+        openStores: j['open_stores'] ?? 0,
+        onlineCouriers: j['online_couriers'] ?? 0,
+        freeCouriers: j['free_couriers'] ?? 0,
+        openAlerts: j['open_alerts'] ?? 0,
+        todayOrders: j['today_orders'] ?? 0,
+        todayDelivered: j['today_delivered'] ?? 0,
+        todaySales: _d(j['today_sales']),
+        todayPlatformRevenue: _d(j['today_platform_revenue']),
+        pendingProducts: j['pending_products'] ?? 0,
+        pendingOffers: j['pending_offers'] ?? 0,
+        openComplaints: j['open_complaints'] ?? 0,
+      );
+}
+
+class PartyBalance {
+  final String id;
+  final String name;
+  final int count; // orders or deliveries
+  final double amount; // sales or earnings
+  final double balance; // + platform owes them, - they owe the platform
+  const PartyBalance(
+      {required this.id, required this.name, required this.count, required this.amount, required this.balance});
+}
+
+class FinanceReport {
+  final double commissions;
+  final double deliveryShare;
+  final double ads;
+  final List<PartyBalance> stores;
+  final List<PartyBalance> couriers;
+  const FinanceReport(
+      {this.commissions = 0, this.deliveryShare = 0, this.ads = 0, this.stores = const [], this.couriers = const []});
+  double get platformTotal => commissions + deliveryShare + ads;
+  factory FinanceReport.fromJson(Map<String, dynamic> j) {
+    final p = (j['platform'] as Map?) ?? const {};
+    return FinanceReport(
+      commissions: _d(p['commissions']),
+      deliveryShare: _d(p['delivery_share']),
+      ads: _d(p['ads']),
+      stores: ((j['stores'] as List?) ?? const [])
+          .map((e) => PartyBalance(
+              id: e['id'], name: e['name'], count: e['orders'] ?? 0, amount: _d(e['sales']), balance: _d(e['balance'])))
+          .toList(),
+      couriers: ((j['couriers'] as List?) ?? const [])
+          .map((e) => PartyBalance(
+              id: e['id'],
+              name: e['name'],
+              count: e['deliveries'] ?? 0,
+              amount: _d(e['earnings']),
+              balance: _d(e['balance'])))
+          .toList(),
+    );
+  }
+}
+
+/// A line in the customer's cart (kept on the phone).
+class CartLine {
+  final Product product;
+  int quantity;
+  String? notes;
+  CartLine(this.product, this.quantity, {this.notes});
+}
+
+/// Where a parcel is picked up / dropped off.
+class Place {
+  final String areaId;
+  final String text;
+  final double? lat;
+  final double? lng;
+  const Place({required this.areaId, required this.text, this.lat, this.lng});
+  Map<String, dynamic> toJson() => {'area_id': areaId, 'text': text, 'lat': lat, 'lng': lng};
+}

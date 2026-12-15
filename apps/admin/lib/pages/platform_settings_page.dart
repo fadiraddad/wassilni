@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:wassilni_core/wassilni_core.dart';
+
+import '../shell.dart';
+
+class PlatformSettingsPage extends StatelessWidget {
+  const PlatformSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Live<PlatformSettings>(
+      load: (b) => b.settings(),
+      builder: (context, s) => _Form(initial: s),
+    );
+  }
+}
+
+class _Form extends StatefulWidget {
+  const _Form({required this.initial});
+  final PlatformSettings initial;
+  @override
+  State<_Form> createState() => _FormState();
+}
+
+class _FormState extends State<_Form> {
+  late PlatformSettings s = widget.initial.copy();
+  late final _name = TextEditingController(text: s.platformName);
+  late final _slogan = TextEditingController(text: s.slogan);
+  late final _whatsapp = TextEditingController(text: s.supportWhatsapp);
+  late final _support = TextEditingController(text: s.supportMessage);
+  late final _commission = TextEditingController(text: _n(s.storeCommissionPct));
+  late final _own = TextEditingController(text: _n(s.courierPlatformPctOwn));
+  late final _company = TextEditingController(text: _n(s.courierPlatformPctCompany));
+  late final _holdMin = TextEditingController(text: '${s.modifiedOrderTimeoutMinutes}');
+  late final _freeOffers = TextEditingController(text: '${s.freeOffersPer30Days}');
+
+  static String _n(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : '$v';
+
+  Future<void> _save() async {
+    s
+      ..platformName = _name.text.trim()
+      ..slogan = _slogan.text.trim()
+      ..supportWhatsapp = _whatsapp.text.trim()
+      ..supportMessage = _support.text.trim()
+      ..storeCommissionPct = double.tryParse(_commission.text) ?? s.storeCommissionPct
+      ..courierPlatformPctOwn = double.tryParse(_own.text) ?? s.courierPlatformPctOwn
+      ..courierPlatformPctCompany = double.tryParse(_company.text) ?? s.courierPlatformPctCompany
+      ..modifiedOrderTimeoutMinutes = int.tryParse(_holdMin.text) ?? s.modifiedOrderTimeoutMinutes
+      ..freeOffersPer30Days = int.tryParse(_freeOffers.text) ?? s.freeOffersPer30Days;
+    await runAction(context, () => context.backend.saveSettings(s), success: 'تم حفظ الإعدادات');
+  }
+
+  Widget _group(String title, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Brand.orange)),
+              const SizedBox(height: 10),
+              ...children,
+            ]),
+          ),
+        ),
+      );
+
+  Widget _field(TextEditingController c, String label, {String? helper, bool number = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: c,
+          keyboardType: number ? TextInputType.number : null,
+          decoration: InputDecoration(labelText: label, helperText: helper),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return PageFrame(
+      title: 'إعدادات المنصة',
+      subtitle: 'كل تغيير هنا يُحفظ في سجل التعديلات. النسب الجديدة تطبّق على الطلبات الجديدة فقط.',
+      actions: [FilledButton.icon(icon: const Icon(Icons.save_outlined), label: const Text('حفظ'), onPressed: _save)],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _group('الهوية والتواصل', [
+            _field(_name, 'اسم المنصة'),
+            _field(_slogan, 'الشعار'),
+            _field(_whatsapp, 'رقم واتساب الإدارة', helper: 'يظهر للزبائن في «المساعدة والدعم»، ويتغير بدون تحديث التطبيق'),
+            _field(_support, 'رسالة الدعم'),
+          ]),
+          _group('العمولات والنسب', [
+            _field(_commission, 'عمولة المتاجر الافتراضية %', number: true, helper: 'تُحسب على قيمة المنتجات بعد الخصم، ولا تُحسب على التوصيل'),
+            _field(_own, 'حصة المنصة من أجرة الكابتن بمركبته الخاصة %', number: true),
+            _field(_company, 'حصة المنصة من أجرة الكابتن بمركبة الإدارة %', number: true),
+          ]),
+          _group('الخدمات', [
+            SwitchListTile(
+              title: const Text('الدفع بالبطاقة عند الاستلام (POS)'),
+              subtitle: const Text('فعّلها عندما تتوفر أجهزة الدفع مع الكباتن'),
+              value: s.cardPaymentEnabled,
+              onChanged: (v) => setState(() => s.cardPaymentEnabled = v),
+            ),
+            SwitchListTile(
+              title: const Text('خدمة إرسال الطرود للزبائن'),
+              value: s.personalParcelEnabled,
+              onChanged: (v) => setState(() => s.personalParcelEnabled = v),
+            ),
+            SwitchListTile(
+              title: const Text('خدمة «اطلب كابتن» للمتاجر'),
+              value: s.storeCourierRequestEnabled,
+              onChanged: (v) => setState(() => s.storeCourierRequestEnabled = v),
+            ),
+            _field(_freeOffers, 'عدد العروض المجانية لكل متجر كل 30 يوم', number: true),
+          ]),
+          _group('الطلب المعدّل عند تعذر التواصل مع الزبون', [
+            const Text(
+                'عندما تقترح الإدارة تعديلًا على طلب (منتج بديل أو متجر آخر)، يبقى الطلب معلّقًا حتى يوافق الزبون. إذا لم يرد خلال المدة:',
+                style: TextStyle(color: Brand.grey)),
+            const SizedBox(height: 8),
+            _field(_holdMin, 'مدة الانتظار (دقيقة)', number: true),
+            RadioGroup<String>(
+              groupValue: s.modifiedOrderTimeoutAction,
+              onChanged: (v) => setState(() => s.modifiedOrderTimeoutAction = v!),
+              child: const Column(children: [
+                RadioListTile(value: 'cancel', title: Text('إلغاء الطلب تلقائيًا (الافتراضي)')),
+                RadioListTile(value: 'keep_original', title: Text('إكمال الطلب كما كان بدون تعديل')),
+              ]),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
