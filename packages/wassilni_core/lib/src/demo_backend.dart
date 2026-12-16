@@ -61,8 +61,8 @@ class DemoBackend extends Backend {
   void _seed() {
     final now = DateTime.now();
     _areas.addAll(const [
-      Area(id: 'east', name: 'برطعة الشرقية', code: 'BARTA_E', sortOrder: 1),
-      Area(id: 'west', name: 'برطعة الغربية', code: 'BARTA_W', sortOrder: 2),
+      Area(id: 'east', name: 'برطعة الشرقية', code: 'BARTA_E', sortOrder: 1, centerLat: 32.4728, centerLng: 35.0985),
+      Area(id: 'west', name: 'برطعة الغربية', code: 'BARTA_W', sortOrder: 2, centerLat: 32.4765, centerLng: 35.0855),
     ]);
     void fee(String f, String t, String v, double x, bool a) =>
         _fees.add(DeliveryFee(id: _nid('fee'), fromAreaId: f, toAreaId: t, vehicleType: v, fee: x, isActive: a));
@@ -293,10 +293,10 @@ class DemoBackend extends Backend {
       return o;
     }
 
-    mk('s1', [('وجبة برغر لحم', 2), ('بطاطا مقلية', 1)], 'delivered', minsAgo: 180, courier: 'k1');
-    mk('s3', [('حليب طازج 1 لتر', 2), ('ربطة خبز', 1)], 'delivered', minsAgo: 140, courier: 'k2', area: 'west', customer: 'ليلى');
-    mk('s2', [('كوكتيل فواكه', 2)], 'delivered', minsAgo: 95, courier: 'k1', customer: 'رامي');
-    mk('s5', [('وجبة شاورما عربي', 1)], 'rejected', minsAgo: 70, area: 'west', reject: 'ضغط الطلبات', customer: 'سمر');
+    mk('s1', [('وجبة برغر لحم', 2), ('بطاطا مقلية', 1)], 'delivered', minsAgo: 75, courier: 'k1');
+    mk('s3', [('حليب طازج 1 لتر', 2), ('ربطة خبز', 1)], 'delivered', minsAgo: 60, courier: 'k2', area: 'west', customer: 'ليلى');
+    mk('s2', [('كوكتيل فواكه', 2)], 'delivered', minsAgo: 50, courier: 'k1', customer: 'رامي');
+    mk('s5', [('وجبة شاورما عربي', 1)], 'rejected', minsAgo: 40, area: 'west', reject: 'ضغط الطلبات', customer: 'سمر');
     mk('s1', [('نص كيلو مشاوي مشكل', 1)], 'picked_up', minsAgo: 30, courier: 'k2', customer: 'محمود');
     mk('s3', [('مياه معدنية 6 قناني', 1)], 'preparing', minsAgo: 8, customer: 'هبة');
     final late = mk('s2', [('عصير برتقال', 3)], 'pending_store', minsAgo: 2, customer: 'علي');

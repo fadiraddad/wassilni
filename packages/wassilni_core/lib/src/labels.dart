@@ -6,13 +6,16 @@ import 'theme.dart';
 /// Arabic labels and colours for database values.
 class L {
   static String money(num v) {
-    final s = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-    return '$s ₪';
+    final a = v.abs();
+    final s = a == a.roundToDouble() ? a.toStringAsFixed(0) : a.toStringAsFixed(2);
+    // \u200E keeps the minus sign on the left inside Arabic text
+    return v < 0 ? '\u200E-$s ₪' : '$s ₪';
   }
 
-  static String time(DateTime d) => DateFormat('h:mm a', 'ar').format(d);
-  static String date(DateTime d) => DateFormat('d/M/yyyy', 'ar').format(d);
-  static String dateTime(DateTime d) => DateFormat('d/M  h:mm a', 'ar').format(d);
+  // Western digits (as used in Palestine), Arabic AM/PM.
+  static String time(DateTime d) => '${DateFormat('h:mm', 'en').format(d)} ${d.hour < 12 ? 'ص' : 'م'}';
+  static String date(DateTime d) => DateFormat('d/M/yyyy', 'en').format(d);
+  static String dateTime(DateTime d) => '${DateFormat('d/M', 'en').format(d)}  ${time(d)}';
   static String ago(DateTime d) {
     final m = DateTime.now().difference(d).inMinutes;
     if (m < 1) return 'الآن';

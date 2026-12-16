@@ -194,6 +194,7 @@ class KeyValue extends StatelessWidget {
           Flexible(
             child: Text(v,
                 textAlign: TextAlign.end,
+                textDirection: RegExp(r'^[+\d\s-]+$').hasMatch(v) ? TextDirection.ltr : null,
                 style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: color, fontSize: bold ? 16 : null)),
           ),
         ]),

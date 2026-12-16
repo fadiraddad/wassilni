@@ -35,11 +35,32 @@ class Area {
   final String code;
   final bool isActive;
   final int sortOrder;
-  const Area({required this.id, required this.name, required this.code, this.isActive = true, this.sortOrder = 0});
+  final double? centerLat;
+  final double? centerLng;
+  const Area(
+      {required this.id,
+      required this.name,
+      required this.code,
+      this.isActive = true,
+      this.sortOrder = 0,
+      this.centerLat,
+      this.centerLng});
   factory Area.fromJson(Map<String, dynamic> j) => Area(
-      id: j['id'], name: j['name'], code: j['code'], isActive: j['is_active'] ?? true, sortOrder: j['sort_order'] ?? 0);
+      id: j['id'],
+      name: j['name'],
+      code: j['code'],
+      isActive: j['is_active'] ?? true,
+      sortOrder: j['sort_order'] ?? 0,
+      centerLat: _dn(j['center_lat']),
+      centerLng: _dn(j['center_lng']));
   Area copyWith({String? name, String? code, bool? isActive}) => Area(
-      id: id, name: name ?? this.name, code: code ?? this.code, isActive: isActive ?? this.isActive, sortOrder: sortOrder);
+      id: id,
+      name: name ?? this.name,
+      code: code ?? this.code,
+      isActive: isActive ?? this.isActive,
+      sortOrder: sortOrder,
+      centerLat: centerLat,
+      centerLng: centerLng);
 }
 
 class DeliveryFee {
