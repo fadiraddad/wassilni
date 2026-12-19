@@ -19,7 +19,7 @@ class _FinancePageState extends State<FinancePage> {
     final today = DateTime(n.year, n.month, n.day);
     return switch (_period) {
       'day' => (today, today),
-      'week' => (today.subtract(Duration(days: (today.weekday % 7))), today),
+      'week' => (settlementPeriod('weekly', today).start, today),
       'year' => (DateTime(n.year, 1, 1), today),
       _ => (DateTime(n.year, n.month, 1), today),
     };
@@ -32,6 +32,11 @@ class _FinancePageState extends State<FinancePage> {
       title: 'الميزانيات والتقارير',
       subtitle: 'ميزانية المنصة والمتاجر والكباتن منفصلة. الرصيد السالب = مبلغ مستحق للمنصة.',
       actions: [
+        OutlinedButton.icon(
+          icon: const Icon(Icons.payments_outlined),
+          label: const Text('احتساب الأجور اليومية'),
+          onPressed: () => _wages(context),
+        ),
         SegmentedButton<String>(
           segments: const [
             ButtonSegment(value: 'day', label: Text('اليوم')),
@@ -76,6 +81,90 @@ class _FinancePageState extends State<FinancePage> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Company-vehicle captains in "daily wage" mode: credit yesterday's (or a chosen day's) wage.
+/// Runs automatically every night on the server; this button is for re-running a day.
+Future<void> _wages(BuildContext context) async {
+  final b = context.backend;
+  final s = await b.settings();
+  if (!context.mounted) return;
+  if (s.companyCourierPayMode != 'daily_wage') {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('طريقة حساب كباتن مركبة الإدارة حاليًا «نسبة». غيّرها من إعدادات المنصة لاستخدام الأجرة اليومية.')));
+    return;
+  }
+  final now = DateTime.now();
+  final day = await showDatePicker(
+      context: context,
+      helpText: 'اختر اليوم',
+      firstDate: now.subtract(const Duration(days: 60)),
+      lastDate: now,
+      initialDate: now.subtract(const Duration(days: 1)));
+  if (day == null || !context.mounted) return;
+  var n = 0;
+  final ok = await runAction(context, () async => n = await b.creditDailyWages(day));
+  if (ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(n == 0 ? 'لا يوجد أجور جديدة لهذا اليوم (أو تم احتسابها سابقًا)' : 'تم احتساب أجرة $n كابتن')));
+  }
+}
+
+const _entryLabels = {
+  'store_sale': 'قيمة مبيعات بالبطاقة',
+  'store_commission': 'عمولات',
+  'delivery_fee_courier': 'أجور توصيل (بطاقة)',
+  'delivery_fee_platform': 'حصة المنصة من التوصيل',
+  'daily_wage': 'أجور يومية',
+  'settlement_paid': 'تسويات دفعتها المنصة',
+  'settlement_received': 'تسويات استلمتها المنصة',
+  'adjustment': 'تعديلات',
+  'ad_revenue': 'إعلانات',
+};
+
+class _StatementDialog extends StatelessWidget {
+  const _StatementDialog({required this.partyType, required this.party, required this.from, required this.to});
+  final String partyType;
+  final PartyBalance party;
+  final DateTime from;
+  final DateTime to;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('كشف حساب ${party.name}'),
+      content: SizedBox(
+        width: 440,
+        child: Live<PartyStatement>(
+          load: (b) => b.partyStatement(partyType, party.id, from, to),
+          builder: (context, st) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('الفترة: ${L.period(from, to)}', style: const TextStyle(color: Brand.grey)),
+            const SizedBox(height: 8),
+            KeyValue('الرصيد في بداية الفترة', L.money(st.opening)),
+            for (final e in st.byType.entries) KeyValue(_entryLabels[e.key] ?? e.key, L.money(e.value)),
+            const Divider(),
+            KeyValue('الرصيد في نهاية الفترة', L.money(st.closing), bold: true),
+            const SizedBox(height: 6),
+            Text(
+                st.closing < 0
+                    ? '${party.name} عليه ${L.money(-st.closing)} للمنصة'
+                    : st.closing > 0
+                        ? 'المنصة عليها ${L.money(st.closing)} لـ ${party.name}'
+                        : 'الحساب مسوّى',
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, color: st.closing < 0 ? Brand.danger : st.closing > 0 ? Brand.success : Brand.grey)),
+            if (st.settlements.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text('التسويات المسجلة', style: TextStyle(fontWeight: FontWeight.w700)),
+              for (final x in st.settlements)
+                KeyValue('${L.date(x.at)} · ${x.method == 'cash' ? 'نقدًا' : 'تحويل'}', L.money(x.amount)),
+            ],
+          ]),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
     );
   }
 }
@@ -140,9 +229,14 @@ class _PartyTable extends StatelessWidget {
                   DataCell(Text(L.money(r.balance),
                       style: TextStyle(
                           fontWeight: FontWeight.w800, color: r.balance < 0 ? Brand.danger : r.balance > 0 ? Brand.success : null))),
-                  DataCell(r.balance == 0
-                      ? const SizedBox()
-                      : TextButton(onPressed: () => _settle(context, r), child: const Text('تسجيل تسوية'))),
+                  DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                    TextButton(
+                        onPressed: () => showDialog(
+                            context: context,
+                            builder: (_) => _StatementDialog(partyType: partyType, party: r, from: from, to: to)),
+                        child: const Text('كشف حساب')),
+                    if (r.balance != 0) TextButton(onPressed: () => _settle(context, r), child: const Text('تسجيل تسوية')),
+                  ])),
                 ]),
             ],
           ),

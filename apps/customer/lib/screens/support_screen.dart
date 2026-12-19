@@ -20,7 +20,7 @@ class SupportScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.mail_outline, color: Brand.orange)),
-                title: const Text('مراسلة إدارة وصّللي', style: TextStyle(fontWeight: FontWeight.w800)),
+                title: Text('مراسلة إدارة ${Brand.name}', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('أرسل رسالة أو شكوى مباشرة للإدارة'),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ComplaintForm())),
               ),

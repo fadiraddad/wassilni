@@ -1,0 +1,24 @@
+name: wassilni_store
+description: تطبيق المتاجر — وصّللي
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  wassilni_core:
+    path: ../../packages/wassilni_core
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

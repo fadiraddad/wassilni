@@ -11,24 +11,30 @@ import 'pages/home_page.dart';
 import 'pages/offers_page.dart';
 import 'pages/orders_page.dart';
 import 'pages/platform_settings_page.dart';
+import 'pages/staff_page.dart';
 import 'pages/stores_page.dart';
 
 enum Section {
   home('الرئيسية', Icons.dashboard_outlined),
-  orders('الطلبات', Icons.receipt_long_outlined),
-  alerts('التنبيهات', Icons.notifications_active_outlined, sub: true),
-  complaints('الشكاوى والدعم', Icons.support_agent, sub: true),
-  stores('المتاجر', Icons.storefront_outlined),
-  couriers('الكباتن', Icons.two_wheeler),
-  offers('العروض والإعلانات', Icons.local_offer_outlined),
-  finance('الميزانيات والتقارير', Icons.account_balance_wallet_outlined),
-  delivery('إعدادات التوصيل', Icons.map_outlined),
-  platform('إعدادات المنصة', Icons.settings_outlined);
+  orders('الطلبات', Icons.receipt_long_outlined, perm: 'orders'),
+  alerts('التنبيهات', Icons.notifications_active_outlined, sub: true, perm: 'orders'),
+  complaints('الشكاوى والدعم', Icons.support_agent, sub: true, perm: 'complaints'),
+  stores('المتاجر', Icons.storefront_outlined, perm: 'stores'),
+  couriers('الكباتن', Icons.two_wheeler, perm: 'couriers'),
+  offers('العروض والإعلانات', Icons.local_offer_outlined, perm: 'offers'),
+  finance('الميزانيات والتسويات', Icons.account_balance_wallet_outlined, perm: 'finance'),
+  delivery('إعدادات التوصيل', Icons.map_outlined, perm: 'settings'),
+  platform('إعدادات المنصة', Icons.settings_outlined, perm: 'settings'),
+  staff('الموظفون والصلاحيات', Icons.badge_outlined, perm: 'manager');
 
-  const Section(this.label, this.icon, {this.sub = false});
+  const Section(this.label, this.icon, {this.sub = false, this.perm});
   final String label;
   final IconData icon;
   final bool sub;
+  final String? perm; // null = everyone in the admin team; 'manager' = manager only
+
+  bool allowedFor(AppUser? u) =>
+      u != null && (perm == null || (perm == 'manager' ? u.isManager : u.can(perm!)));
 }
 
 /// Lets any page jump to another section (e.g. from an alert to its order).
@@ -88,7 +94,10 @@ class _AdminShellState extends State<AdminShell> {
 
   bool _seen = false;
 
-  void _go(Section s) => setState(() => _section = s);
+  void _go(Section s) {
+    if (!s.allowedFor(_b?.currentUser)) return;
+    setState(() => _section = s);
+  }
 
   Widget _page() => switch (_section) {
         Section.home => const HomePage(),
@@ -101,6 +110,7 @@ class _AdminShellState extends State<AdminShell> {
         Section.finance => const FinancePage(),
         Section.delivery => const DeliverySettingsPage(),
         Section.platform => const PlatformSettingsPage(),
+        Section.staff => const StaffPage(),
       };
 
   @override
@@ -146,7 +156,7 @@ class _Sidebar extends StatelessWidget {
           ),
           Expanded(
             child: ListView(children: [
-              for (final s in Section.values)
+              for (final s in Section.values.where((s) => s.allowedFor(user)))
                 Padding(
                   padding: EdgeInsetsDirectional.only(start: s.sub ? 22 : 10, end: 10, bottom: 2),
                   child: Material(
@@ -177,7 +187,8 @@ class _Sidebar extends StatelessWidget {
           ListTile(
             leading: const CircleAvatar(backgroundColor: Brand.orange, child: Icon(Icons.person, color: Colors.white)),
             title: Text(user?.name ?? '', style: const TextStyle(color: Colors.white)),
-            subtitle: const Text('تسجيل الخروج', style: TextStyle(color: Colors.white54, fontSize: 12)),
+            subtitle: Text('${user?.isManager ?? false ? 'المدير' : 'موظف'} · تسجيل الخروج',
+                style: const TextStyle(color: Colors.white54, fontSize: 12)),
             onTap: () => context.backend.signOut(),
           ),
         ]),

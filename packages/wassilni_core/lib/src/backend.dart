@@ -128,4 +128,50 @@ abstract class Backend extends ChangeNotifier {
   Future<void> recordSettlement(
       {required String partyType, required String partyId, required DateTime from, required DateTime to,
       required double amount, required String method, String? notes});
+
+  // ---------------- admin: phase 2 ----------------
+  Future<List<StaffMember>> staff();
+  Future<void> setStaff({required String phone, required String name, required List<String> permissions});
+  Future<void> removeStaff(String userId);
+  /// Returns 'deleted' or 'archived' (store had orders).
+  Future<String> deleteStore(String storeId);
+  Future<PartyStatement> partyStatement(String partyType, String partyId, DateTime from, DateTime to);
+  Future<int> creditDailyWages(DateTime day);
+
+  // ---------------- store app ----------------
+  Future<List<MyStore>> myStores();
+  /// Active orders (new, preparing, ready...) or the history.
+  Future<List<Order>> storeOrders(String storeId, {bool history = false});
+  Future<Order> storeOrder(String orderId);
+  Future<void> storeAccept(String orderId, int prepMinutes);
+  Future<void> storeReject(String orderId, String reason);
+  Future<void> storeUpdatePrep(String orderId, int minutesFromNow);
+  Future<void> storeMarkReady(String orderId);
+  Future<void> storeMarkCollected(String orderId);
+  Future<void> storeSetOpen(String storeId, bool open);
+  Future<List<Product>> storeMenu(String storeId);
+  Future<void> storeSetProductAvailable(String productId, bool available);
+  Future<void> storeRequestCourier({
+    required String storeId,
+    required Place dropoff,
+    required String recipientName,
+    required String recipientPhone,
+    required String description,
+    required String feePayer,
+    String? notes,
+  });
+  Future<StoreAccount> storeAccount(String storeId);
+
+  // ---------------- captain app ----------------
+  Future<CourierMe> courierMe();
+  Future<void> courierSetOnline(bool online);
+  Future<void> courierUpdateLocation(double lat, double lng);
+  /// Current offers + assigned tasks (active, or finished with [history]).
+  Future<List<CourierTask>> courierTasks({bool history = false});
+  Future<void> courierAccept(String offerId);
+  Future<void> courierDecline(String offerId);
+  Future<void> courierPickup(String orderId);
+  Future<void> courierDeliver(String orderId);
+  Future<void> courierReportIssue(String orderId, String message);
+  Future<CourierWallet> courierWallet();
 }

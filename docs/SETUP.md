@@ -31,7 +31,14 @@ flutter build web --release \
 cd ../customer
 flutter build appbundle --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...   # Google Play
 flutter build ipa       --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...   # App Store (on a Mac)
+# same two commands in apps/store and apps/courier
 ```
+
+The first manager is made by hand once: after signing in to the dashboard with
+your phone, run in the Supabase SQL editor
+`update profiles set role = 'admin' where phone = '+9705XXXXXXXX';`
+Then add employees from «الموظفون والصلاحيات»; stores and captains are added
+from their pages and link automatically when they sign in with that phone.
 
 Without the two `--dart-define` values the apps start in **demo mode**.
 

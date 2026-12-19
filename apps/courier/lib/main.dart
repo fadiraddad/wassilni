@@ -1,0 +1,53 @@
+import 'package:flutter/material.dart';
+import 'package:wassilni_core/wassilni_core.dart';
+
+import 'config.dart';
+import 'screens/courier_home.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final Backend backend = isDemoMode
+      ? DemoBackend(role: UserRole.courier)
+      : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
+  runApp(CourierApp(backend: backend));
+}
+
+class CourierApp extends StatelessWidget {
+  const CourierApp({super.key, required this.backend});
+  final Backend backend;
+
+  @override
+  Widget build(BuildContext context) {
+    return BackendScope(
+      backend: backend,
+      child: MaterialApp(
+        title: '${Brand.name} — الكباتن',
+        debugShowCheckedModeBanner: false,
+        theme: wassilniTheme(),
+        locale: wassilniLocale,
+        supportedLocales: const [wassilniLocale],
+        localizationsDelegates: wassilniLocalizations,
+        builder: phoneFrame,
+        home: const _Gate(),
+      ),
+    );
+  }
+}
+
+class _Gate extends StatelessWidget {
+  const _Gate();
+  @override
+  Widget build(BuildContext context) {
+    final user = BackendScope.of(context).currentUser;
+    final Widget page;
+    if (user == null) {
+      page = const PhoneLoginScreen(
+          title: 'كابتن ${Brand.name}', subtitle: 'وصّل الطلبات واربح', icon: Icons.delivery_dining, demoPhone: '0590000021');
+    } else if (user.role != UserRole.courier) {
+      page = const WrongAccountScreen(message: 'هذا التطبيق للكباتن. رقمك غير مسجل ككابتن، تواصل مع الإدارة.');
+    } else {
+      page = const CourierHome();
+    }
+    return DemoBanner(child: page);
+  }
+}

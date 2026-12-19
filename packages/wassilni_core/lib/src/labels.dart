@@ -37,6 +37,7 @@ class L {
         'cancelled' => 'ملغي',
         'rejected' => 'مرفوض من المتجر',
         'on_hold' => 'معلّق بانتظار الزبون',
+        'handed_over' => fulfillment == 'pickup' ? 'تم الاستلام' : 'تم التسليم للكابتن',
         _ => s,
       };
 
@@ -44,7 +45,7 @@ class L {
         'pending_store' || 'pending_review' => Brand.orange,
         'preparing' || 'ready' || 'on_hold' => const Color(0xFFB26A00),
         'awaiting_courier' || 'picked_up' || 'courier_assigned' => Brand.info,
-        'delivered' => Brand.success,
+        'delivered' || 'handed_over' => Brand.success,
         'cancelled' || 'rejected' => Brand.danger,
         _ => Brand.grey,
       };
@@ -55,6 +56,9 @@ class L {
         'personal_parcel' => 'طرد',
         _ => k,
       };
+
+  static String cycle(String c) => c == 'weekly' ? 'أسبوعية' : 'شهرية';
+  static String period(DateTime a, DateTime b) => '${date(a)} - ${date(b)}';
 
   static String payment(String p) => p == 'card' ? 'بطاقة عند الاستلام' : 'نقدًا عند الاستلام';
   static String fulfillment(String f) => f == 'pickup' ? 'استلام من المتجر' : 'توصيل';

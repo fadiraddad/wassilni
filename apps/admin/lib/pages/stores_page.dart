@@ -156,6 +156,7 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
   var scheduled = store?.scheduledOrdersEnabled ?? false;
   var open = store?.isOpen ?? false;
 
+  var deleteAsked = false;
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -241,12 +242,37 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
           ),
         ),
         actions: [
+          if (store != null)
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: Brand.danger),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('حذف المتجر'),
+              onPressed: () {
+                deleteAsked = true;
+                Navigator.pop(ctx, false);
+              },
+            ),
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
         ],
       ),
     ),
   );
+  if (deleteAsked && store != null && context.mounted) {
+    final sure = await confirm(context, 'حذف ${store.name}؟',
+        body: 'إذا كان للمتجر طلبات سابقة سيتم أرشفته: يختفي من التطبيقات ويبقى سجله المالي. وإلا يُحذف نهائيًا مع منتجاته.',
+        ok: 'حذف',
+        danger: true);
+    if (sure && context.mounted) {
+      String? result;
+      final done = await runAction(context, () async => result = await b.deleteStore(store.id));
+      if (done && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(result == 'archived' ? 'تمت أرشفة المتجر (لديه طلبات سابقة)' : 'تم حذف المتجر نهائيًا')));
+      }
+    }
+    return;
+  }
   if (ok != true || !context.mounted) return;
   final s = (store ??
           Store(id: 'new-${DateTime.now().microsecondsSinceEpoch}', name: '', areaId: areaId, createdAt: DateTime.now()))

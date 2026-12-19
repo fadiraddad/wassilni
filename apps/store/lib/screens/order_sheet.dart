@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:wassilni_core/wassilni_core.dart';
+
+/// Accept: choose the preparation time.
+Future<void> acceptOrder(BuildContext context, Order o) async {
+  final mins = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('قبول الطلب #${o.number}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('كم دقيقة بيحتاج الطلب ليجهز؟ الكابتن بيوصل على الموعد.', style: TextStyle(color: Brand.grey)),
+          const SizedBox(height: 14),
+          Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
+            for (final m in [5, 10, 15, 20, 30, 45, 60])
+              ActionChip(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                label: Text('$m دقيقة', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                onPressed: () => Navigator.pop(ctx, m),
+              ),
+          ]),
+        ]),
+      ),
+    ),
+  );
+  if (mins == null || !context.mounted) return;
+  await runAction(context, () => context.backend.storeAccept(o.id, mins), success: 'تم قبول الطلب، مدة التجهيز $mins دقيقة');
+}
+
+/// Reject: a reason is required (it goes to the admin).
+Future<void> rejectOrder(BuildContext context, Order o) async {
+  const reasons = ['نفدت الكمية', 'ضغط طلبات كبير', 'المتجر على وشك الإغلاق', 'منتج غير متوفر'];
+  final reason = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('سبب رفض الطلب #${o.number}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const Text('السبب بيوصل للإدارة لتتواصل مع الزبون', style: TextStyle(color: Brand.grey)),
+        const SizedBox(height: 8),
+        for (final r in reasons) ListTile(leading: const Icon(Icons.chevron_left), title: Text(r), onTap: () => Navigator.pop(ctx, r)),
+        ListTile(
+          leading: const Icon(Icons.edit_outlined),
+          title: const Text('سبب آخر...'),
+          onTap: () async {
+            final t = await askText(ctx, title: 'سبب الرفض', ok: 'رفض الطلب');
+            if (ctx.mounted) Navigator.pop(ctx, t);
+          },
+        ),
+        const SizedBox(height: 8),
+      ]),
+    ),
+  );
+  if (reason == null || reason.isEmpty || !context.mounted) return;
+  await runAction(context, () => context.backend.storeReject(o.id, reason), success: 'تم رفض الطلب وإبلاغ الإدارة');
+}
+
+/// A big delay: push the ready time.
+Future<void> delayOrder(BuildContext context, Order o) async {
+  final mins = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('الطلب بيجهز بعد كم دقيقة من الآن؟', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 10, children: [
+            for (final m in [5, 10, 15, 20, 30]) ActionChip(label: Text('$m دقيقة'), onPressed: () => Navigator.pop(ctx, m)),
+          ]),
+        ]),
+      ),
+    ),
+  );
+  if (mins == null || !context.mounted) return;
+  await runAction(context, () => context.backend.storeUpdatePrep(o.id, mins), success: 'تم تحديث موعد الجاهزية');
+}
+
+/// Order details (the products invoice).
+Future<void> showOrderSheet(BuildContext context, String orderId) => showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .7,
+        builder: (ctx, scroll) => Live<Order>(
+          load: (b) => b.storeOrder(orderId),
+          builder: (ctx, o) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+            Row(children: [
+              Text('${o.kind == 'store_courier_request' ? 'طلب كابتن' : 'طلب'} #${o.number}',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              const Spacer(),
+              StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment),
+            ]),
+            Text(L.dateTime(o.createdAt), style: const TextStyle(color: Brand.grey)),
+            const SizedBox(height: 12),
+            if (o.customerName != null) KeyValue('الزبون', o.customerName!),
+            if (o.kind == 'store_courier_request') ...[
+              KeyValue('المستلم', o.recipientName ?? ''),
+              if (o.recipientPhone != null) KeyValue('هاتف المستلم', o.recipientPhone!),
+              KeyValue('العنوان', o.dropoffText ?? ''),
+              KeyValue('أجرة التوصيل', L.money(o.deliveryFee)),
+              KeyValue('يدفعها', o.feePayer == 'store' ? 'المتجر' : 'المستلم'),
+            ],
+            if (o.prepMinutes != null) KeyValue('مدة التجهيز', '${o.prepMinutes} دقيقة'),
+            if (o.courierName != null) KeyValue('الكابتن', o.courierName!),
+            if (o.courierPhone != null) KeyValue('هاتف الكابتن', o.courierPhone!),
+            if (o.rejectReason != null) KeyValue('سبب الرفض', o.rejectReason!, color: Brand.danger),
+            if (o.items.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('فاتورة المنتجات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 6),
+              for (final i in o.items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(children: [
+                    Text('${i.quantity}×  ', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Expanded(child: Text(i.name + (i.notes == null ? '' : ' (${i.notes})'))),
+                    Text(L.money(i.lineTotal)),
+                  ]),
+                ),
+              const Divider(),
+              if (o.discountTotal > 0) KeyValue('الخصم', L.money(-o.discountTotal)),
+              KeyValue('المجموع', L.money(o.subtotal - o.discountTotal), bold: true),
+              KeyValue('طريقة الدفع', L.payment(o.paymentMethod)),
+            ],
+            if (o.notes != null) ...[const SizedBox(height: 8), KeyValue('ملاحظات', o.notes!)],
+          ]),
+        ),
+      ),
+    );

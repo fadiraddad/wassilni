@@ -26,7 +26,7 @@ class CustomerApp extends StatelessWidget {
     return BackendScope(
       backend: backend,
       child: MaterialApp(
-        title: 'وصّللي',
+        title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: wassilniTheme(),
         locale: wassilniLocale,

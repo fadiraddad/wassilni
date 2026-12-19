@@ -14,25 +14,31 @@ A delivery platform for Bartaa East & West: customer app, store app, captain app
 | `packages/wassilni_core/` | Code shared by all apps: brand theme, data models, data layer (demo + Supabase) | ✅ Phase 1 |
 | `apps/admin/` | لوحة الإدارة — Flutter Web | ✅ Phase 1 |
 | `apps/customer/` | تطبيق الزبون — Flutter (Android, iOS, Web) | ✅ Phase 1 |
-| `apps/store/` | تطبيق المتجر | ⏳ Phase 2 |
-| `apps/captain/` | تطبيق الكابتن | ⏳ Phase 2 |
+| `apps/store/` | تطبيق المتجر — Flutter (Android, iOS, Web) | ✅ Phase 2 |
+| `apps/courier/` | تطبيق الكابتن — Flutter (Android, iOS, Web) | ✅ Phase 2 |
 | `docs/` | Decisions, defaults and setup guide | |
 
-The database already contains everything the store and captain apps need
-(accept/reject orders, preparation time, «اطلب كابتن», auto-dispatch to the
-nearest captain with a 20-second window, pickup/delivery confirmation,
-earnings). Phase 2 only adds their screens.
+Phase 2 added the store app (new-order alert, accept with prep time / reject
+with reason, ready, history without customer/captain details, mark items
+unavailable, open/close, «اطلب كابتن», account), the captain app (online
+switch, 20-second offers, pickup → delivery steps, call/WhatsApp, wallet with
+daily totals only), and admin staff accounts with per-section permissions.
 
 ## Try it without any account (demo mode)
 
-Both apps run with fake data when no Supabase keys are given.
+All four apps run with fake data when no Supabase keys are given.
 
 ```bash
 # admin dashboard in the browser
 cd apps/admin && flutter run -d chrome
 # customer app in the browser (or on a phone: flutter run)
 cd apps/customer && flutter run -d chrome
+cd apps/store    && flutter run -d chrome   # store owner of «مطعم البركة»
+cd apps/courier  && flutter run -d chrome   # captain محمد
 ```
+
+Add `?auto=1` to the web address to skip the login screen, and `?staff=1` on
+the admin dashboard to try it as an employee with limited permissions.
 
 Demo login: any phone number, code **123456**. In the customer demo the store
 and captain react by themselves, so you can watch an order move from

@@ -39,6 +39,13 @@ class SupabaseBackend extends Backend {
     }
   }
 
+  /// A change made by this user: run it, then tell the screens to reload.
+  Future<T> _act<T>(Future<T> Function() f) async {
+    final r = await _run(f);
+    notifyListeners();
+    return r;
+  }
+
   Future<void> _loadProfile() async {
     final u = _db.auth.currentUser;
     if (u == null) {
@@ -51,7 +58,12 @@ class SupabaseBackend extends Backend {
     final p = await _db.from('profiles').select().eq('id', u.id).maybeSingle();
     _user = p == null
         ? null
-        : AppUser(id: u.id, name: p['full_name'] ?? '', phone: p['phone'] ?? '', role: roleFromDb(p['role']));
+        : AppUser(
+            id: u.id,
+            name: p['full_name'] ?? '',
+            phone: p['phone'] ?? '',
+            role: roleFromDb(p['role']),
+            permissions: ((p['permissions'] as List?) ?? const []).cast<String>());
     _listen();
     notifyListeners();
   }
@@ -121,7 +133,7 @@ class SupabaseBackend extends Backend {
 
   @override
   Future<PlatformSettings> settings() => _run(() async {
-        if (_user?.role == UserRole.admin) {
+        if (_user?.isAdminTeam ?? false) {
           return PlatformSettings.fromJson(await _db.from('platform_settings').select().single());
         }
         return PlatformSettings.fromJson(await _db.from('public_settings').select().single());
@@ -423,7 +435,7 @@ class SupabaseBackend extends Backend {
 
   @override
   Future<void> resolveAlert(String alertId, String note) =>
-      _run(() => _db.rpc('admin_resolve_alert', params: {'p_alert_id': alertId, 'p_note': note}));
+      _act(() => _db.rpc('admin_resolve_alert', params: {'p_alert_id': alertId, 'p_note': note}));
 
   @override
   Future<void> adminCancelOrder(String orderId, String reason) =>
@@ -451,7 +463,11 @@ class SupabaseBackend extends Backend {
 
   @override
   Future<List<Store>> adminStores() => _run(() async {
-        final rows = await _db.from('stores').select('*, store_categories(slug), store_service_areas(area_id)').order('name');
+        final rows = await _db
+            .from('stores')
+            .select('*, store_categories(slug), store_service_areas(area_id)')
+            .eq('is_archived', false)
+            .order('name');
         return rows
             .map((r) => Store.fromJson({
                   ...r,
@@ -462,7 +478,7 @@ class SupabaseBackend extends Backend {
       });
 
   @override
-  Future<Store> saveStore(Store s, {String? ownerName, String? ownerPhone}) => _run(() async {
+  Future<Store> saveStore(Store s, {String? ownerName, String? ownerPhone}) => _act(() async {
         final data = {
           'name': s.name,
           'description': s.description,
@@ -507,7 +523,7 @@ class SupabaseBackend extends Backend {
       });
 
   @override
-  Future<Product> saveProduct(Product p) => _run(() async {
+  Future<Product> saveProduct(Product p) => _act(() async {
         final data = {
           'store_id': p.storeId,
           'category_id': p.sectionId,
@@ -525,12 +541,12 @@ class SupabaseBackend extends Backend {
       });
 
   @override
-  Future<void> reviewProduct(String productId, bool approve, {String? reason}) => _run(() =>
+  Future<void> reviewProduct(String productId, bool approve, {String? reason}) => _act(() =>
       _db.rpc('admin_review_product', params: {'p_product_id': productId, 'p_approve': approve, 'p_reason': reason}));
 
   @override
   Future<void> addSection(String storeId, String name) =>
-      _run(() => _db.from('product_categories').insert({'store_id': storeId, 'name': name}));
+      _act(() => _db.from('product_categories').insert({'store_id': storeId, 'name': name}));
 
   @override
   Future<List<Offer>> adminOffers() => _run(() async =>
@@ -538,7 +554,7 @@ class SupabaseBackend extends Backend {
 
   @override
   Future<void> reviewOffer(String offerId, bool approve) =>
-      _run(() => _db.rpc('admin_review_offer', params: {'p_offer_id': offerId, 'p_approve': approve}));
+      _act(() => _db.rpc('admin_review_offer', params: {'p_offer_id': offerId, 'p_approve': approve}));
 
   @override
   Future<List<Courier>> couriers() => _run(() async {
@@ -588,7 +604,7 @@ class SupabaseBackend extends Backend {
           }));
 
   @override
-  Future<void> updateCourier(Courier c) => _run(() async {
+  Future<void> updateCourier(Courier c) => _act(() async {
         if (c.isInvite) return;
         await _db.from('courier_profiles').update({
           'is_approved': c.isApproved,
@@ -596,6 +612,7 @@ class SupabaseBackend extends Backend {
           'suspension_reason': c.suspensionReason,
           'documents_status': c.documentsStatus,
           'platform_pct': c.platformPct,
+          'daily_wage': c.dailyWage,
           'vehicle_owner': c.vehicleOwner,
           'vehicle_type': c.vehicleType,
           'license_expiry': c.licenseExpiry?.toIso8601String().substring(0, 10),
@@ -604,7 +621,7 @@ class SupabaseBackend extends Backend {
       });
 
   @override
-  Future<void> saveArea(Area a) => _run(() async {
+  Future<void> saveArea(Area a) => _act(() async {
         final data = {'name': a.name, 'code': a.code, 'is_active': a.isActive, 'sort_order': a.sortOrder};
         if (a.id.startsWith('new')) {
           final row = await _db.from('service_areas').insert(data).select().single();
@@ -624,13 +641,13 @@ class SupabaseBackend extends Backend {
       });
 
   @override
-  Future<void> saveFee(DeliveryFee f) => _run(() => _db
+  Future<void> saveFee(DeliveryFee f) => _act(() => _db
       .from('delivery_fees')
       .update({'fee': f.fee, 'is_active': f.isActive, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', f.id));
 
   @override
   Future<void> saveSettings(PlatformSettings s) =>
-      _run(() => _db.from('platform_settings').update(s.toJson()).eq('id', true));
+      _act(() => _db.from('platform_settings').update(s.toJson()).eq('id', true));
 
   @override
   Future<List<Complaint>> allComplaints() => _run(() async {
@@ -644,7 +661,7 @@ class SupabaseBackend extends Backend {
 
   @override
   Future<void> updateComplaint(String complaintId, {String? status, String? reply, bool internal = false}) =>
-      _run(() async {
+      _act(() async {
         if (status != null) await _db.from('complaints').update({'status': status}).eq('id', complaintId);
         if (reply != null && reply.trim().isNotEmpty) {
           await _db
@@ -663,7 +680,7 @@ class SupabaseBackend extends Backend {
   Future<void> recordSettlement(
           {required String partyType, required String partyId, required DateTime from, required DateTime to,
           required double amount, required String method, String? notes}) =>
-      _run(() => _db.rpc('admin_record_settlement', params: {
+      _act(() => _db.rpc('admin_record_settlement', params: {
             'p_party_type': partyType,
             'p_party_id': partyId,
             'p_from': _date(from),
@@ -672,6 +689,204 @@ class SupabaseBackend extends Backend {
             'p_method': method,
             'p_notes': notes,
           }));
+
+
+  // ---------------- admin: phase 2 ----------------
+  @override
+  Future<List<StaffMember>> staff() => _run(() async {
+        final rows = await _db.from('profiles').select('id, full_name, phone, permissions').eq('role', 'staff');
+        final invites = await _db.from('staff_invites').select().eq('role', 'staff').isFilter('used_by', null);
+        return [
+          for (final r in rows)
+            StaffMember(
+                id: r['id'],
+                name: r['full_name'] ?? '',
+                phone: r['phone'] ?? '',
+                permissions: ((r['permissions'] as List?) ?? const []).cast<String>()),
+          for (final r in invites)
+            StaffMember(
+                id: r['phone'],
+                name: r['full_name'] ?? '',
+                phone: r['phone'],
+                permissions: ((r['permissions'] as List?) ?? const []).cast<String>(),
+                isInvite: true),
+        ];
+      });
+
+  @override
+  Future<void> setStaff({required String phone, required String name, required List<String> permissions}) =>
+      _act(() => _db.rpc('admin_set_staff', params: {'p_phone': phone, 'p_full_name': name, 'p_permissions': permissions}));
+
+  @override
+  Future<void> removeStaff(String userId) => _act(() async {
+        if (userId.startsWith('+')) {
+          await _db.from('staff_invites').delete().eq('phone', userId);
+        } else {
+          await _db.rpc('admin_remove_staff', params: {'p_user_id': userId});
+        }
+      });
+
+  @override
+  Future<String> deleteStore(String storeId) =>
+      _act(() async => (await _db.rpc('admin_delete_store', params: {'p_store_id': storeId})) as String);
+
+  @override
+  Future<PartyStatement> partyStatement(String partyType, String partyId, DateTime from, DateTime to) =>
+      _run(() async => PartyStatement.fromJson(Map<String, dynamic>.from(await _db.rpc('admin_party_statement', params: {
+            'p_party_type': partyType,
+            'p_party_id': partyId,
+            'p_from': _date(from),
+            'p_to': _date(to),
+          }))));
+
+  @override
+  Future<int> creditDailyWages(DateTime day) =>
+      _act(() async => ((await _db.rpc('credit_daily_wages', params: {'p_day': _date(day)})) as num).toInt());
+
+  // ---------------- store app ----------------
+  static const _storeActive = ['pending_store', 'preparing', 'ready', 'awaiting_courier', 'on_hold'];
+
+  Future<List<Order>> _withItems(List<Map<String, dynamic>> rows) async {
+    if (rows.isEmpty) return [];
+    final items = await _db.from('order_items').select().inFilter('order_id', [for (final r in rows) r['id']]);
+    return [
+      for (final r in rows)
+        Order.fromJson({
+          ...r,
+          'total': r['products_total'] ?? r['total'],
+          'order_items': items.where((i) => i['order_id'] == r['id']).toList(),
+        })
+    ];
+  }
+
+  @override
+  Future<List<MyStore>> myStores() =>
+      _run(() async => (await _db.from('my_stores').select().order('name')).map(MyStore.fromJson).toList());
+
+  @override
+  Future<List<Order>> storeOrders(String storeId, {bool history = false}) => _run(() async {
+        var q = _db.from('store_orders').select().eq('store_id', storeId);
+        q = history ? q.not('status', 'in', '(${_storeActive.join(',')})') : q.inFilter('status', _storeActive);
+        final rows = await q.order('created_at', ascending: false).limit(history ? 100 : 50);
+        return _withItems(rows);
+      });
+
+  @override
+  Future<Order> storeOrder(String orderId) => _run(() async {
+        final rows = await _db.from('store_orders').select().eq('id', orderId);
+        if (rows.isEmpty) throw AppException('الطلب غير موجود');
+        return (await _withItems(rows)).first;
+      });
+
+  @override
+  Future<void> storeAccept(String orderId, int prepMinutes) =>
+      _act(() => _db.rpc('store_accept_order', params: {'p_order_id': orderId, 'p_prep_minutes': prepMinutes}));
+
+  @override
+  Future<void> storeReject(String orderId, String reason) =>
+      _act(() => _db.rpc('store_reject_order', params: {'p_order_id': orderId, 'p_reason': reason}));
+
+  @override
+  Future<void> storeUpdatePrep(String orderId, int minutesFromNow) => _act(
+      () => _db.rpc('store_update_prep_time', params: {'p_order_id': orderId, 'p_minutes_from_now': minutesFromNow}));
+
+  @override
+  Future<void> storeMarkReady(String orderId) => _act(() => _db.rpc('store_mark_ready', params: {'p_order_id': orderId}));
+
+  @override
+  Future<void> storeMarkCollected(String orderId) =>
+      _act(() => _db.rpc('store_mark_collected', params: {'p_order_id': orderId}));
+
+  @override
+  Future<void> storeSetOpen(String storeId, bool open) =>
+      _act(() => _db.rpc('store_set_open', params: {'p_store_id': storeId, 'p_open': open}));
+
+  @override
+  Future<List<Product>> storeMenu(String storeId) => _run(() async => (await _db
+          .from('products')
+          .select()
+          .eq('store_id', storeId)
+          .eq('approval_status', 'approved')
+          .order('sort_order'))
+      .map(Product.fromJson)
+      .toList());
+
+  @override
+  Future<void> storeSetProductAvailable(String productId, bool available) => _act(() =>
+      _db.rpc('store_set_product_available', params: {'p_product_id': productId, 'p_available': available}));
+
+  @override
+  Future<void> storeRequestCourier({
+    required String storeId,
+    required Place dropoff,
+    required String recipientName,
+    required String recipientPhone,
+    required String description,
+    required String feePayer,
+    String? notes,
+  }) =>
+      _act(() => _db.rpc('create_store_courier_request', params: {
+            'p_store_id': storeId,
+            'p_dropoff': dropoff.toJson(),
+            'p_recipient_name': recipientName,
+            'p_recipient_phone': _e164(recipientPhone),
+            'p_description': description,
+            'p_fee_payer': feePayer,
+            'p_notes': notes,
+          }));
+
+  @override
+  Future<StoreAccount> storeAccount(String storeId) => _run(() async =>
+      StoreAccount.fromJson(Map<String, dynamic>.from(await _db.rpc('store_account', params: {'p_store_id': storeId}))));
+
+  // ---------------- captain app ----------------
+  @override
+  Future<CourierMe> courierMe() => _run(() async => CourierMe.fromJson(await _db.from('my_courier').select().single()));
+
+  @override
+  Future<void> courierSetOnline(bool online) => _act(() => _db.rpc('courier_set_online', params: {'p_online': online}));
+
+  @override
+  Future<void> courierUpdateLocation(double lat, double lng) =>
+      _run(() => _db.rpc('courier_update_location', params: {'p_lat': lat, 'p_lng': lng}));
+
+  @override
+  Future<List<CourierTask>> courierTasks({bool history = false}) => _run(() async {
+        var q = _db.from('courier_tasks').select();
+        q = history
+            ? q.eq('assigned', true).inFilter('status', ['delivered', 'cancelled'])
+            : q.not('status', 'in', '(delivered,cancelled,rejected)');
+        final rows = await q.order('created_at', ascending: false).limit(history ? 100 : 20);
+        final mine = [for (final r in rows) if (r['assigned'] == true) r['id']];
+        final items = mine.isEmpty ? const <Map<String, dynamic>>[] : await _db.from('order_items').select().inFilter('order_id', mine);
+        return [
+          for (final r in rows)
+            CourierTask.fromJson({...r, 'order_items': items.where((i) => i['order_id'] == r['id']).toList()})
+        ];
+      });
+
+  @override
+  Future<void> courierAccept(String offerId) => _act(() => _db.rpc('courier_accept_offer', params: {'p_offer_id': offerId}));
+
+  @override
+  Future<void> courierDecline(String offerId) =>
+      _act(() => _db.rpc('courier_decline_offer', params: {'p_offer_id': offerId}));
+
+  @override
+  Future<void> courierPickup(String orderId) =>
+      _act(() => _db.rpc('courier_confirm_pickup', params: {'p_order_id': orderId}));
+
+  @override
+  Future<void> courierDeliver(String orderId) =>
+      _act(() => _db.rpc('courier_confirm_delivery', params: {'p_order_id': orderId}));
+
+  @override
+  Future<void> courierReportIssue(String orderId, String message) =>
+      _run(() => _db.rpc('courier_report_issue', params: {'p_order_id': orderId, 'p_message': message}));
+
+  @override
+  Future<CourierWallet> courierWallet() =>
+      _run(() async => CourierWallet.fromJson(Map<String, dynamic>.from(await _db.rpc('courier_wallet'))));
 
   @override
   void dispose() {

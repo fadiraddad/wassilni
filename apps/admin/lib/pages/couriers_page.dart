@@ -129,6 +129,7 @@ class _CourierCard extends StatelessWidget {
     final c = courier;
     final b = context.backend;
     final pct = c.platformPct ?? (c.vehicleOwner == 'company' ? settings.courierPlatformPctCompany : settings.courierPlatformPctOwn);
+    final wageMode = c.vehicleOwner == 'company' && settings.companyCourierPayMode == 'daily_wage';
     final expiring = c.licenseExpiry != null && c.licenseExpiry!.difference(DateTime.now()).inDays < 30;
     final (stateText, stateColor) = c.isInvite
         ? ('بانتظار تسجيل الدخول', Brand.grey)
@@ -163,7 +164,10 @@ class _CourierCard extends StatelessWidget {
             const SizedBox(height: 10),
             KeyValue('المركبة', '${L.vehicle(c.vehicleType)} · ${L.vehicleOwner(c.vehicleOwner)}'),
             if (c.vehiclePlate != null) KeyValue('رقم المركبة', c.vehiclePlate!),
-            KeyValue('حصة المنصة من التوصيل', '${pct.toStringAsFixed(0)}%${c.platformPct == null ? ' (افتراضية)' : ''}'),
+            wageMode
+                ? KeyValue('طريقة الحساب',
+                    'أجرة يومية ${L.money(c.dailyWage ?? settings.companyCourierDailyWage)}${c.dailyWage == null ? ' (افتراضية)' : ''}')
+                : KeyValue('حصة المنصة من التوصيل', '${pct.toStringAsFixed(0)}%${c.platformPct == null ? ' (افتراضية)' : ''}'),
             KeyValue('الرخصة', c.licenseExpiry == null ? '-' : 'تنتهي ${L.date(c.licenseExpiry!)}',
                 color: expiring ? Brand.danger : null),
             if (!c.isInvite) KeyValue('التقييم', '⭐ ${c.rating.toStringAsFixed(1)} (${c.ratingCount})'),
@@ -204,6 +208,7 @@ class _CourierCard extends StatelessWidget {
   Future<void> _edit(BuildContext context) async {
     final c = courier;
     final pct = TextEditingController(text: c.platformPct?.toStringAsFixed(0) ?? '');
+    final wage = TextEditingController(text: c.dailyWage?.toStringAsFixed(0) ?? '');
     var owner = c.vehicleOwner;
     DateTime? expiry = c.licenseExpiry;
     final ok = await showDialog<bool>(
@@ -226,6 +231,12 @@ class _CourierCard extends StatelessWidget {
                 controller: pct,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'نسبة خاصة للمنصة %', helperText: 'فارغ = النسبة العامة')),
+            if (owner == 'company')
+              TextField(
+                  controller: wage,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'أجرة يومية خاصة (₪)', helperText: 'تُستخدم عند اختيار «أجرة يومية» في الإعدادات. فارغ = العامة')),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(expiry == null ? 'تاريخ انتهاء الرخصة' : 'تنتهي الرخصة: ${L.date(expiry!)}'),
@@ -252,7 +263,12 @@ class _CourierCard extends StatelessWidget {
     await runAction(
         context,
         () => context.backend.updateCourier(c.copyWith(
-            vehicleOwner: owner, platformPct: double.tryParse(pct.text), clearPct: pct.text.trim().isEmpty, licenseExpiry: expiry)),
+            vehicleOwner: owner,
+            platformPct: double.tryParse(pct.text),
+            clearPct: pct.text.trim().isEmpty,
+            dailyWage: double.tryParse(wage.text),
+            clearWage: wage.text.trim().isEmpty,
+            licenseExpiry: expiry)),
         success: 'تم الحفظ');
   }
 }

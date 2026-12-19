@@ -31,6 +31,7 @@ class _FormState extends State<_Form> {
   late final _commission = TextEditingController(text: _n(s.storeCommissionPct));
   late final _own = TextEditingController(text: _n(s.courierPlatformPctOwn));
   late final _company = TextEditingController(text: _n(s.courierPlatformPctCompany));
+  late final _wage = TextEditingController(text: _n(s.companyCourierDailyWage));
   late final _holdMin = TextEditingController(text: '${s.modifiedOrderTimeoutMinutes}');
   late final _freeOffers = TextEditingController(text: '${s.freeOffersPer30Days}');
 
@@ -45,6 +46,7 @@ class _FormState extends State<_Form> {
       ..storeCommissionPct = double.tryParse(_commission.text) ?? s.storeCommissionPct
       ..courierPlatformPctOwn = double.tryParse(_own.text) ?? s.courierPlatformPctOwn
       ..courierPlatformPctCompany = double.tryParse(_company.text) ?? s.courierPlatformPctCompany
+      ..companyCourierDailyWage = double.tryParse(_wage.text) ?? s.companyCourierDailyWage
       ..modifiedOrderTimeoutMinutes = int.tryParse(_holdMin.text) ?? s.modifiedOrderTimeoutMinutes
       ..freeOffersPer30Days = int.tryParse(_freeOffers.text) ?? s.freeOffersPer30Days;
     await runAction(context, () => context.backend.saveSettings(s), success: 'تم حفظ الإعدادات');
@@ -90,8 +92,56 @@ class _FormState extends State<_Form> {
           ]),
           _group('العمولات والنسب', [
             _field(_commission, 'عمولة المتاجر الافتراضية %', number: true, helper: 'تُحسب على قيمة المنتجات بعد الخصم، ولا تُحسب على التوصيل'),
-            _field(_own, 'حصة المنصة من أجرة الكابتن بمركبته الخاصة %', number: true),
-            _field(_company, 'حصة المنصة من أجرة الكابتن بمركبة الإدارة %', number: true),
+            _field(_own, 'حصة المنصة من أجرة الكابتن بمركبته الخاصة %', number: true,
+                helper: 'الكابتن يحتفظ بأجرة التوصيل ويدفع للمنصة هذه النسبة منها'),
+          ]),
+          _group('الكابتن على مركبة الإدارة', [
+            const Text('اختر طريقة حساب الكابتن الذي يعمل على مركبة الإدارة. يمكن تحديد قيمة خاصة لكل كابتن من صفحة الكباتن.',
+                style: TextStyle(color: Brand.grey)),
+            RadioGroup<String>(
+              groupValue: s.companyCourierPayMode,
+              onChanged: (v) => setState(() => s.companyCourierPayMode = v!),
+              child: const Column(children: [
+                RadioListTile(value: 'percent', title: Text('نسبة من أجرة كل توصيلة')),
+                RadioListTile(
+                    value: 'daily_wage',
+                    title: Text('أجرة يومية ثابتة'),
+                    subtitle: Text('عن كل يوم وصّل فيه طلبًا واحدًا على الأقل، وتبقى أجرة التوصيل كاملة للمنصة')),
+              ]),
+            ),
+            if (s.companyCourierPayMode == 'percent')
+              _field(_company, 'حصة المنصة من أجرة التوصيل %', number: true, helper: 'مثال: 50 = نصف الأجرة للمنصة ونصفها للكابتن')
+            else
+              _field(_wage, 'الأجرة اليومية (₪)', number: true),
+          ]),
+          _group('التسويات المالية', [
+            Row(children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: s.storeSettlementCycle,
+                  decoration: const InputDecoration(labelText: 'تسوية المتاجر'),
+                  items: const [
+                    DropdownMenuItem(value: 'monthly', child: Text('شهرية')),
+                    DropdownMenuItem(value: 'weekly', child: Text('أسبوعية')),
+                  ],
+                  onChanged: (v) => setState(() => s.storeSettlementCycle = v!),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: s.courierSettlementCycle,
+                  decoration: const InputDecoration(labelText: 'تسوية الكباتن'),
+                  items: const [
+                    DropdownMenuItem(value: 'monthly', child: Text('شهرية')),
+                    DropdownMenuItem(value: 'weekly', child: Text('أسبوعية')),
+                  ],
+                  onChanged: (v) => setState(() => s.courierSettlementCycle = v!),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            const Text('الأسبوع من السبت إلى الجمعة.', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
           ]),
           _group('الخدمات', [
             SwitchListTile(

@@ -1,13 +1,16 @@
 // Data models shared by all Wassilni apps. Field names follow the database.
 
+import 'theme.dart';
+
 DateTime? _dt(dynamic v) => v == null ? null : DateTime.parse(v as String).toLocal();
 double _d(dynamic v) => v == null ? 0 : (v as num).toDouble();
 double? _dn(dynamic v) => v == null ? null : (v as num).toDouble();
 
-enum UserRole { admin, customer, storeOwner, courier }
+enum UserRole { admin, staff, customer, storeOwner, courier }
 
 UserRole roleFromDb(String? r) => switch (r) {
       'admin' => UserRole.admin,
+      'staff' => UserRole.staff,
       'store_owner' => UserRole.storeOwner,
       'courier' => UserRole.courier,
       _ => UserRole.customer,
@@ -15,18 +18,37 @@ UserRole roleFromDb(String? r) => switch (r) {
 
 String roleToDb(UserRole r) => switch (r) {
       UserRole.admin => 'admin',
+      UserRole.staff => 'staff',
       UserRole.storeOwner => 'store_owner',
       UserRole.courier => 'courier',
       UserRole.customer => 'customer',
     };
+
+/// Admin sections an employee can be given.
+const staffPermissions = <String, String>{
+  'orders': 'الطلبات والتنبيهات',
+  'stores': 'المتاجر والمنتجات',
+  'couriers': 'الكباتن',
+  'offers': 'العروض والإعلانات',
+  'complaints': 'الشكاوى والدعم',
+  'finance': 'الميزانيات والتسويات',
+  'settings': 'الإعدادات وأسعار التوصيل',
+};
 
 class AppUser {
   final String id;
   final String name;
   final String phone;
   final UserRole role;
-  const AppUser({required this.id, required this.name, required this.phone, required this.role});
-  AppUser copyWith({String? name}) => AppUser(id: id, name: name ?? this.name, phone: phone, role: role);
+  final List<String> permissions; // staff only
+  const AppUser({required this.id, required this.name, required this.phone, required this.role, this.permissions = const []});
+  AppUser copyWith({String? name}) =>
+      AppUser(id: id, name: name ?? this.name, phone: phone, role: role, permissions: permissions);
+
+  /// Admin team = manager + employees.
+  bool get isAdminTeam => role == UserRole.admin || role == UserRole.staff;
+  bool get isManager => role == UserRole.admin;
+  bool can(String perm) => role == UserRole.admin || (role == UserRole.staff && permissions.contains(perm));
 }
 
 class Area {
@@ -642,6 +664,7 @@ class Courier {
   final String vehicleOwner; // own | company
   final String? vehiclePlate;
   final double? platformPct;
+  final double? dailyWage;
   final String? licenseNumber;
   final DateTime? licenseExpiry;
   final String documentsStatus;
@@ -661,6 +684,7 @@ class Courier {
     this.vehicleOwner = 'own',
     this.vehiclePlate,
     this.platformPct,
+    this.dailyWage,
     this.licenseNumber,
     this.licenseExpiry,
     this.documentsStatus = 'pending',
@@ -681,6 +705,7 @@ class Courier {
         vehicleOwner: j['vehicle_owner'],
         vehiclePlate: j['vehicle_plate'],
         platformPct: _dn(j['platform_pct']),
+        dailyWage: _dn(j['daily_wage']),
         licenseNumber: j['license_number'],
         licenseExpiry: j['license_expiry'] == null ? null : DateTime.parse(j['license_expiry']),
         documentsStatus: j['documents_status'],
@@ -701,6 +726,8 @@ class Courier {
     String? documentsStatus,
     double? platformPct,
     bool clearPct = false,
+    double? dailyWage,
+    bool clearWage = false,
     String? vehicleOwner,
     String? vehicleType,
     DateTime? licenseExpiry,
@@ -713,6 +740,7 @@ class Courier {
         vehicleOwner: vehicleOwner ?? this.vehicleOwner,
         vehiclePlate: vehiclePlate,
         platformPct: clearPct ? null : (platformPct ?? this.platformPct),
+        dailyWage: clearWage ? null : (dailyWage ?? this.dailyWage),
         licenseNumber: licenseNumber,
         licenseExpiry: licenseExpiry ?? this.licenseExpiry,
         documentsStatus: documentsStatus ?? this.documentsStatus,
@@ -796,6 +824,10 @@ class PlatformSettings {
   double storeCommissionPct;
   double courierPlatformPctOwn;
   double courierPlatformPctCompany;
+  String companyCourierPayMode; // percent | daily_wage
+  double companyCourierDailyWage;
+  String storeSettlementCycle; // weekly | monthly
+  String courierSettlementCycle;
   bool cardPaymentEnabled;
   bool carDeliveryEnabled;
   bool personalParcelEnabled;
@@ -810,13 +842,17 @@ class PlatformSettings {
   int freeOffersPer30Days;
 
   PlatformSettings({
-    this.platformName = 'وصّللي',
+    this.platformName = Brand.name,
     this.slogan = 'اطلبها... وبتوصلك لعندك!',
     this.supportWhatsapp = '+970590000000',
-    this.supportMessage = 'فريق وصّللي جاهز لمساعدتك',
+    this.supportMessage = 'فريق ${Brand.name} جاهز لمساعدتك',
     this.storeCommissionPct = 10,
-    this.courierPlatformPctOwn = 10,
-    this.courierPlatformPctCompany = 30,
+    this.courierPlatformPctOwn = 12,
+    this.courierPlatformPctCompany = 50,
+    this.companyCourierPayMode = 'percent',
+    this.companyCourierDailyWage = 100,
+    this.storeSettlementCycle = 'monthly',
+    this.courierSettlementCycle = 'monthly',
     this.cardPaymentEnabled = false,
     this.carDeliveryEnabled = false,
     this.personalParcelEnabled = true,
@@ -832,13 +868,17 @@ class PlatformSettings {
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
-        platformName: j['platform_name'] ?? 'وصّللي',
+        platformName: j['platform_name'] ?? Brand.name,
         slogan: j['platform_slogan'] ?? '',
         supportWhatsapp: j['support_whatsapp'] ?? '',
         supportMessage: j['support_message'] ?? '',
         storeCommissionPct: _d(j['store_commission_pct'] ?? 10),
-        courierPlatformPctOwn: _d(j['courier_platform_pct_own'] ?? 10),
-        courierPlatformPctCompany: _d(j['courier_platform_pct_company'] ?? 30),
+        courierPlatformPctOwn: _d(j['courier_platform_pct_own'] ?? 12),
+        courierPlatformPctCompany: _d(j['courier_platform_pct_company'] ?? 50),
+        companyCourierPayMode: j['company_courier_pay_mode'] ?? 'percent',
+        companyCourierDailyWage: _d(j['company_courier_daily_wage'] ?? 100),
+        storeSettlementCycle: j['store_settlement_cycle'] ?? 'monthly',
+        courierSettlementCycle: j['courier_settlement_cycle'] ?? 'monthly',
         cardPaymentEnabled: j['card_payment_enabled'] ?? false,
         carDeliveryEnabled: j['car_delivery_enabled'] ?? false,
         personalParcelEnabled: j['personal_parcel_enabled'] ?? true,
@@ -861,6 +901,10 @@ class PlatformSettings {
         'store_commission_pct': storeCommissionPct,
         'courier_platform_pct_own': courierPlatformPctOwn,
         'courier_platform_pct_company': courierPlatformPctCompany,
+        'company_courier_pay_mode': companyCourierPayMode,
+        'company_courier_daily_wage': companyCourierDailyWage,
+        'store_settlement_cycle': storeSettlementCycle,
+        'courier_settlement_cycle': courierSettlementCycle,
         'card_payment_enabled': cardPaymentEnabled,
         'car_delivery_enabled': carDeliveryEnabled,
         'personal_parcel_enabled': personalParcelEnabled,
@@ -981,4 +1025,340 @@ class Place {
   final double? lng;
   const Place({required this.areaId, required this.text, this.lat, this.lng});
   Map<String, dynamic> toJson() => {'area_id': areaId, 'text': text, 'lat': lat, 'lng': lng};
+}
+
+
+// =====================================================================
+// Phase 2: staff, store app, captain app
+// =====================================================================
+
+class StaffMember {
+  final String id; // profile id, or the phone for a pending invite
+  final String name;
+  final String phone;
+  final List<String> permissions;
+  final bool isInvite;
+  const StaffMember(
+      {required this.id, required this.name, required this.phone, this.permissions = const [], this.isInvite = false});
+}
+
+/// The store owner's own store (no commission or admin-only flags).
+class MyStore {
+  final String id;
+  final String name;
+  final String? areaId;
+  final String? areaName;
+  final String? addressText;
+  final bool isOpen;
+  final bool isApproved;
+  final bool isSuspended;
+  final int avgPrepMinutes;
+  final double rating;
+  final int completedOrders;
+  const MyStore({
+    required this.id,
+    required this.name,
+    this.areaId,
+    this.areaName,
+    this.addressText,
+    this.isOpen = false,
+    this.isApproved = true,
+    this.isSuspended = false,
+    this.avgPrepMinutes = 20,
+    this.rating = 0,
+    this.completedOrders = 0,
+  });
+  factory MyStore.fromJson(Map<String, dynamic> j) => MyStore(
+        id: j['id'],
+        name: j['name'] ?? '',
+        areaId: j['area_id'],
+        areaName: j['area_name'],
+        addressText: j['address_text'],
+        isOpen: j['is_open'] ?? false,
+        isApproved: j['is_approved'] ?? false,
+        isSuspended: j['is_suspended'] ?? false,
+        avgPrepMinutes: j['avg_prep_minutes'] ?? 20,
+        rating: _d(j['rating_avg']),
+        completedOrders: j['completed_orders'] ?? 0,
+      );
+  MyStore copyWith({bool? isOpen}) => MyStore(
+      id: id,
+      name: name,
+      areaId: areaId,
+      areaName: areaName,
+      addressText: addressText,
+      isOpen: isOpen ?? this.isOpen,
+      isApproved: isApproved,
+      isSuspended: isSuspended,
+      avgPrepMinutes: avgPrepMinutes,
+      rating: rating,
+      completedOrders: completedOrders);
+}
+
+class SettlementLine {
+  final DateTime at;
+  final double amount; // + platform paid the party, - the party paid the platform
+  final String method;
+  const SettlementLine(this.at, this.amount, this.method);
+  factory SettlementLine.fromJson(Map<String, dynamic> j) =>
+      SettlementLine(_dt(j['date'])!, _d(j['amount']), j['method'] ?? 'cash');
+}
+
+/// Store account for one settlement period: invoice totals only.
+class StoreAccount {
+  final DateTime periodStart;
+  final DateTime periodEnd;
+  final String cycle;
+  final int orders;
+  final double productsTotal;
+  final List<SettlementLine> settlements;
+  const StoreAccount(
+      {required this.periodStart,
+      required this.periodEnd,
+      this.cycle = 'monthly',
+      this.orders = 0,
+      this.productsTotal = 0,
+      this.settlements = const []});
+  factory StoreAccount.fromJson(Map<String, dynamic> j) => StoreAccount(
+        periodStart: DateTime.parse(j['period_start']),
+        periodEnd: DateTime.parse(j['period_end']),
+        cycle: j['cycle'] ?? 'monthly',
+        orders: j['orders'] ?? 0,
+        productsTotal: _d(j['products_total']),
+        settlements: ((j['settlements'] as List?) ?? const [])
+            .map((e) => SettlementLine.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+class WalletDay {
+  final DateTime day;
+  final int deliveries;
+  final double amount;
+  const WalletDay(this.day, this.deliveries, this.amount);
+}
+
+/// Captain wallet: balance and daily totals, never order details or percentages.
+class CourierWallet {
+  final double balance; // + the platform owes the captain, - the captain owes the platform
+  final DateTime periodStart;
+  final DateTime periodEnd;
+  final int periodDeliveries;
+  final List<WalletDay> days;
+  final List<SettlementLine> settlements;
+  const CourierWallet(
+      {this.balance = 0,
+      required this.periodStart,
+      required this.periodEnd,
+      this.periodDeliveries = 0,
+      this.days = const [],
+      this.settlements = const []});
+  factory CourierWallet.fromJson(Map<String, dynamic> j) => CourierWallet(
+        balance: _d(j['balance']),
+        periodStart: DateTime.parse(j['period_start']),
+        periodEnd: DateTime.parse(j['period_end']),
+        periodDeliveries: j['period_deliveries'] ?? 0,
+        days: ((j['days'] as List?) ?? const [])
+            .map((e) => WalletDay(DateTime.parse(e['day']), e['deliveries'] ?? 0, _d(e['amount'])))
+            .toList(),
+        settlements: ((j['settlements'] as List?) ?? const [])
+            .map((e) => SettlementLine.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+/// What a captain knows about himself.
+class CourierMe {
+  final String id;
+  final String name;
+  final String phone;
+  final bool isApproved;
+  final bool isSuspended;
+  final String? suspensionReason;
+  final bool isOnline;
+  final double rating;
+  final int ratingCount;
+  final DateTime? licenseExpiry;
+  const CourierMe({
+    required this.id,
+    required this.name,
+    required this.phone,
+    this.isApproved = false,
+    this.isSuspended = false,
+    this.suspensionReason,
+    this.isOnline = false,
+    this.rating = 0,
+    this.ratingCount = 0,
+    this.licenseExpiry,
+  });
+  factory CourierMe.fromJson(Map<String, dynamic> j) => CourierMe(
+        id: j['user_id'],
+        name: j['full_name'] ?? '',
+        phone: j['phone'] ?? '',
+        isApproved: j['is_approved'] ?? false,
+        isSuspended: j['is_suspended'] ?? false,
+        suspensionReason: j['suspension_reason'],
+        isOnline: j['is_online'] ?? false,
+        rating: _d(j['rating_avg']),
+        ratingCount: j['rating_count'] ?? 0,
+        licenseExpiry: j['license_expiry'] == null ? null : DateTime.parse(j['license_expiry']),
+      );
+}
+
+/// A delivery job as the captain sees it: an offer (limited preview) or an assigned task.
+class CourierTask {
+  final String id; // order id
+  final int number;
+  final String kind;
+  final String status;
+  final String paymentMethod;
+  final String feePayer;
+  final double deliveryFee;
+  final double total;
+  final double? payStoreAmount; // cash orders: captain pays the store this
+  final String? parcelDescription;
+  final String? parcelSize;
+  final bool parcelFragile;
+  final String? notes;
+  final DateTime? expectedReadyAt;
+  final DateTime? readyAt;
+  final DateTime? pickedUpAt;
+  final DateTime? deliveredAt;
+  final DateTime createdAt;
+  final String? storeName;
+  final String? storePhone;
+  final String? pickupText;
+  final double? pickupLat;
+  final double? pickupLng;
+  final String? pickupArea;
+  final String? dropoffArea;
+  final String? dropoffName;
+  final String? dropoffPhone;
+  final String? dropoffText;
+  final double? dropoffLat;
+  final double? dropoffLng;
+  final String? offerId;
+  final DateTime? offerExpiresAt;
+  final double? offerDistanceM;
+  final bool assigned;
+  final List<OrderItem> items;
+  const CourierTask({
+    required this.id,
+    required this.number,
+    required this.kind,
+    required this.status,
+    this.paymentMethod = 'cash',
+    this.feePayer = 'customer',
+    this.deliveryFee = 0,
+    this.total = 0,
+    this.payStoreAmount,
+    this.parcelDescription,
+    this.parcelSize,
+    this.parcelFragile = false,
+    this.notes,
+    this.expectedReadyAt,
+    this.readyAt,
+    this.pickedUpAt,
+    this.deliveredAt,
+    required this.createdAt,
+    this.storeName,
+    this.storePhone,
+    this.pickupText,
+    this.pickupLat,
+    this.pickupLng,
+    this.pickupArea,
+    this.dropoffArea,
+    this.dropoffName,
+    this.dropoffPhone,
+    this.dropoffText,
+    this.dropoffLat,
+    this.dropoffLng,
+    this.offerId,
+    this.offerExpiresAt,
+    this.offerDistanceM,
+    this.assigned = false,
+    this.items = const [],
+  });
+  bool get isOffer => !assigned && offerId != null;
+  bool get isParcel => kind != 'store_order';
+  bool get isDone => const {'delivered', 'cancelled', 'rejected'}.contains(status);
+
+  /// What the captain collects from the customer on delivery (cash).
+  double get collectFromCustomer {
+    if (paymentMethod == 'card') return 0;
+    if (kind == 'store_order') return total;
+    return feePayer == 'recipient' ? deliveryFee : 0;
+  }
+
+  factory CourierTask.fromJson(Map<String, dynamic> j) => CourierTask(
+        id: j['id'],
+        number: (j['order_number'] as num).toInt(),
+        kind: j['kind'],
+        status: j['status'],
+        paymentMethod: j['payment_method'] ?? 'cash',
+        feePayer: j['fee_payer'] ?? 'customer',
+        deliveryFee: _d(j['delivery_fee']),
+        total: _d(j['total']),
+        payStoreAmount: _dn(j['pay_store_amount']),
+        parcelDescription: j['parcel_description'],
+        parcelSize: j['parcel_size'],
+        parcelFragile: j['parcel_fragile'] ?? false,
+        notes: j['customer_notes'],
+        expectedReadyAt: _dt(j['expected_ready_at']),
+        readyAt: _dt(j['ready_at']),
+        pickedUpAt: _dt(j['picked_up_at']),
+        deliveredAt: _dt(j['delivered_at']),
+        createdAt: _dt(j['created_at'])!,
+        storeName: j['store_name'],
+        storePhone: j['store_phone'],
+        pickupText: j['pickup_text'],
+        pickupLat: _dn(j['pickup_lat']),
+        pickupLng: _dn(j['pickup_lng']),
+        pickupArea: j['pickup_area'],
+        dropoffArea: j['dropoff_area'],
+        dropoffName: j['dropoff_name'],
+        dropoffPhone: j['dropoff_phone'],
+        dropoffText: j['dropoff_text'],
+        dropoffLat: _dn(j['dropoff_lat']),
+        dropoffLng: _dn(j['dropoff_lng']),
+        offerId: j['offer_id'],
+        offerExpiresAt: _dt(j['offer_expires_at']),
+        offerDistanceM: _dn(j['offer_distance_m']),
+        assigned: j['assigned'] ?? false,
+        items: ((j['order_items'] as List?) ?? const [])
+            .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+/// Statement of one store or captain for a period (admin).
+class PartyStatement {
+  final double opening;
+  final double movements;
+  final double closing;
+  final Map<String, double> byType;
+  final List<SettlementLine> settlements;
+  const PartyStatement(
+      {this.opening = 0, this.movements = 0, this.closing = 0, this.byType = const {}, this.settlements = const []});
+  factory PartyStatement.fromJson(Map<String, dynamic> j) => PartyStatement(
+        opening: _d(j['opening']),
+        movements: _d(j['movements']),
+        closing: _d(j['closing']),
+        byType: ((j['by_type'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, _d(v))),
+        settlements: ((j['settlements'] as List?) ?? const [])
+            .map((e) => SettlementLine.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+/// Period (week Saturday→Friday, or calendar month) that contains [day].
+({DateTime start, DateTime end}) settlementPeriod(String cycle, [DateTime? day]) {
+  final d = day ?? DateTime.now();
+  final today = DateTime(d.year, d.month, d.day);
+  if (cycle == 'weekly') {
+    final back = (today.weekday + 1) % 7; // Saturday = 0
+    final start = today.subtract(Duration(days: back));
+    return (start: start, end: start.add(const Duration(days: 6)));
+  }
+  return (start: DateTime(d.year, d.month, 1), end: DateTime(d.year, d.month + 1, 0));
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'backend.dart';
 import 'models.dart';
+import 'theme.dart';
 
 /// In-memory backend with demo data. Lets anyone try the apps without any
 /// account or server. The same rules as the database are applied here
@@ -41,7 +42,7 @@ class DemoBackend extends Backend {
   final _complaints = <Complaint>[];
   final _notifications = <AppNotification>[];
   final _changeRequests = <String, ChangeRequest>{}; // order id → request
-  final _ledger = <({String party, String? id, double amount, DateTime at})>[];
+  final _ledger = <({String party, String? id, double amount, DateTime at, String type})>[];
   final _timers = <Timer>[];
   PlatformSettings _settings = PlatformSettings();
 
@@ -52,7 +53,12 @@ class DemoBackend extends Backend {
   }
 
   void _requireAdmin() {
-    if (_user?.role != UserRole.admin) throw AppException('ليس لديك صلاحية لهذا الإجراء');
+    if (!(_user?.isAdminTeam ?? false)) throw AppException('ليس لديك صلاحية لهذا الإجراء');
+  }
+
+  void _requirePerm(String perm) {
+    _requireAdmin();
+    if (!_user!.can(perm)) throw AppException('ليس لديك صلاحية لهذا القسم');
   }
 
   // =====================================================================
@@ -228,7 +234,9 @@ class DemoBackend extends Backend {
     ]);
 
     // A few past/active orders so the admin dashboard is not empty
-    if (role == UserRole.admin) _seedAdminOrders(now);
+    if (role == UserRole.admin || role == UserRole.staff) _seedAdminOrders(now);
+    if (role == UserRole.storeOwner) _seedStoreOrders(now);
+    if (role == UserRole.courier) _seedCourierHistory(now);
   }
 
   void _seedAdminOrders(DateTime now) {
@@ -268,8 +276,8 @@ class DemoBackend extends Backend {
         expectedReadyAt: status == 'pending_store' ? null : created.add(const Duration(minutes: 20)),
         deliveredAt: status == 'delivered' ? created.add(const Duration(minutes: 35)) : null,
         paymentStatus: status == 'delivered' ? 'collected' : 'pending',
-        courierEarning: status == 'delivered' ? fee * 0.9 : null,
-        platformDeliveryShare: status == 'delivered' ? fee * 0.1 : null,
+        courierEarning: null,
+        platformDeliveryShare: null,
         rejectReason: reject,
         cancelReason: cancel,
         history: [
@@ -286,9 +294,7 @@ class DemoBackend extends Backend {
       );
       _orders.add(o);
       if (status == 'delivered') {
-        _ledger.add((party: 'platform', id: null, amount: o.storeCommissionAmount + fee * 0.1, at: o.deliveredAt!));
-        _ledger.add((party: 'store', id: storeId, amount: -o.storeCommissionAmount, at: o.deliveredAt!));
-        _ledger.add((party: 'courier', id: c!.id, amount: -fee * 0.1, at: o.deliveredAt!));
+        _recordFinance(o);
       }
       return o;
     }
@@ -354,13 +360,23 @@ class DemoBackend extends Backend {
   Future<void> verifyOtp(String phone, String code, {String? fullName}) async {
     await _delay(null);
     if (code.trim() != demoOtp) throw AppException('رمز التحقق غير صحيح (في النسخة التجريبية الرمز هو $demoOtp)');
+    final (id, name) = switch (role) {
+      UserRole.admin => ('admin', 'مدير ${Brand.name}'),
+      UserRole.staff => ('staff1', 'سارة الموظفة'),
+      UserRole.storeOwner => ('owner1', 'صاحب مطعم البركة'),
+      UserRole.courier => ('k1', 'محمد الكابتن'),
+      UserRole.customer => ('cust', 'أحمد'),
+    };
     _user = AppUser(
-      id: role == UserRole.admin ? 'admin' : 'cust',
-      name: (fullName?.trim().isNotEmpty ?? false) ? fullName!.trim() : (role == UserRole.admin ? 'مدير وصّللي' : 'أحمد'),
+      id: id,
+      name: (fullName?.trim().isNotEmpty ?? false) ? fullName!.trim() : name,
       phone: phone,
       role: role,
+      permissions: role == UserRole.staff ? const ['orders', 'complaints'] : const [],
     );
     notifyListeners();
+    if (simulate && role == UserRole.storeOwner) _startStoreSimulation();
+    if (simulate && role == UserRole.courier) _startCourierSimulation();
   }
 
   @override
@@ -743,7 +759,7 @@ class DemoBackend extends Backend {
         _complaints[i] = _complaints[i].copyWith(status: 'in_review', messages: [
           ..._complaints[i].messages,
           ComplaintMessage(
-              authorName: 'إدارة وصّللي', fromAdmin: true, body: 'وصلتنا رسالتك وبنتابعها هسا، شكرًا لصبرك 🙏', at: DateTime.now()),
+              authorName: 'إدارة ${Brand.name}', fromAdmin: true, body: 'وصلتنا رسالتك وبنتابعها هسا، شكرًا لصبرك 🙏', at: DateTime.now()),
         ]);
         notifyListeners();
       });
@@ -809,13 +825,9 @@ class DemoBackend extends Backend {
       _later(readyIn + 26, () {
         final cur = _orders.firstWhere((o) => o.id == id);
         if (cur.isFinished) return;
-        final fee = cur.deliveryFee;
-        _replace(_copy(cur,
-            deliveredAt: DateTime.now(),
-            paymentStatus: 'collected',
-            courierEarning: _r2(fee * (1 - _settings.courierPlatformPctOwn / 100)),
-            platformDeliveryShare: _r2(fee * _settings.courierPlatformPctOwn / 100)));
+        _replace(_copy(cur, deliveredAt: DateTime.now(), paymentStatus: 'collected'));
         _update(id, 'delivered');
+        _recordFinance(_orders.firstWhere((o) => o.id == id));
         if (cur.isParcel) {
           _notify('تم تسليم الطرد', 'تم تسليم طردك رقم ${cur.number} بنجاح', {'type': 'delivered', 'order_id': id});
         }
@@ -1074,7 +1086,7 @@ class DemoBackend extends Backend {
   @override
   Future<List<Store>> adminStores() async {
     _requireAdmin();
-    return _delay(List.of(_stores));
+    return _delay(_stores.where((s) => !_archived.contains(s.id)).toList());
   }
 
   @override
@@ -1214,7 +1226,7 @@ class DemoBackend extends Backend {
 
   @override
   Future<void> saveSettings(PlatformSettings settings) async {
-    _requireAdmin();
+    _requirePerm('settings');
     _settings = settings.copy();
     notifyListeners();
   }
@@ -1227,7 +1239,8 @@ class DemoBackend extends Backend {
 
   @override
   Future<void> updateComplaint(String complaintId, {String? status, String? reply, bool internal = false}) async {
-    _requireAdmin();
+    _requirePerm('complaints');
+    if (status == 'closed' && !_user!.isManager) throw AppException('إغلاق الشكوى نهائيًا من صلاحية المدير فقط');
     final i = _complaints.indexWhere((c) => c.id == complaintId);
     final c = _complaints[i];
     _complaints[i] = c.copyWith(status: status, messages: [
@@ -1240,16 +1253,20 @@ class DemoBackend extends Backend {
 
   @override
   Future<FinanceReport> financeReport(DateTime from, DateTime to) async {
-    _requireAdmin();
+    _requirePerm('finance');
     final end = DateTime(to.year, to.month, to.day, 23, 59, 59);
     bool inRange(DateTime? d) => d != null && !d.isBefore(DateTime(from.year, from.month, from.day)) && !d.isAfter(end);
     final done = _orders.where((o) => o.status == 'delivered' && inRange(o.deliveredAt));
     double bal(String party, String id) =>
         _ledger.where((l) => l.party == party && l.id == id && inRange(l.at)).fold(0.0, (a, l) => a + l.amount);
     return _delay(FinanceReport(
-      commissions: done.where((o) => o.kind == 'store_order').fold(0.0, (a, o) => a + o.storeCommissionAmount),
-      deliveryShare: done.fold(0.0, (a, o) => a + (o.platformDeliveryShare ?? 0)),
-      stores: _stores.map((s) {
+      commissions: _ledger
+          .where((l) => l.party == 'platform' && l.type == 'store_commission' && inRange(l.at))
+          .fold(0.0, (a, l) => a + l.amount),
+      deliveryShare: _ledger
+          .where((l) => l.party == 'platform' && (l.type == 'delivery_fee_platform' || l.type == 'daily_wage') && inRange(l.at))
+          .fold(0.0, (a, l) => a + l.amount),
+      stores: _stores.where((s) => !_archived.contains(s.id)).map((s) {
         final so = done.where((o) => o.storeId == s.id && o.kind == 'store_order');
         return PartyBalance(
             id: s.id,
@@ -1275,8 +1292,810 @@ class DemoBackend extends Backend {
       {required String partyType, required String partyId, required DateTime from, required DateTime to,
       required double amount, required String method, String? notes}) async {
     _requireAdmin();
-    _ledger.add((party: partyType, id: partyId, amount: -amount, at: DateTime.now()));
+    _ledger.add((party: partyType, id: partyId, amount: -amount, at: DateTime.now(), type: 'settlement'));
+    _settlements.add((party: partyType, id: partyId, amount: amount, at: DateTime.now(), method: method));
     notifyListeners();
+  }
+
+  // =====================================================================
+  // Money (demo): same rules as record_order_finance in the database
+  // =====================================================================
+  final _settlements = <({String party, String id, double amount, DateTime at, String method})>[];
+  final _archived = <String>{};
+  final _wageDays = <String>{};
+
+  /// Platform share of a captain's delivery fee, in %.
+  double _courierPct(String courierId) {
+    final c = _couriers.firstWhere((c) => c.id == courierId);
+    if (c.vehicleOwner == 'company' && _settings.companyCourierPayMode == 'daily_wage') return 100;
+    return c.platformPct ??
+        (c.vehicleOwner == 'company' ? _settings.courierPlatformPctCompany : _settings.courierPlatformPctOwn);
+  }
+
+  void _recordFinance(Order o) {
+    final at = o.deliveredAt ?? DateTime.now();
+    if (o.kind == 'store_order' && o.storeCommissionAmount > 0) {
+      _ledger.add((party: 'store', id: o.storeId, amount: -o.storeCommissionAmount, at: at, type: 'store_commission'));
+      _ledger.add((party: 'platform', id: null, amount: o.storeCommissionAmount, at: at, type: 'store_commission'));
+    }
+    if (o.courierId != null && o.deliveryFee > 0) {
+      final pct = _courierPct(o.courierId!);
+      final share = _r2(o.deliveryFee * pct / 100);
+      _replace(_copy(o, courierEarning: _r2(o.deliveryFee - share), platformDeliveryShare: share));
+      _ledger.add((
+        party: 'courier',
+        id: o.courierId,
+        amount: o.paymentMethod == 'card' && o.kind == 'store_order' ? _r2(o.deliveryFee - share) : -share,
+        at: at,
+        type: o.paymentMethod == 'card' && o.kind == 'store_order' ? 'delivery_fee_courier' : 'delivery_fee_platform',
+      ));
+      _ledger.add((party: 'platform', id: null, amount: share, at: at, type: 'delivery_fee_platform'));
+    }
+  }
+
+  // =====================================================================
+  // Admin: staff, delete store, statements, daily wages
+  // =====================================================================
+  final _staff = <StaffMember>[
+    const StaffMember(id: 'staff1', name: 'سارة الموظفة', phone: '+970590000003', permissions: ['orders', 'complaints']),
+  ];
+
+  @override
+  Future<List<StaffMember>> staff() async {
+    _requireAdmin();
+    return _delay(List.of(_staff));
+  }
+
+  @override
+  Future<void> setStaff({required String phone, required String name, required List<String> permissions}) async {
+    if (!(_user?.isManager ?? false)) throw AppException('إدارة الموظفين من صلاحية المدير فقط');
+    if (phone.trim().isEmpty) throw AppException('رقم الهاتف مطلوب');
+    final i = _staff.indexWhere((m) => m.phone == phone.trim());
+    final m = StaffMember(
+        id: i < 0 ? _nid('st') : _staff[i].id,
+        name: name.trim(),
+        phone: phone.trim(),
+        permissions: permissions,
+        isInvite: i < 0 || _staff[i].isInvite);
+    if (i < 0) {
+      _staff.add(m);
+    } else {
+      _staff[i] = m;
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<void> removeStaff(String userId) async {
+    if (!(_user?.isManager ?? false)) throw AppException('إدارة الموظفين من صلاحية المدير فقط');
+    _staff.removeWhere((m) => m.id == userId);
+    notifyListeners();
+  }
+
+  @override
+  Future<String> deleteStore(String storeId) async {
+    _requirePerm('stores');
+    if (_orders.any((o) => o.storeId == storeId)) {
+      _archived.add(storeId);
+      final i = _stores.indexWhere((s) => s.id == storeId);
+      _stores[i] = _stores[i].copyWith(isSuspended: true, isOpen: false, isFeatured: false);
+      notifyListeners();
+      return 'archived';
+    }
+    _stores.removeWhere((s) => s.id == storeId);
+    _products.removeWhere((p) => p.storeId == storeId);
+    notifyListeners();
+    return 'deleted';
+  }
+
+  @override
+  Future<PartyStatement> partyStatement(String partyType, String partyId, DateTime from, DateTime to) async {
+    _requirePerm('finance');
+    final start = DateTime(from.year, from.month, from.day);
+    final end = DateTime(to.year, to.month, to.day, 23, 59, 59);
+    final mine = _ledger.where((l) => l.party == partyType && l.id == partyId);
+    final open = mine.where((l) => l.at.isBefore(start)).fold(0.0, (a, l) => a + l.amount);
+    final inRange = mine.where((l) => !l.at.isBefore(start) && !l.at.isAfter(end)).toList();
+    final byType = <String, double>{};
+    for (final l in inRange) {
+      final t = l.type == 'settlement' ? (l.amount <= 0 ? 'settlement_paid' : 'settlement_received') : l.type;
+      byType[t] = _r2((byType[t] ?? 0) + l.amount);
+    }
+    final moves = inRange.fold(0.0, (a, l) => a + l.amount);
+    return _delay(PartyStatement(
+      opening: _r2(open),
+      movements: _r2(moves),
+      closing: _r2(open + moves),
+      byType: byType,
+      settlements: _settlements
+          .where((x) => x.party == partyType && x.id == partyId && !x.at.isBefore(start) && !x.at.isAfter(end))
+          .map((x) => SettlementLine(x.at, x.amount, x.method))
+          .toList(),
+    ));
+  }
+
+  @override
+  Future<int> creditDailyWages(DateTime day) async {
+    _requirePerm('finance');
+    if (_settings.companyCourierPayMode != 'daily_wage') return 0;
+    bool same(DateTime? a) => a != null && a.year == day.year && a.month == day.month && a.day == day.day;
+    var n = 0;
+    for (final c in _couriers.where((c) => c.vehicleOwner == 'company')) {
+      final key = '${c.id}-${day.year}-${day.month}-${day.day}';
+      if (_wageDays.contains(key)) continue;
+      if (!_orders.any((o) => o.courierId == c.id && o.status == 'delivered' && same(o.deliveredAt))) continue;
+      final wage = c.dailyWage ?? _settings.companyCourierDailyWage;
+      if (wage <= 0) continue;
+      _wageDays.add(key);
+      final at = DateTime(day.year, day.month, day.day, 23, 59);
+      _ledger.add((party: 'courier', id: c.id, amount: wage, at: at, type: 'daily_wage'));
+      _ledger.add((party: 'platform', id: null, amount: -wage, at: at, type: 'daily_wage'));
+      n++;
+    }
+    notifyListeners();
+    return n;
+  }
+
+  // =====================================================================
+  // Store app (demo: the owner of «مطعم البركة»)
+  // =====================================================================
+  static const _myStoreId = 's1';
+  int _incoming = 0;
+
+  void _requireStore(String storeId) {
+    if (_user == null) throw AppException('يجب تسجيل الدخول أولاً');
+    if (!(_user!.role == UserRole.storeOwner && storeId == _myStoreId) && !_user!.isAdminTeam) {
+      throw AppException('ليس لديك صلاحية لهذا الإجراء');
+    }
+  }
+
+  Order _storeOrderFor(String orderId) {
+    final o = _orders.firstWhere((o) => o.id == orderId, orElse: () => throw AppException('الطلب غير موجود'));
+    _requireStore(o.storeId ?? '');
+    return o;
+  }
+
+  static const _storeActive = {'pending_store', 'preparing', 'ready', 'awaiting_courier', 'on_hold'};
+
+  /// Same rules as the store_orders view: no phone, fee, commission or delivery status.
+  Order _storeView(Order o) {
+    final active = _storeActive.contains(o.status);
+    final handed = o.status == 'picked_up' || o.status == 'delivered';
+    final own = o.kind == 'store_courier_request';
+    return Order(
+      id: o.id,
+      number: o.number,
+      kind: o.kind,
+      status: handed ? 'handed_over' : o.status,
+      fulfillment: o.fulfillment,
+      storeId: o.storeId,
+      storeName: o.storeName,
+      customerName: o.kind == 'store_order' && active ? o.customerName : null,
+      recipientName: own ? o.recipientName : null,
+      recipientPhone: own ? o.recipientPhone : null,
+      dropoffText: own ? o.dropoffText : null,
+      deliveryFee: own ? o.deliveryFee : 0,
+      feePayer: own ? o.feePayer : 'customer',
+      courierName: active ? o.courierName : null,
+      courierPhone: active ? o.courierPhone : null,
+      subtotal: o.subtotal,
+      discountTotal: o.discountTotal,
+      total: o.subtotal - o.discountTotal,
+      paymentMethod: o.paymentMethod,
+      notes: o.notes,
+      scheduledFor: o.scheduledFor,
+      prepMinutes: active ? o.prepMinutes : null,
+      expectedReadyAt: active ? o.expectedReadyAt : null,
+      createdAt: o.createdAt,
+      rejectReason: o.rejectReason,
+      items: o.items,
+    );
+  }
+
+  Order _newStoreOrder(String storeId, List<(String, int)> lines, String customer,
+      {String status = 'pending_store', DateTime? at, String area = 'east', String fulfillment = 'delivery', String? notes}) {
+    final store = _stores.firstWhere((s) => s.id == storeId);
+    final items = lines.map((l) {
+      final p = _products.firstWhere((p) => p.name == l.$1);
+      return OrderItem(productId: p.id, name: p.name, unitPrice: p.price, quantity: l.$2, lineTotal: p.price * l.$2);
+    }).toList();
+    final sub = items.fold<double>(0, (a, b) => a + b.lineTotal);
+    final fee = fulfillment == 'pickup' ? 0.0 : (_feeFor(store.areaId, area) ?? 10);
+    final created = at ?? DateTime.now();
+    final o = Order(
+      id: _nid('o'),
+      number: ++_orderNo,
+      kind: 'store_order',
+      status: status,
+      fulfillment: fulfillment,
+      storeId: storeId,
+      storeName: store.name,
+      customerId: 'c-$customer',
+      customerName: customer,
+      customerPhone: '+970590001234',
+      pickupAreaId: store.areaId,
+      pickupText: store.name,
+      dropoffAreaId: area,
+      dropoffText: area == 'east' ? 'برطعة الشرقية - قرب المدرسة' : 'برطعة الغربية - الحارة الشمالية',
+      subtotal: sub,
+      deliveryFee: fee,
+      total: sub + fee,
+      storeCommissionAmount: _r2(sub * (store.commissionPct ?? _settings.storeCommissionPct) / 100),
+      notes: notes,
+      createdAt: created,
+      items: items,
+      history: [StatusEvent('pending_store', created)],
+    );
+    _orders.insert(0, o);
+    return o;
+  }
+
+  void _seedStoreOrders(DateTime now) {
+    final k2 = _couriers.firstWhere((c) => c.id == 'k2');
+    for (final (lines, name, mins) in [
+      ([('وجبة برغر لحم', 2), ('بطاطا مقلية', 1)], 'رامي', 26 * 60),
+      ([('نص كيلو مشاوي مشكل', 1)], 'ليلى', 24 * 60),
+      ([('دبل برغر', 1), ('حمص', 1)], 'محمود', 180),
+      ([('برغر دجاج كرسبي', 3)], 'هبة', 95),
+    ]) {
+      final at = now.subtract(Duration(minutes: mins));
+      final o = _newStoreOrder(_myStoreId, lines, name, at: at);
+      _replace(_copy(o,
+          status: 'delivered',
+          prepMinutes: 20,
+          courierId: k2.id,
+          courierName: k2.name,
+          courierPhone: k2.phone,
+          deliveredAt: at.add(const Duration(minutes: 40))));
+      _recordFinance(_orders.firstWhere((x) => x.id == o.id));
+    }
+    final rj = _newStoreOrder(_myStoreId, [('سيخ شيش طاووق', 4)], 'سمر', at: now.subtract(const Duration(minutes: 130)));
+    _replace(_copy(rj, status: 'rejected', rejectReason: 'نفدت الكمية'));
+    final prep = _newStoreOrder(_myStoreId, [('وجبة برغر لحم', 1), ('بطاطا مقلية', 2)], 'علي',
+        at: now.subtract(const Duration(minutes: 6)), notes: 'بدون مخلل');
+    _replace(_copy(prep,
+        status: 'preparing',
+        prepMinutes: 20,
+        expectedReadyAt: now.add(const Duration(minutes: 14)),
+        courierId: k2.id,
+        courierName: k2.name,
+        courierPhone: k2.phone));
+  }
+
+  void _startStoreSimulation() {
+    final menus = [
+      ([('وجبة برغر لحم', 2), ('بطاطا مقلية', 1)], 'أحمد', 'بدون بصل لو سمحت'),
+      ([('نص كيلو مشاوي مشكل', 1), ('حمص', 2)], 'نور', null),
+      ([('برغر دجاج كرسبي', 1)], 'يزن', null),
+      ([('دبل برغر', 2), ('بطاطا مقلية', 2)], 'دينا', 'زيادة صوص'),
+    ];
+    void next(int sec) => _later(sec, () {
+          if (_user?.role != UserRole.storeOwner || _incoming >= menus.length) return;
+          final pending = _orders.where((o) => o.storeId == _myStoreId && o.status == 'pending_store').length;
+          if (pending < 2) {
+            final (lines, name, notes) = menus[_incoming++];
+            _newStoreOrder(_myStoreId, lines, name, notes: notes, area: _incoming.isEven ? 'west' : 'east');
+            notifyListeners();
+          }
+          next(45);
+        });
+    next(4);
+  }
+
+  /// Store side of an order after acceptance: captain assigned, picks it up when ready.
+  void _simulateCourierForStore(String id) {
+    if (!simulate) return;
+    _later(5, () {
+      final o = _orders.firstWhere((o) => o.id == id);
+      if (o.isFinished || o.courierId != null || o.fulfillment == 'pickup') return;
+      final c = _couriers.firstWhere((c) => c.id == 'k2');
+      _replace(_copy(o,
+          courierId: c.id,
+          courierName: c.name,
+          courierPhone: c.phone,
+          history: [...o.history, StatusEvent('courier_assigned', DateTime.now(), 'قبل الكابتن المهمة')]));
+      notifyListeners();
+    });
+  }
+
+  @override
+  Future<List<MyStore>> myStores() async {
+    _requireUser();
+    final s = _stores.firstWhere((s) => s.id == _myStoreId);
+    return _delay([
+      MyStore(
+          id: s.id,
+          name: s.name,
+          areaId: s.areaId,
+          areaName: _areas.firstWhere((a) => a.id == s.areaId).name,
+          addressText: s.addressText,
+          isOpen: s.isOpen,
+          isApproved: s.isApproved,
+          isSuspended: s.isSuspended,
+          avgPrepMinutes: s.avgPrepMinutes,
+          rating: s.rating,
+          completedOrders: s.completedOrders)
+    ]);
+  }
+
+  @override
+  Future<List<Order>> storeOrders(String storeId, {bool history = false}) async {
+    _requireStore(storeId);
+    return _delay(_orders
+        .where((o) => o.storeId == storeId && _storeActive.contains(o.status) != history)
+        .map(_storeView)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+  }
+
+  @override
+  Future<Order> storeOrder(String orderId) async => _delay(_storeView(_storeOrderFor(orderId)));
+
+  @override
+  Future<void> storeAccept(String orderId, int prepMinutes) async {
+    final o = _storeOrderFor(orderId);
+    if (o.status != 'pending_store') throw AppException('لا يمكن قبول هذا الطلب الآن');
+    if (prepMinutes < 1 || prepMinutes > 180) throw AppException('حدد مدة تجهيز صحيحة');
+    _replace(_copy(o, prepMinutes: prepMinutes, expectedReadyAt: DateTime.now().add(Duration(minutes: prepMinutes))));
+    _update(orderId, 'preparing', note: 'مدة التجهيز $prepMinutes دقيقة');
+    _simulateCourierForStore(orderId);
+  }
+
+  @override
+  Future<void> storeReject(String orderId, String reason) async {
+    final o = _storeOrderFor(orderId);
+    if (reason.trim().isEmpty) throw AppException('سبب الرفض مطلوب');
+    if (o.status != 'pending_store') throw AppException('لا يمكن رفض هذا الطلب الآن');
+    _update(orderId, 'rejected', note: 'سبب الرفض: ${reason.trim()}', rejectReason: reason.trim());
+    _alerts.add(AdminAlert(
+        id: _nid('al'),
+        type: 'store_rejected',
+        message: 'رفض ${o.storeName} الطلب رقم ${o.number} — السبب: ${reason.trim()}',
+        orderId: o.id,
+        orderNumber: o.number,
+        createdAt: DateTime.now()));
+  }
+
+  @override
+  Future<void> storeUpdatePrep(String orderId, int minutesFromNow) async {
+    final o = _storeOrderFor(orderId);
+    if (o.status != 'preparing') throw AppException('الطلب ليس قيد التجهيز');
+    _replace(_copy(o, expectedReadyAt: DateTime.now().add(Duration(minutes: minutesFromNow))));
+    notifyListeners();
+  }
+
+  @override
+  Future<void> storeMarkReady(String orderId) async {
+    final o = _storeOrderFor(orderId);
+    if (o.status != 'preparing') throw AppException('الطلب ليس قيد التجهيز');
+    _update(orderId, 'ready');
+    if (simulate && o.fulfillment == 'delivery') {
+      _simulateCourierForStore(orderId);
+      _later(10, () {
+        final cur = _orders.firstWhere((x) => x.id == orderId);
+        if (cur.status != 'ready') return;
+        _update(orderId, 'picked_up');
+        _later(15, () {
+          final d = _orders.firstWhere((x) => x.id == orderId);
+          if (d.status != 'picked_up') return;
+          _replace(_copy(d, deliveredAt: DateTime.now(), paymentStatus: 'collected'));
+          _update(orderId, 'delivered');
+          _recordFinance(_orders.firstWhere((x) => x.id == orderId));
+        });
+      });
+    }
+  }
+
+  @override
+  Future<void> storeMarkCollected(String orderId) async {
+    final o = _storeOrderFor(orderId);
+    if (o.fulfillment != 'pickup' || o.status != 'ready') throw AppException('الطلب ليس جاهزًا للاستلام');
+    _replace(_copy(o, deliveredAt: DateTime.now(), paymentStatus: 'collected'));
+    _update(orderId, 'delivered', note: 'استلمه الزبون من المتجر');
+    _recordFinance(_orders.firstWhere((x) => x.id == orderId));
+  }
+
+  @override
+  Future<void> storeSetOpen(String storeId, bool open) async {
+    _requireStore(storeId);
+    final i = _stores.indexWhere((s) => s.id == storeId);
+    _stores[i] = _stores[i].copyWith(isOpen: open);
+    notifyListeners();
+  }
+
+  @override
+  Future<List<Product>> storeMenu(String storeId) async {
+    _requireStore(storeId);
+    return _delay(_products.where((p) => p.storeId == storeId && p.approvalStatus == 'approved').toList());
+  }
+
+  @override
+  Future<void> storeSetProductAvailable(String productId, bool available) async {
+    final i = _products.indexWhere((p) => p.id == productId);
+    _requireStore(_products[i].storeId);
+    _products[i] = _products[i].copyWith(isAvailable: available);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> storeRequestCourier({
+    required String storeId,
+    required Place dropoff,
+    required String recipientName,
+    required String recipientPhone,
+    required String description,
+    required String feePayer,
+    String? notes,
+  }) async {
+    _requireStore(storeId);
+    if (!_settings.storeCourierRequestEnabled) throw AppException('الخدمة متوقفة حاليًا');
+    if (recipientName.trim().isEmpty || recipientPhone.trim().isEmpty) throw AppException('اسم المستلم ورقم هاتفه مطلوبان');
+    final store = _stores.firstWhere((s) => s.id == storeId);
+    final fee = _feeFor(store.areaId, dropoff.areaId) ?? (throw AppException('التوصيل غير متاح لهذه المنطقة'));
+    final now = DateTime.now();
+    final o = Order(
+      id: _nid('o'),
+      number: ++_orderNo,
+      kind: 'store_courier_request',
+      status: 'awaiting_courier',
+      storeId: storeId,
+      storeName: store.name,
+      recipientName: recipientName.trim(),
+      recipientPhone: recipientPhone.trim(),
+      pickupAreaId: store.areaId,
+      pickupText: store.name,
+      dropoffAreaId: dropoff.areaId,
+      dropoffText: dropoff.text,
+      parcelDescription: description,
+      deliveryFee: fee,
+      total: fee,
+      feePayer: feePayer,
+      notes: notes,
+      createdAt: now,
+      history: [StatusEvent('awaiting_courier', now)],
+    );
+    _orders.insert(0, o);
+    notifyListeners();
+    _simulateCourierForStore(o.id);
+    if (simulate) {
+      _later(15, () {
+        if (_orders.firstWhere((x) => x.id == o.id).isFinished) return;
+        _update(o.id, 'picked_up');
+      });
+    }
+  }
+
+  @override
+  Future<StoreAccount> storeAccount(String storeId) async {
+    _requireStore(storeId);
+    final p = settlementPeriod(_settings.storeSettlementCycle);
+    final end = p.end.add(const Duration(days: 1));
+    final done = _orders.where((o) =>
+        o.storeId == storeId &&
+        o.kind == 'store_order' &&
+        o.status == 'delivered' &&
+        o.deliveredAt != null &&
+        !o.deliveredAt!.isBefore(p.start) &&
+        o.deliveredAt!.isBefore(end));
+    return _delay(StoreAccount(
+      periodStart: p.start,
+      periodEnd: p.end,
+      cycle: _settings.storeSettlementCycle,
+      orders: done.length,
+      productsTotal: done.fold(0.0, (a, o) => a + o.subtotal - o.discountTotal),
+      settlements: _settlements
+          .where((x) => x.party == 'store' && x.id == storeId)
+          .map((x) => SettlementLine(x.at, x.amount, x.method))
+          .toList(),
+    ));
+  }
+
+  // =====================================================================
+  // Captain app (demo: محمد الكابتن, own motorcycle)
+  // =====================================================================
+  static const _meCourier = 'k1';
+  final _offersFor = <String, ({String offerId, DateTime expires, double distance})>{}; // order id → offer
+  DateTime _lastOffer = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _requireCourier() {
+    if (_user?.role != UserRole.courier) throw AppException('ليس لديك صلاحية لهذا الإجراء');
+  }
+
+  Courier get _me => _couriers.firstWhere((c) => c.id == _meCourier);
+
+  void _seedCourierHistory(DateTime now) {
+    final menus = [
+      ('s1', [('وجبة برغر لحم', 1)]),
+      ('s2', [('عصير مانجا', 2)]),
+      ('s3', [('حليب طازج 1 لتر', 2), ('ربطة خبز', 1)]),
+      ('s5', [('وجبة شاورما عربي', 2)]),
+    ];
+    var n = 0;
+    for (var day = 6; day >= 1; day--) {
+      for (var j = 0; j < 2 + day % 3; j++) {
+        final (store, lines) = menus[n++ % menus.length];
+        final at = DateTime(now.year, now.month, now.day - day, 12 + j * 2, 15);
+        final o = _newStoreOrder(store, lines, 'زبون ${n + 1}', at: at, area: n.isEven ? 'west' : 'east');
+        _replace(_copy(o,
+            status: 'delivered',
+            courierId: _meCourier,
+            courierName: _me.name,
+            courierPhone: _me.phone,
+            deliveredAt: at.add(const Duration(minutes: 35)),
+            paymentStatus: 'collected'));
+        _recordFinance(_orders.firstWhere((x) => x.id == o.id));
+      }
+    }
+    // a settlement paid by the captain last week
+    final paidAt = DateTime(now.year, now.month, now.day - 3, 18);
+    _ledger.add((party: 'courier', id: _meCourier, amount: 5, at: paidAt, type: 'settlement'));
+    _settlements.add((party: 'courier', id: _meCourier, amount: -5, at: paidAt, method: 'cash'));
+  }
+
+  void _startCourierSimulation() {
+    _timers.add(Timer.periodic(const Duration(seconds: 2), (_) => _courierTick()));
+  }
+
+  void _courierTick() {
+    if (_user?.role != UserRole.courier) return;
+    final now = DateTime.now();
+    // expired offers disappear (the order goes to the next captain)
+    final expired = _offersFor.entries.where((e) => e.value.expires.isBefore(now)).map((e) => e.key).toList();
+    for (final id in expired) {
+      _offersFor.remove(id);
+      _orders.removeWhere((o) => o.id == id);
+      _lastOffer = now;
+    }
+    if (expired.isNotEmpty) notifyListeners();
+    final me = _me;
+    if (!me.isOnline || me.isSuspended || !me.isApproved) return;
+    if (_offersFor.isNotEmpty || _busy(_meCourier)) return;
+    if (now.difference(_lastOffer).inSeconds < 8) return;
+    // a new job close to the captain
+    _lastOffer = now;
+    final pick = _rnd.nextInt(4);
+    late Order o;
+    if (pick == 3) {
+      o = Order(
+        id: _nid('o'),
+        number: ++_orderNo,
+        kind: 'personal_parcel',
+        status: 'awaiting_courier',
+        customerId: 'c-x',
+        customerName: 'منى',
+        customerPhone: '+970590004321',
+        recipientName: 'أم خالد',
+        recipientPhone: '+970590008765',
+        pickupAreaId: 'east',
+        pickupText: 'برطعة الشرقية - بجانب البلدية',
+        dropoffAreaId: 'west',
+        dropoffText: 'برطعة الغربية - قرب الجامع',
+        parcelDescription: 'كيس ملابس',
+        parcelSize: 'small',
+        deliveryFee: 15,
+        total: 15,
+        feePayer: 'recipient',
+        createdAt: now,
+        history: [StatusEvent('awaiting_courier', now)],
+      );
+      _orders.insert(0, o);
+    } else {
+      final (store, lines, name) = [
+        ('s1', [('وجبة برغر لحم', 2), ('بطاطا مقلية', 1)], 'أحمد'),
+        ('s2', [('كوكتيل فواكه', 2)], 'ريم'),
+        ('s5', [('وجبة شاورما عربي', 1)], 'باسل'),
+      ][pick];
+      o = _newStoreOrder(store, lines, name, area: pick == 1 ? 'west' : 'east');
+      _replace(_copy(o,
+          status: 'preparing',
+          prepMinutes: 10,
+          expectedReadyAt: now.add(const Duration(minutes: 8)),
+          history: [...o.history, StatusEvent('preparing', now, 'مدة التجهيز 10 دقائق')]));
+    }
+    _offersFor[o.id] = (
+      offerId: _nid('off'),
+      expires: now.add(Duration(seconds: _settings.courierAcceptTimeoutSeconds)),
+      distance: 300.0 + _rnd.nextInt(1200),
+    );
+    notifyListeners();
+  }
+
+  CourierTask _task(Order o) {
+    final offer = _offersFor[o.id];
+    final assigned = o.courierId == _meCourier;
+    final store = o.storeId == null ? null : _stores.firstWhere((s) => s.id == o.storeId);
+    String? area(String? id) => id == null ? null : _areas.where((a) => a.id == id).firstOrNull?.name;
+    return CourierTask(
+      id: o.id,
+      number: o.number,
+      kind: o.kind,
+      status: o.status,
+      paymentMethod: o.paymentMethod,
+      feePayer: o.feePayer,
+      deliveryFee: o.deliveryFee,
+      total: o.total,
+      payStoreAmount: o.kind == 'store_order' && o.paymentMethod == 'cash' ? o.subtotal - o.discountTotal : null,
+      parcelDescription: o.parcelDescription,
+      parcelSize: o.parcelSize,
+      parcelFragile: o.parcelFragile,
+      notes: o.notes,
+      expectedReadyAt: o.expectedReadyAt,
+      deliveredAt: o.deliveredAt,
+      createdAt: o.createdAt,
+      storeName: store?.name,
+      storePhone: assigned ? store?.phone : null,
+      pickupText: o.pickupText ?? store?.name,
+      pickupLat: store?.lat ?? 32.4728,
+      pickupLng: store?.lng ?? 35.0985,
+      pickupArea: area(o.pickupAreaId),
+      dropoffArea: area(o.dropoffAreaId),
+      dropoffName: assigned ? (o.recipientName ?? o.customerName) : null,
+      dropoffPhone: assigned ? (o.recipientPhone ?? o.customerPhone) : null,
+      dropoffText: assigned ? o.dropoffText : null,
+      dropoffLat: o.dropoffAreaId == 'west' ? 32.4779 : 32.4741,
+      dropoffLng: o.dropoffAreaId == 'west' ? 35.0841 : 35.0999,
+      offerId: offer?.offerId,
+      offerExpiresAt: offer?.expires,
+      offerDistanceM: offer?.distance,
+      assigned: assigned,
+      items: o.items,
+    );
+  }
+
+  @override
+  Future<CourierMe> courierMe() async {
+    _requireCourier();
+    final c = _me;
+    return _delay(CourierMe(
+        id: c.id,
+        name: c.name,
+        phone: c.phone,
+        isApproved: c.isApproved,
+        isSuspended: c.isSuspended,
+        suspensionReason: c.suspensionReason,
+        isOnline: c.isOnline,
+        rating: c.rating,
+        ratingCount: c.ratingCount,
+        licenseExpiry: c.licenseExpiry));
+  }
+
+  @override
+  Future<void> courierSetOnline(bool online) async {
+    _requireCourier();
+    final c = _me;
+    if (online && (!c.isApproved || c.isSuspended)) throw AppException('حسابك غير مفعّل حاليًا، تواصل مع الإدارة');
+    final i = _couriers.indexWhere((x) => x.id == _meCourier);
+    _couriers[i] = c.copyWith(isOnline: online);
+    if (!online) {
+      for (final id in _offersFor.keys.toList()) {
+        _orders.removeWhere((o) => o.id == id);
+      }
+      _offersFor.clear();
+    } else {
+      _lastOffer = DateTime.now().subtract(const Duration(seconds: 5));
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<void> courierUpdateLocation(double lat, double lng) async => _requireCourier();
+
+  @override
+  Future<List<CourierTask>> courierTasks({bool history = false}) async {
+    _requireCourier();
+    final list = _orders
+        .where((o) => history
+            ? o.courierId == _meCourier && o.isFinished
+            : (o.courierId == _meCourier && o.isActive) || _offersFor.containsKey(o.id))
+        .map(_task)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return _delay(list);
+  }
+
+  @override
+  Future<void> courierAccept(String offerId) async {
+    _requireCourier();
+    final e = _offersFor.entries.where((e) => e.value.offerId == offerId).firstOrNull;
+    if (e == null || e.value.expires.isBefore(DateTime.now())) throw AppException('انتهت مهلة العرض');
+    if (_busy(_meCourier)) throw AppException('لديك مهمة أخرى قيد التنفيذ');
+    _offersFor.remove(e.key);
+    final o = _orders.firstWhere((o) => o.id == e.key);
+    _replace(_copy(o,
+        courierId: _meCourier,
+        courierName: _me.name,
+        courierPhone: _me.phone,
+        history: [...o.history, StatusEvent('courier_assigned', DateTime.now(), 'قبل الكابتن المهمة')]));
+    notifyListeners();
+    if (simulate && o.kind == 'store_order') {
+      _later(12, () {
+        if (_orders.firstWhere((x) => x.id == o.id).status == 'preparing') _update(o.id, 'ready');
+      });
+    }
+  }
+
+  @override
+  Future<void> courierDecline(String offerId) async {
+    _requireCourier();
+    final e = _offersFor.entries.where((e) => e.value.offerId == offerId).firstOrNull;
+    if (e == null) return;
+    _offersFor.remove(e.key);
+    _orders.removeWhere((o) => o.id == e.key);
+    _lastOffer = DateTime.now();
+    notifyListeners();
+  }
+
+  Order _myTask(String orderId) {
+    _requireCourier();
+    return _orders.firstWhere((o) => o.id == orderId && o.courierId == _meCourier,
+        orElse: () => throw AppException('المهمة غير موجودة'));
+  }
+
+  @override
+  Future<void> courierPickup(String orderId) async {
+    final o = _myTask(orderId);
+    if (o.kind == 'store_order' && o.status == 'preparing') throw AppException('الطلب ما زال قيد التجهيز في المتجر');
+    if (!const {'ready', 'awaiting_courier'}.contains(o.status)) throw AppException('لا يمكن تأكيد الاستلام الآن');
+    _update(orderId, 'picked_up');
+  }
+
+  @override
+  Future<void> courierDeliver(String orderId) async {
+    final o = _myTask(orderId);
+    if (o.status != 'picked_up') throw AppException('يجب تأكيد الاستلام أولاً');
+    _replace(_copy(o, deliveredAt: DateTime.now(), paymentStatus: 'collected'));
+    _update(orderId, 'delivered');
+    _recordFinance(_orders.firstWhere((x) => x.id == orderId));
+    _lastOffer = DateTime.now();
+  }
+
+  @override
+  Future<void> courierReportIssue(String orderId, String message) async {
+    final o = _myTask(orderId);
+    if (message.trim().isEmpty) throw AppException('اكتب تفاصيل المشكلة');
+    _alerts.add(AdminAlert(
+        id: _nid('al'),
+        type: 'courier_issue',
+        message: 'بلاغ من الكابتن عن الطلب رقم ${o.number}: ${message.trim()}',
+        orderId: o.id,
+        orderNumber: o.number,
+        createdAt: DateTime.now()));
+    notifyListeners();
+  }
+
+  @override
+  Future<CourierWallet> courierWallet() async {
+    _requireCourier();
+    final p = settlementPeriod(_settings.courierSettlementCycle);
+    final mine = _ledger.where((l) => l.party == 'courier' && l.id == _meCourier).toList();
+    final byDay = <DateTime, ({int n, double amount})>{};
+    for (final l in mine.where((l) => l.type != 'settlement')) {
+      final d = DateTime(l.at.year, l.at.month, l.at.day);
+      final cur = byDay[d] ?? (n: 0, amount: 0.0);
+      byDay[d] = (n: cur.n + (l.type.startsWith('delivery_fee') ? 1 : 0), amount: _r2(cur.amount + l.amount));
+    }
+    final days = byDay.entries.map((e) => WalletDay(e.key, e.value.n, e.value.amount)).toList()
+      ..sort((a, b) => b.day.compareTo(a.day));
+    final end = p.end.add(const Duration(days: 1));
+    return _delay(CourierWallet(
+      balance: _r2(mine.fold(0.0, (a, l) => a + l.amount)),
+      periodStart: p.start,
+      periodEnd: p.end,
+      periodDeliveries: _orders
+          .where((o) =>
+              o.courierId == _meCourier &&
+              o.status == 'delivered' &&
+              o.deliveredAt != null &&
+              !o.deliveredAt!.isBefore(p.start) &&
+              o.deliveredAt!.isBefore(end))
+          .length,
+      days: days,
+      settlements: _settlements
+          .where((x) => x.party == 'courier' && x.id == _meCourier)
+          .map((x) => SettlementLine(x.at, x.amount, x.method))
+          .toList()
+        ..sort((a, b) => b.at.compareTo(a.at)),
+    ));
   }
 
   @override

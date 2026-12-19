@@ -108,7 +108,7 @@ class OrderTrackingScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   child: Text(
                       o.status == 'rejected'
-                          ? 'اعتذر المتجر عن الطلب (${o.rejectReason ?? ''}). فريق وصّللي بيتواصل معك.'
+                          ? 'اعتذر المتجر عن الطلب (${o.rejectReason ?? ''}). فريق ${Brand.name} بيتواصل معك.'
                           : 'تم إلغاء الطلب${o.cancelReason != null ? ': ${o.cancelReason}' : ''}',
                       style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w700)),
                 ),

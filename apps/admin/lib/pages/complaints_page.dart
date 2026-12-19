@@ -59,9 +59,18 @@ class _ComplaintDialogState extends State<_ComplaintDialog> {
                 ChoiceChip(
                   label: Text(L.complaintStatus(s)),
                   selected: c.status == s,
-                  onSelected: (_) => runAction(context, () => context.backend.updateComplaint(c.id, status: s)),
+                  // final closing is for the manager only
+                  onSelected: s == 'closed' && !(context.backend.currentUser?.isManager ?? false)
+                      ? null
+                      : (_) => runAction(context, () => context.backend.updateComplaint(c.id, status: s)),
                 ),
             ]),
+            if (!(context.backend.currentUser?.isManager ?? false))
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('الإغلاق النهائي للشكوى من صلاحية المدير. بعد المعالجة اختر «تمت المعالجة».',
+                    style: TextStyle(fontSize: 12, color: Brand.grey)),
+              ),
             const SizedBox(height: 12),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 300),

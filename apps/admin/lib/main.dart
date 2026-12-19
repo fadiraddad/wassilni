@@ -8,7 +8,8 @@ import 'shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final Backend backend = isDemoMode
-      ? DemoBackend(role: UserRole.admin)
+      // demo: add ?staff=1 to the address to try the dashboard as an employee
+      ? DemoBackend(role: Uri.base.queryParameters['staff'] == '1' ? UserRole.staff : UserRole.admin)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
   runApp(AdminApp(backend: backend));
 }
@@ -22,7 +23,7 @@ class AdminApp extends StatelessWidget {
     return BackendScope(
       backend: backend,
       child: MaterialApp(
-        title: 'وصّللي — لوحة الإدارة',
+        title: '${Brand.name} — لوحة الإدارة',
         debugShowCheckedModeBanner: false,
         theme: wassilniTheme(),
         locale: wassilniLocale,
@@ -40,7 +41,7 @@ class _Gate extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = BackendScope.of(context).currentUser;
     if (user == null) return const LoginPage();
-    if (user.role != UserRole.admin) {
+    if (!user.isAdminTeam) {
       return Scaffold(
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [

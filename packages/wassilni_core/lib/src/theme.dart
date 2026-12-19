@@ -13,6 +13,8 @@ class Brand {
   static const danger = Color(0xFFD93025);
   static const info = Color(0xFF1A73E8);
   static const font = 'packages/wassilni_core/Cairo';
+  /// The app name lives HERE only (plus platform_name in the admin settings).
+  /// Change it in one place when the final name is chosen.
   static const name = 'وصّللي';
   static const slogan = 'اطلبها... وبتوصلك لعندك!';
 }

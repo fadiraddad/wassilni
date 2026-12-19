@@ -1,6 +1,7 @@
 /// Shared code for the وصّللي apps.
 library;
 
+export 'src/app_kit.dart';
 export 'src/backend.dart';
 export 'src/demo_backend.dart';
 export 'src/labels.dart';

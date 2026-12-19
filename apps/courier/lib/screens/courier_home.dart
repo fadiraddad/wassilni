@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:wassilni_core/wassilni_core.dart';
+
+import 'account_tab.dart';
+import 'history_tab.dart';
+import 'task_view.dart';
+import 'wallet_tab.dart';
+
+class CourierHome extends StatefulWidget {
+  const CourierHome({super.key});
+  @override
+  State<CourierHome> createState() => _CourierHomeState();
+}
+
+class _CourierHomeState extends State<CourierHome> {
+  int _tab = 0;
+  Backend? _b;
+  String? _lastOffer;
+  Timer? _gps;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final b = BackendScope.read(context);
+    if (b != _b) {
+      _b?.removeListener(_watch);
+      _b = b..addListener(_watch);
+    }
+  }
+
+  @override
+  void dispose() {
+    _gps?.cancel();
+    _b?.removeListener(_watch);
+    super.dispose();
+  }
+
+  /// New offer → sound + vibration.
+  Future<void> _watch() async {
+    try {
+      final tasks = await _b!.courierTasks();
+      final offer = tasks.where((t) => t.isOffer).firstOrNull;
+      if (offer != null && offer.offerId != _lastOffer) {
+        SystemSound.play(SystemSoundType.alert);
+        HapticFeedback.heavyImpact();
+        if (mounted && _tab != 0) setState(() => _tab = 0);
+      }
+      _lastOffer = offer?.offerId;
+    } catch (_) {}
+  }
+
+  /// While online, send the captain's position every 30 seconds (real backend only).
+  void _trackLocation(bool online) {
+    _gps?.cancel();
+    if (!online || _b!.isDemo) return;
+    Future<void> send() async {
+      try {
+        var p = await Geolocator.checkPermission();
+        if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+        if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return;
+        final pos = await Geolocator.getCurrentPosition();
+        await _b!.courierUpdateLocation(pos.latitude, pos.longitude);
+      } catch (_) {}
+    }
+
+    send();
+    _gps = Timer.periodic(const Duration(seconds: 30), (_) => send());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Live<CourierMe>(
+      load: (b) => b.courierMe(),
+      builder: (context, me) {
+        if (_gps == null && me.isOnline) _trackLocation(true);
+        final pages = [
+          _Today(me: me, onOnline: (v) async {
+            final ok = await runAction(context, () => context.backend.courierSetOnline(v),
+                success: v ? 'أنت متاح الآن لاستقبال الطلبات' : 'أنت غير متاح');
+            if (ok) _trackLocation(v);
+          }),
+          const HistoryTab(),
+          const WalletTab(),
+          AccountTab(me: me),
+        ];
+        return Scaffold(
+          body: SafeArea(child: IndexedStack(index: _tab, children: pages)),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.delivery_dining_outlined), selectedIcon: Icon(Icons.delivery_dining), label: 'الطلبات'),
+              NavigationDestination(icon: Icon(Icons.history), label: 'السجل'),
+              NavigationDestination(
+                  icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'محفظتي'),
+              NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Today extends StatelessWidget {
+  const _Today({required this.me, required this.onOnline});
+  final CourierMe me;
+  final ValueChanged<bool> onOnline;
+
+  @override
+  Widget build(BuildContext context) {
+    final blocked = !me.isApproved || me.isSuspended;
+    return Column(children: [
+      Container(
+        color: Brand.black,
+        padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('أهلًا ${me.name.split(' ').first}', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(
+                  blocked
+                      ? 'حسابك غير مفعّل'
+                      : me.isOnline
+                          ? 'متاح لاستقبال الطلبات'
+                          : 'غير متاح',
+                  style: TextStyle(color: me.isOnline && !blocked ? const Color(0xFF7DDC9C) : Colors.white60)),
+            ]),
+          ),
+          Transform.scale(
+            scale: 1.2,
+            child: Switch(
+              value: me.isOnline,
+              activeThumbColor: Colors.white,
+              activeTrackColor: Brand.success,
+              onChanged: blocked ? null : onOnline,
+            ),
+          ),
+        ]),
+      ),
+      if (blocked)
+        Container(
+          width: double.infinity,
+          color: const Color(0xFFFFE3E0),
+          padding: const EdgeInsets.all(12),
+          child: Text(me.isSuspended
+              ? 'حسابك موقوف${me.suspensionReason != null ? ': ${me.suspensionReason}' : ''}. تواصل مع الإدارة.'
+              : 'حسابك بانتظار اعتماد الإدارة.'),
+        ),
+      Expanded(
+        child: Live<List<CourierTask>>(
+          load: (b) => b.courierTasks(),
+          builder: (context, tasks) {
+            final offer = tasks.where((t) => t.isOffer).firstOrNull;
+            final active = tasks.where((t) => t.assigned).firstOrNull;
+            if (active != null) return TaskView(task: active);
+            if (offer != null) return OfferCard(task: offer);
+            return _Idle(online: me.isOnline);
+          },
+        ),
+      ),
+    ]);
+  }
+}
+
+class _Idle extends StatelessWidget {
+  const _Idle({required this.online});
+  final bool online;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(color: online ? Brand.orangeSoft : Brand.surface, shape: BoxShape.circle),
+              child: Icon(online ? Icons.radar : Icons.bedtime_outlined, size: 64, color: online ? Brand.orange : Brand.grey),
+            ),
+            const SizedBox(height: 16),
+            Text(online ? 'بانتظار طلب قريب منك...' : 'أنت غير متاح حاليًا',
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(online ? 'أول ما يجهز طلب قريب بيوصلك عرض، ومعك 20 ثانية لتقبله' : 'فعّل الزر فوق لتبدأ تستقبل طلبات',
+                textAlign: TextAlign.center, style: const TextStyle(color: Brand.grey)),
+          ]),
+        ),
+      );
+}
