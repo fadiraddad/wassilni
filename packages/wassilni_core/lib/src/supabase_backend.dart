@@ -145,7 +145,11 @@ class SupabaseBackend extends Backend {
   @override
   Future<List<Store>> stores({String? categorySlug}) => _run(() async {
         var q = _db.from('public_stores').select();
-        if (categorySlug != null) q = q.eq('category_slug', categorySlug);
+        if (categorySlug != null) {
+          final c = await _db.from('store_categories').select('id').eq('slug', categorySlug).maybeSingle();
+          if (c == null) return <Store>[];
+          q = q.contains('category_ids', [c['id']]);
+        }
         final list = (await q).map(Store.fromJson).toList();
         _storeNames = {..._storeNames, for (final s in list) s.id: s.name};
         return list;
@@ -461,7 +465,7 @@ class SupabaseBackend extends Backend {
   Future<List<Store>> adminStores() => _run(() async {
         final rows = await _db
             .from('stores')
-            .select('*, store_categories(slug), store_service_areas(area_id)')
+            .select('*, store_categories(slug), store_service_areas(area_id), store_category_links(category_id)')
             .eq('is_archived', false)
             .order('name');
         return rows
@@ -469,6 +473,7 @@ class SupabaseBackend extends Backend {
                   ...r,
                   'category_slug': r['store_categories']?['slug'],
                   'served_area_ids': [for (final a in (r['store_service_areas'] as List? ?? const [])) a['area_id']],
+                  'category_ids': [for (final c in (r['store_category_links'] as List? ?? const [])) c['category_id']],
                 }))
             .toList();
       });
@@ -490,6 +495,7 @@ class SupabaseBackend extends Backend {
           'scheduled_orders_enabled': s.scheduledOrdersEnabled,
           'avg_prep_minutes': s.avgPrepMinutes,
           'commission_pct': s.commissionPct,
+          'is_coming_soon': s.isComingSoon,
         };
         final isNew = s.id.isEmpty || s.id.startsWith('new');
         final row = isNew
@@ -498,6 +504,8 @@ class SupabaseBackend extends Backend {
         await _db.from('store_service_areas').delete().eq('store_id', row['id']);
         final served = {s.areaId, ...s.servedAreaIds};
         await _db.from('store_service_areas').insert([for (final a in served) {'store_id': row['id'], 'area_id': a}]);
+        await _db.rpc('admin_set_store_categories',
+            params: {'p_store_id': row['id'], 'p_category_ids': s.extraCategoryIds});
         if (ownerPhone != null && ownerPhone.trim().isNotEmpty) {
           await _db.from('staff_invites').upsert({
             'phone': _e164(ownerPhone),
@@ -508,6 +516,25 @@ class SupabaseBackend extends Backend {
           });
         }
         return Store.fromJson(row);
+      });
+
+  @override
+  Future<StoreCategory> saveCategory(StoreCategory c) => _act(() async {
+        final row = c.id.isEmpty
+            ? await _db.from('store_categories').insert(c.toJson()).select().single()
+            : await _db.from('store_categories').update(c.toJson()..remove('slug')).eq('id', c.id).select().single();
+        return StoreCategory.fromJson(row);
+      });
+
+  @override
+  Future<void> deleteCategory(String categoryId) =>
+      _act(() => _db.rpc('admin_delete_category', params: {'p_category_id': categoryId}));
+
+  @override
+  Future<void> reorderCategories(List<String> idsInOrder) => _act(() async {
+        for (var i = 0; i < idsInOrder.length; i++) {
+          await _db.from('store_categories').update({'sort_order': (i + 1) * 10}).eq('id', idsInOrder[i]);
+        }
       });
 
   @override

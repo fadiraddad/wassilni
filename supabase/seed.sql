@@ -26,11 +26,7 @@ insert into public.delivery_fees (from_area_id, to_area_id, vehicle_type, fee, i
   ('a0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000e', 'car', 25, false)
 on conflict do nothing;
 
-insert into public.store_categories (id, slug, name, icon, sort_order) values
-  ('c0000000-0000-0000-0000-000000000001', 'restaurants',   'مطاعم',            'restaurant', 1),
-  ('c0000000-0000-0000-0000-000000000002', 'drinks_sweets', 'مشروبات وحلويات', 'local_cafe', 2),
-  ('c0000000-0000-0000-0000-000000000003', 'grocery',       'بقالة',            'shopping_basket', 3)
-on conflict do nothing;
+-- Store categories come from migration 20261219000300_browse_sections.sql
 
 -- Demo users (the trigger creates their profiles)
 insert into auth.users (id, phone, raw_user_meta_data) values
@@ -67,21 +63,32 @@ on conflict do nothing;
 insert into public.stores (id, owner_id, category_id, area_id, name, description, phone, address_text,
                            latitude, longitude, is_approved, is_open, is_featured, avg_prep_minutes,
                            scheduled_orders_enabled, rating_avg, rating_count, completed_orders, created_at) values
-  ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000011', 'c0000000-0000-0000-0000-000000000001',
+  ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000011', (select id from public.store_categories where slug = 'restaurants'),
    'a0000000-0000-0000-0000-00000000000e', 'مطعم البركة', 'مشاوي وبرغر ووجبات عائلية', '+970590000011',
    'الشارع الرئيسي', 32.4722, 35.0975, true, true, true, 25, true, 4.8, 120, 340, now() - interval '200 days'),
-  ('50000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000012', 'c0000000-0000-0000-0000-000000000002',
+  ('50000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000012', (select id from public.store_categories where slug = 'drinks_sweets'),
    'a0000000-0000-0000-0000-00000000000e', 'عصائر الفواكه', 'عصائر طازجة وكوكتيلات', '+970590000012',
    'دوار البلد', 32.4735, 35.0990, true, true, false, 10, false, 4.7, 85, 210, now() - interval '120 days'),
-  ('50000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000013', 'c0000000-0000-0000-0000-000000000003',
+  ('50000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000013', (select id from public.store_categories where slug = 'grocery'),
    'a0000000-0000-0000-0000-00000000000e', 'سوبر ماركت المدينة', 'كل احتياجات البيت', '+970590000013',
    'شارع المدارس', 32.4715, 35.1002, true, true, false, 15, true, 4.9, 60, 150, now() - interval '90 days'),
-  ('50000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000014', 'c0000000-0000-0000-0000-000000000002',
+  ('50000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000014', (select id from public.store_categories where slug = 'arabic_sweets'),
    'a0000000-0000-0000-0000-00000000000e', 'حلويات السلطان', 'كنافة وحلويات عربية', '+970590000014',
    'السوق القديم', 32.4731, 35.0968, true, false, false, 15, false, 4.6, 40, 95, now() - interval '5 days'),
-  ('50000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000015', 'c0000000-0000-0000-0000-000000000001',
+  ('50000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000015', (select id from public.store_categories where slug = 'shawarma'),
    'a0000000-0000-0000-0000-00000000000f', 'شاورما الغربية', 'شاورما وفلافل', '+970590000015',
    'مدخل البلد', 32.4770, 35.0850, true, true, false, 20, false, 4.5, 30, 70, now() - interval '3 days')
+on conflict do nothing;
+
+-- Extra categories, and one «قريبًا» store
+insert into public.store_category_links (store_id, category_id)
+select '50000000-0000-0000-0000-000000000001'::uuid, id from public.store_categories where slug in ('grills', 'burgers')
+union all
+select '50000000-0000-0000-0000-000000000005'::uuid, id from public.store_categories where slug = 'hummus_falafel'
+on conflict do nothing;
+insert into public.stores (id, category_id, area_id, name, description, is_coming_soon, created_at) values
+  ('50000000-0000-0000-0000-000000000006', (select id from public.store_categories where slug = 'pizza'),
+   'a0000000-0000-0000-0000-00000000000f', 'بيتزا روما', 'بيتزا على الحطب', true, now())
 on conflict do nothing;
 
 -- East stores also deliver to West, and vice versa

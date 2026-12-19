@@ -115,20 +115,54 @@ class DeliveryFee {
       isActive: isActive ?? this.isActive);
 }
 
+/// A browse section. [group] is 'food' («مطاعم») or 'shops' («متاجر»).
 class StoreCategory {
   final String id;
-  final String slug; // restaurants | drinks_sweets | grocery
+  final String slug;
   final String name;
-  const StoreCategory({required this.id, required this.slug, required this.name});
-  factory StoreCategory.fromJson(Map<String, dynamic> j) => StoreCategory(id: j['id'], slug: j['slug'], name: j['name']);
+  final String? icon; // a name from L.icons
+  final String group;
+  final int sortOrder;
+  final bool isActive;
+  const StoreCategory({
+    required this.id,
+    required this.slug,
+    required this.name,
+    this.icon,
+    this.group = 'food',
+    this.sortOrder = 0,
+    this.isActive = true,
+  });
+  factory StoreCategory.fromJson(Map<String, dynamic> j) => StoreCategory(
+        id: j['id'],
+        slug: j['slug'],
+        name: j['name'],
+        icon: j['icon'],
+        group: j['group_key'] ?? 'food',
+        sortOrder: j['sort_order'] ?? 0,
+        isActive: j['is_active'] ?? true,
+      );
+  Map<String, dynamic> toJson() =>
+      {'slug': slug, 'name': name, 'icon': icon, 'group_key': group, 'sort_order': sortOrder, 'is_active': isActive};
+  StoreCategory copyWith({String? name, String? icon, String? group, int? sortOrder, bool? isActive}) => StoreCategory(
+        id: id,
+        slug: slug,
+        name: name ?? this.name,
+        icon: icon ?? this.icon,
+        group: group ?? this.group,
+        sortOrder: sortOrder ?? this.sortOrder,
+        isActive: isActive ?? this.isActive,
+      );
 }
 
 class Store {
   final String id;
   final String name;
   final String? description;
-  final String? categoryId;
+  final String? categoryId; // main category
   final String? categorySlug;
+  final List<String> extraCategoryIds; // also listed in these sections
+  final bool isComingSoon; // «قريبًا»: listed, not orderable yet
   final String areaId;
   final List<String> servedAreaIds;
   final bool isOpen;
@@ -156,6 +190,8 @@ class Store {
     this.description,
     this.categoryId,
     this.categorySlug,
+    this.extraCategoryIds = const [],
+    this.isComingSoon = false,
     required this.areaId,
     this.servedAreaIds = const [],
     this.isOpen = false,
@@ -177,7 +213,10 @@ class Store {
     this.lng,
   });
 
-  bool get isNew => DateTime.now().difference(createdAt).inDays <= 30;
+  bool get isNew => isNewWithin(30);
+  bool isNewWithin(int days) => DateTime.now().difference(createdAt).inDays <= days;
+  List<String> get categoryIds => [if (categoryId != null) categoryId!, ...extraCategoryIds.where((c) => c != categoryId)];
+  bool inCategory(String id) => categoryIds.contains(id);
   bool serves(String areaId) => areaId == this.areaId || servedAreaIds.contains(areaId);
 
   factory Store.fromJson(Map<String, dynamic> j) => Store(
@@ -186,6 +225,11 @@ class Store {
         description: j['description'],
         categoryId: j['category_id'],
         categorySlug: j['category_slug'],
+        extraCategoryIds: [
+          for (final c in ((j['category_ids'] as List?) ?? const []).cast<String>())
+            if (c != j['category_id']) c
+        ],
+        isComingSoon: j['is_coming_soon'] ?? false,
         areaId: j['area_id'],
         servedAreaIds: ((j['served_area_ids'] as List?) ?? const []).cast<String>(),
         isOpen: j['is_open'] ?? false,
@@ -212,6 +256,8 @@ class Store {
     String? description,
     String? categoryId,
     String? categorySlug,
+    List<String>? extraCategoryIds,
+    bool? isComingSoon,
     String? areaId,
     List<String>? servedAreaIds,
     bool? isOpen,
@@ -233,6 +279,8 @@ class Store {
         description: description ?? this.description,
         categoryId: categoryId ?? this.categoryId,
         categorySlug: categorySlug ?? this.categorySlug,
+        extraCategoryIds: extraCategoryIds ?? this.extraCategoryIds,
+        isComingSoon: isComingSoon ?? this.isComingSoon,
         areaId: areaId ?? this.areaId,
         servedAreaIds: servedAreaIds ?? this.servedAreaIds,
         isOpen: isOpen ?? this.isOpen,
@@ -840,6 +888,7 @@ class PlatformSettings {
   int modifiedOrderTimeoutMinutes;
   String modifiedOrderTimeoutAction; // cancel | keep_original
   int freeOffersPer30Days;
+  int newStoreDays; // «جديد في وصّللي»
 
   PlatformSettings({
     this.platformName = Brand.name,
@@ -865,6 +914,7 @@ class PlatformSettings {
     this.modifiedOrderTimeoutMinutes = 30,
     this.modifiedOrderTimeoutAction = 'cancel',
     this.freeOffersPer30Days = 1,
+    this.newStoreDays = 30,
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
@@ -891,6 +941,7 @@ class PlatformSettings {
         modifiedOrderTimeoutMinutes: j['modified_order_timeout_minutes'] ?? 30,
         modifiedOrderTimeoutAction: j['modified_order_timeout_action'] ?? 'cancel',
         freeOffersPer30Days: j['free_offers_per_30_days'] ?? 1,
+        newStoreDays: j['new_store_days'] ?? 30,
       );
 
   Map<String, dynamic> toJson() => {
@@ -917,6 +968,7 @@ class PlatformSettings {
         'modified_order_timeout_minutes': modifiedOrderTimeoutMinutes,
         'modified_order_timeout_action': modifiedOrderTimeoutAction,
         'free_offers_per_30_days': freeOffersPer30Days,
+        'new_store_days': newStoreDays,
       };
 
   PlatformSettings copy() => PlatformSettings.fromJson(toJson());

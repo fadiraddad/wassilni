@@ -30,7 +30,12 @@ end $$;
 
 -- ---------- anonymous browsing ----------
 select pg_temp.as_user(null);
-select pg_temp.check((select count(*) from public_stores) = 5, 'guest can browse 5 approved stores');
+select pg_temp.check((select count(*) from public_stores where not is_coming_soon) = 5, 'guest can browse 5 approved stores');
+select pg_temp.check((select count(*) from public_stores where is_coming_soon and not is_open) = 1, 'coming-soon store listed, closed');
+select pg_temp.check((select cardinality(category_ids) = 3 from public_stores where id = :store1), 'store listed in its main + extra categories');
+select pg_temp.check((select count(*) from store_categories where group_key = 'food') = 18
+                     and (select count(*) from store_categories where group_key = 'shops') = 15, 'restaurants and stores sections seeded');
+select pg_temp.check((select new_store_days from public_settings) = 30, '"new" means the last 30 days');
 select pg_temp.check((select count(*) from products where store_id = :store1) = 7, 'guest sees only approved products');
 select pg_temp.check(public.quote_delivery_fee('a0000000-0000-0000-0000-00000000000e','a0000000-0000-0000-0000-00000000000f') = 15, 'East→West fee is 15');
 reset role;
@@ -309,6 +314,33 @@ select pg_temp.check((select period_start = '2026-12-01' and period_end = '2026-
                       from public.settlement_period('monthly', '2026-12-19')), 'monthly cycle');
 select pg_temp.check((select courier_settlement_cycle = 'monthly' and store_settlement_cycle = 'monthly'
                       and courier_platform_pct_own = 12 from platform_settings), 'defaults: monthly settlements, captain 12%');
+
+-- ---------- browse sections (admin) ----------
+select pg_temp.as_user(:admin);
+select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),
+                                                        (select id from store_categories where slug = 'drinks_sweets')]);
+select pg_temp.check((select count(*) from store_category_links where store_id = :store2) = 1, 'extra categories saved (main one skipped)');
+do $$ begin
+  perform public.admin_delete_category((select id from store_categories where slug = 'grocery'));
+  raise exception 'FAILED: category in use was deleted';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  category in use cannot be deleted';
+end $$;
+select public.admin_delete_category((select id from store_categories where slug = 'work_tools'));
+select pg_temp.check((select count(*) from store_categories where slug = 'work_tools') = 0, 'unused category deleted');
+update stores set is_open = true where id = '50000000-0000-0000-0000-000000000006';
+select pg_temp.check((select not is_open from stores where id = '50000000-0000-0000-0000-000000000006'), 'coming-soon store cannot open');
+reset role;
+select pg_temp.as_user(:customer);
+do $$ begin
+  perform public.place_order('50000000-0000-0000-0000-000000000006', '[]'::jsonb, 'pickup', null, 'أحمد', '+970590000002');
+  raise exception 'FAILED: ordered from a coming-soon store';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  no orders from a coming-soon store';
+end $$;
+reset role;
 
 -- ---------- delete a store ----------
 select pg_temp.as_user(:admin);

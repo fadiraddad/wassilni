@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import 'pages/alerts_page.dart';
+import 'pages/categories_page.dart';
 import 'pages/complaints_page.dart';
 import 'pages/couriers_page.dart';
 import 'pages/delivery_settings_page.dart';
@@ -20,6 +21,7 @@ enum Section {
   alerts('التنبيهات', Icons.notifications_active_outlined, sub: true, perm: 'orders'),
   complaints('الشكاوى والدعم', Icons.support_agent, sub: true, perm: 'complaints'),
   stores('المتاجر', Icons.storefront_outlined, perm: 'stores'),
+  categories('أقسام التصفح', Icons.category_outlined, sub: true, perm: 'stores'),
   couriers('الكباتن', Icons.two_wheeler, perm: 'couriers'),
   offers('العروض والإعلانات', Icons.local_offer_outlined, perm: 'offers'),
   finance('الميزانيات والتسويات', Icons.account_balance_wallet_outlined, perm: 'finance'),
@@ -105,6 +107,7 @@ class _AdminShellState extends State<AdminShell> {
         Section.alerts => const AlertsPage(),
         Section.complaints => const ComplaintsPage(),
         Section.stores => const StoresPage(),
+        Section.categories => const CategoriesPage(),
         Section.couriers => const CouriersPage(),
         Section.offers => const OffersPage(),
         Section.finance => const FinancePage(),

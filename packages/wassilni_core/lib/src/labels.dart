@@ -135,13 +135,61 @@ class L {
         _ => r,
       };
 
-  static IconData categoryIcon(String? slug) => switch (slug) {
-        'restaurants' => Icons.restaurant,
-        'drinks_sweets' => Icons.local_cafe_outlined,
-        'grocery' => Icons.shopping_basket_outlined,
-        'parcels' => Icons.inventory_2_outlined,
-        _ => Icons.storefront_outlined,
-      };
+  /// Icons the admin can pick for a browse section (name → icon).
+  static const icons = <String, IconData>{
+    'restaurant': Icons.restaurant,
+    'lunch_dining': Icons.lunch_dining,
+    'kebab_dining': Icons.kebab_dining,
+    'local_pizza': Icons.local_pizza,
+    'fastfood': Icons.fastfood,
+    'set_meal': Icons.set_meal,
+    'outdoor_grill': Icons.outdoor_grill,
+    'ramen_dining': Icons.ramen_dining,
+    'soup_kitchen': Icons.soup_kitchen,
+    'egg_alt': Icons.egg_alt,
+    'bakery_dining': Icons.bakery_dining,
+    'whatshot': Icons.whatshot,
+    'cookie': Icons.cookie,
+    'cake': Icons.cake,
+    'local_cafe': Icons.local_cafe,
+    'icecream': Icons.icecream,
+    'phishing': Icons.phishing,
+    'eco': Icons.eco,
+    'menu_book': Icons.menu_book,
+    'sports_soccer': Icons.sports_soccer,
+    'checkroom': Icons.checkroom,
+    'devices': Icons.devices,
+    'card_giftcard': Icons.card_giftcard,
+    'pets': Icons.pets,
+    'spa': Icons.spa,
+    'construction': Icons.construction,
+    'grain': Icons.grain,
+    'nutrition': Icons.local_florist,
+    'local_grocery_store': Icons.local_grocery_store,
+    'local_pharmacy': Icons.local_pharmacy,
+    'breakfast_dining': Icons.breakfast_dining,
+    'kitchen': Icons.kitchen,
+    'storefront': Icons.storefront_outlined,
+    'shopping_basket': Icons.shopping_basket_outlined,
+  };
+
+  static IconData icon(String? name) => icons[name] ?? Icons.storefront_outlined;
+
+  // default icon for each built-in section slug (stores carry only the slug)
+  static const _slugIcons = {
+    'restaurants': 'restaurant', 'burgers': 'lunch_dining', 'shawarma': 'kebab_dining', 'pizza': 'local_pizza',
+    'meals': 'fastfood', 'broasted': 'set_meal', 'grills': 'outdoor_grill', 'asian': 'ramen_dining',
+    'home_food': 'soup_kitchen', 'hummus_falafel': 'egg_alt', 'pastries': 'bakery_dining', 'smoked_meat': 'whatshot',
+    'arabic_sweets': 'cookie', 'cakes': 'cake', 'drinks_sweets': 'local_cafe', 'ice_cream': 'icecream',
+    'seafood': 'phishing', 'healthy': 'eco', 'books': 'menu_book', 'sport': 'sports_soccer', 'fashion': 'checkroom',
+    'electronics': 'devices', 'gifts': 'card_giftcard', 'pets': 'pets', 'beauty': 'spa', 'work_tools': 'construction',
+    'roastery': 'grain', 'vegetables': 'nutrition', 'butcher': 'set_meal', 'grocery': 'local_grocery_store',
+    'pharmacy': 'local_pharmacy', 'bakery': 'breakfast_dining', 'home_kitchen': 'kitchen',
+  };
+
+  static IconData categoryIcon(String? slug) =>
+      slug == 'parcels' ? Icons.inventory_2_outlined : icon(_slugIcons[slug]);
+
 
   static const rejectReasons = ['المنتج غير متوفر', 'المتجر مغلق', 'ضغط الطلبات', 'تعذر تجهيز الطلب'];
 }
