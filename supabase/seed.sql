@@ -36,6 +36,7 @@ on conflict do nothing;
 insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000001', '970590000001', '{"full_name":"مدير وصّللي"}'),
   ('00000000-0000-0000-0000-000000000002', '970590000002', '{"full_name":"أحمد الزبون"}'),
+  ('00000000-0000-0000-0000-000000000003', '970590000003', '{"full_name":"سارة الموظفة"}'),
   ('00000000-0000-0000-0000-000000000011', '970590000011', '{"full_name":"صاحب مطعم البركة"}'),
   ('00000000-0000-0000-0000-000000000012', '970590000012', '{"full_name":"صاحب عصائر الفواكه"}'),
   ('00000000-0000-0000-0000-000000000013', '970590000013', '{"full_name":"صاحب سوبر ماركت المدينة"}'),
@@ -47,6 +48,9 @@ insert into auth.users (id, phone, raw_user_meta_data) values
 on conflict do nothing;
 
 update public.profiles set role = 'admin'       where id = '00000000-0000-0000-0000-000000000001';
+-- an employee who handles orders and complaints only
+update public.profiles set role = 'staff', permissions = '{orders,complaints}'
+ where id = '00000000-0000-0000-0000-000000000003';
 update public.profiles set role = 'store_owner' where id in ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000012',
   '00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000015');
 update public.profiles set role = 'courier'     where id in ('00000000-0000-0000-0000-000000000021',

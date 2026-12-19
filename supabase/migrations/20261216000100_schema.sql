@@ -19,8 +19,15 @@ create table public.platform_settings (
   support_message                 text    not null default 'فريق وصّللي جاهز لمساعدتك',
   -- money
   store_commission_pct            numeric(5,2) not null default 10 check (store_commission_pct between 0 and 100),
-  courier_platform_pct_own        numeric(5,2) not null default 10 check (courier_platform_pct_own between 0 and 100),
-  courier_platform_pct_company    numeric(5,2) not null default 30 check (courier_platform_pct_company between 0 and 100),
+  -- captain on his own vehicle keeps the fee and owes the platform this share
+  courier_platform_pct_own        numeric(5,2) not null default 12 check (courier_platform_pct_own between 0 and 100),
+  -- captain on a company vehicle: either a share of each fee, or a fixed daily wage (not decided yet → both supported)
+  company_courier_pay_mode        text not null default 'percent' check (company_courier_pay_mode in ('percent','daily_wage')),
+  courier_platform_pct_company    numeric(5,2) not null default 50 check (courier_platform_pct_company between 0 and 100),
+  company_courier_daily_wage      numeric(10,2) not null default 100 check (company_courier_daily_wage >= 0),
+  -- settlement cycles
+  store_settlement_cycle          text not null default 'monthly' check (store_settlement_cycle in ('weekly','monthly')),
+  courier_settlement_cycle        text not null default 'monthly' check (courier_settlement_cycle in ('weekly','monthly')),
   -- services
   card_payment_enabled            boolean not null default false,  -- Visa/POS on delivery (later)
   car_delivery_enabled            boolean not null default false,  -- cars activated later by admin
@@ -51,7 +58,10 @@ create table public.profiles (
   full_name   text not null default '',
   phone       text unique,
   role        text not null default 'customer'
-              check (role in ('admin','customer','store_owner','courier')),
+              check (role in ('admin','staff','customer','store_owner','courier')),
+  -- staff only: which admin sections the employee may use
+  -- (orders, stores, couriers, offers, complaints, finance, settings)
+  permissions text[] not null default '{}',
   is_active   boolean not null default true,
   avatar_url  text,
   created_at  timestamptz not null default now()
@@ -131,6 +141,7 @@ create table public.stores (
   rating_avg                numeric(3,2) not null default 0,
   rating_count              int not null default 0,
   completed_orders          int not null default 0,
+  is_archived               boolean not null default false,   -- "deleted" store that still has order history
   created_at                timestamptz not null default now()
 );
 
@@ -203,6 +214,7 @@ create table public.courier_profiles (
   vehicle_owner      text not null default 'own' check (vehicle_owner in ('own','company')),
   vehicle_plate      text,
   platform_pct       numeric(5,2) check (platform_pct between 0 and 100), -- null = platform default
+  daily_wage         numeric(10,2) check (daily_wage >= 0),               -- null = platform default (company vehicle)
   national_id        text,
   license_number     text,
   license_expiry     date,
@@ -451,13 +463,17 @@ create table public.ledger_entries (
   order_id     uuid references public.orders(id) on delete set null,
   entry_type   text not null check (entry_type in (
                  'store_sale','store_commission','delivery_fee_courier','delivery_fee_platform',
-                 'cash_collected','ad_revenue','settlement_paid','settlement_received','adjustment')),
+                 'cash_collected','ad_revenue','settlement_paid','settlement_received','adjustment',
+                 'daily_wage')),
   amount       numeric(10,2) not null,  -- positive = owed TO the party, negative = owed BY the party
   description  text,
+  wage_day     date,                    -- daily_wage entries only
   created_by   uuid references public.profiles(id),
   created_at   timestamptz not null default now()
 );
 create index ledger_party_idx on public.ledger_entries(party_type, party_id, created_at);
+create unique index ledger_daily_wage_once on public.ledger_entries(party_type, party_id, wage_day)
+  where entry_type = 'daily_wage';
 
 create table public.settlements (
   id           uuid primary key default gen_random_uuid(),

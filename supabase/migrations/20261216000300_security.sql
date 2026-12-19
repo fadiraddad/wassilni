@@ -16,8 +16,9 @@ do $$ declare t text; begin
 end $$;
 
 -- ---- settings: admin only (apps read the public_settings view) -------
-create policy settings_admin on public.platform_settings for all
-  using (public.is_admin()) with check (public.is_admin());
+create policy settings_read on public.platform_settings for select using (public.is_admin());
+create policy settings_admin on public.platform_settings for update
+  using (public.has_perm('settings')) with check (public.has_perm('settings'));
 
 -- ---- profiles ---------------------------------------------------------
 create policy profiles_self_read on public.profiles for select using (id = auth.uid() or public.is_admin());
@@ -27,11 +28,11 @@ create policy profiles_admin_insert on public.profiles for insert with check (pu
 
 -- ---- areas / fees / categories: everyone reads, admin writes -----------
 create policy areas_read on public.service_areas for select using (is_active or public.is_admin());
-create policy areas_admin on public.service_areas for all using (public.is_admin()) with check (public.is_admin());
+create policy areas_admin on public.service_areas for all using (public.has_perm('settings')) with check (public.has_perm('settings'));
 create policy fees_read on public.delivery_fees for select using (is_active or public.is_admin());
-create policy fees_admin on public.delivery_fees for all using (public.is_admin()) with check (public.is_admin());
+create policy fees_admin on public.delivery_fees for all using (public.has_perm('settings')) with check (public.has_perm('settings'));
 create policy store_categories_read on public.store_categories for select using (is_active or public.is_admin());
-create policy store_categories_admin on public.store_categories for all using (public.is_admin()) with check (public.is_admin());
+create policy store_categories_admin on public.store_categories for all using (public.has_perm('stores')) with check (public.has_perm('stores'));
 
 -- ---- addresses: own -----------------------------------------------------
 create policy addresses_own on public.addresses for all
@@ -39,16 +40,16 @@ create policy addresses_own on public.addresses for all
   with check (customer_id = auth.uid() or public.is_admin());
 
 -- ---- stores ---------------------------------------------------------------
--- Customers read the public_stores view. The table itself: owner + admin.
-create policy stores_owner_read on public.stores for select using (owner_id = auth.uid() or public.is_admin());
-create policy stores_admin on public.stores for all using (public.is_admin()) with check (public.is_admin());
+-- Customers read public_stores, owners read my_stores (no commission). The table: admin team.
+create policy stores_team_read on public.stores for select using (public.is_admin());
+create policy stores_admin on public.stores for all using (public.has_perm('stores')) with check (public.has_perm('stores'));
 
 create policy store_areas_read on public.store_service_areas for select using (true);
-create policy store_areas_admin on public.store_service_areas for all using (public.is_admin()) with check (public.is_admin());
+create policy store_areas_admin on public.store_service_areas for all using (public.has_perm('stores')) with check (public.has_perm('stores'));
 create policy store_hours_read on public.store_hours for select using (true);
-create policy store_hours_admin on public.store_hours for all using (public.is_admin()) with check (public.is_admin());
+create policy store_hours_admin on public.store_hours for all using (public.has_perm('stores')) with check (public.has_perm('stores'));
 create policy product_categories_read on public.product_categories for select using (true);
-create policy product_categories_admin on public.product_categories for all using (public.is_admin()) with check (public.is_admin());
+create policy product_categories_admin on public.product_categories for all using (public.has_perm('stores')) with check (public.has_perm('stores'));
 
 -- ---- products ---------------------------------------------------------------
 create or replace function public.store_is_visible(p_store_id uuid)
@@ -58,25 +59,27 @@ $$;
 create policy products_public_read on public.products for select using (
   (approval_status = 'approved' and public.store_is_visible(store_id))
   or public.owns_store(store_id) or public.is_admin());
--- store can propose new products (forced to "pending" by trigger)
-create policy products_store_insert on public.products for insert with check (public.owns_store(store_id) or public.is_admin());
-create policy products_admin on public.products for all using (public.is_admin()) with check (public.is_admin());
+-- The admin team builds each store's menu (products, photos, prices).
+-- The store itself only marks items unavailable (store_set_product_available).
+create policy products_admin on public.products for all using (public.has_perm('stores')) with check (public.has_perm('stores'));
 
 -- ---- offers -------------------------------------------------------------------
 create policy offers_public_read on public.offers for select using (
   (status = 'approved' and now() between starts_at and ends_at) or public.owns_store(store_id) or public.is_admin());
 create policy offers_store_insert on public.offers for insert with check (public.owns_store(store_id) or public.is_admin());
-create policy offers_admin on public.offers for all using (public.is_admin()) with check (public.is_admin());
+create policy offers_admin on public.offers for all using (public.has_perm('offers')) with check (public.has_perm('offers'));
 
 -- ---- captains -----------------------------------------------------------------
-create policy couriers_self_read on public.courier_profiles for select using (user_id = auth.uid() or public.is_admin());
-create policy couriers_admin on public.courier_profiles for all using (public.is_admin()) with check (public.is_admin());
+-- Captains read my_courier (no vehicle type / percentage). The table: admin team.
+create policy couriers_team_read on public.courier_profiles for select using (public.is_admin());
+create policy couriers_admin on public.courier_profiles for all using (public.has_perm('couriers')) with check (public.has_perm('couriers'));
 
 -- ---- orders ---------------------------------------------------------------------
 -- No insert/update policy for non-admins: everything goes through functions.
 create policy orders_customer_read on public.orders for select using (customer_id = auth.uid());
 create policy orders_courier_read on public.orders for select using (courier_id = auth.uid());
-create policy orders_admin on public.orders for all using (public.is_admin()) with check (public.is_admin());
+create policy orders_team_read on public.orders for select using (public.is_admin());
+create policy orders_admin on public.orders for update using (public.has_perm('orders')) with check (public.has_perm('orders'));
 
 create policy order_items_read on public.order_items for select using (
   exists (select 1 from public.orders o where o.id = order_id
@@ -97,31 +100,34 @@ create policy change_requests_read on public.order_change_requests for select us
 -- ---- admin-only tables ----------------------------------------------------------
 create policy alerts_admin on public.admin_alerts for all using (public.is_admin()) with check (public.is_admin());
 create policy audit_admin on public.audit_log for select using (public.is_admin());
-create policy invites_admin on public.staff_invites for all using (public.is_admin()) with check (public.is_admin());
+create policy invites_read on public.staff_invites for select using (public.is_admin());
+create policy invites_admin on public.staff_invites for all using (
+  public.is_manager() or (role = 'store_owner' and public.has_perm('stores')) or (role = 'courier' and public.has_perm('couriers')))
+  with check (
+  public.is_manager() or (role = 'store_owner' and public.has_perm('stores')) or (role = 'courier' and public.has_perm('couriers')));
 
 -- ---- complaints -----------------------------------------------------------------
-create policy complaints_own_read on public.complaints for select using (submitted_by = auth.uid() or public.is_admin());
-create policy complaints_admin on public.complaints for all using (public.is_admin()) with check (public.is_admin());
+create policy complaints_own_read on public.complaints for select using (submitted_by = auth.uid() or public.has_perm('complaints'));
+create policy complaints_admin on public.complaints for update using (public.has_perm('complaints')) with check (public.has_perm('complaints'));
 create policy complaint_messages_read on public.complaint_messages for select using (
-  public.is_admin() or (not is_internal and exists (select 1 from public.complaints c
+  public.has_perm('complaints') or (not is_internal and exists (select 1 from public.complaints c
                                                    where c.id = complaint_id and c.submitted_by = auth.uid())));
 create policy complaint_messages_reply on public.complaint_messages for insert with check (
-  public.is_admin() or (not is_internal and author_id = auth.uid() and exists (
+  public.has_perm('complaints') or (not is_internal and author_id = auth.uid() and exists (
     select 1 from public.complaints c where c.id = complaint_id and c.submitted_by = auth.uid()
       and c.status not in ('closed'))));
 
 -- ---- ratings / money / notifications ------------------------------------------------
 create policy ratings_read on public.ratings for select using (
   customer_id = auth.uid() or courier_id = auth.uid() or public.is_admin());
-create policy ledger_read on public.ledger_entries for select using (
-  public.is_admin()
-  or (party_type = 'courier' and party_id = auth.uid())
-  or (party_type = 'store' and public.owns_store(party_id)));
+-- Ledger: finance only. Captains use courier_wallet(), stores use store_account():
+-- neither sees commissions, percentages or per-order money lines.
+create policy ledger_read on public.ledger_entries for select using (public.has_perm('finance'));
 create policy settlements_read on public.settlements for select using (
-  public.is_admin()
+  public.has_perm('finance')
   or (party_type = 'courier' and party_id = auth.uid())
   or (party_type = 'store' and public.owns_store(party_id)));
-create policy settlements_admin on public.settlements for all using (public.is_admin()) with check (public.is_admin());
+create policy settlements_admin on public.settlements for all using (public.has_perm('finance')) with check (public.has_perm('finance'));
 
 create policy notifications_own on public.notifications for select using (user_id = auth.uid());
 create policy notifications_mark_read on public.notifications for update
@@ -144,16 +150,22 @@ create or replace view public.public_stores as
          s.rating_avg, s.rating_count, s.completed_orders, s.created_at,
          array(select area_id from public.store_service_areas a where a.store_id = s.id) as served_area_ids
   from public.stores s left join public.store_categories c on c.id = s.category_id
-  where s.is_approved and not s.is_suspended;
+  where s.is_approved and not s.is_suspended and not s.is_archived;
 
 -- What a store sees about its orders: customer NAME only — no phone, no
 -- address, no location, no delivery fee, no commission.
 create or replace view public.store_orders as
-  select o.id, o.order_number, o.kind, o.status, o.fulfillment, o.store_id,
-         case when o.kind = 'store_order' then o.customer_name end as customer_name,
+  select o.id, o.order_number, o.kind,
+         -- once the captain leaves the store, the store only knows it was handed over
+         case when o.status in ('picked_up','delivered') then 'handed_over' else o.status end as status,
+         o.fulfillment, o.store_id,
+         case when o.kind = 'store_order' and o.active then o.customer_name end as customer_name,
          o.subtotal, o.discount_total, (o.subtotal - o.discount_total) as products_total,
-         o.payment_method, o.customer_notes, o.scheduled_for, o.prep_minutes,
-         o.accepted_at, o.expected_ready_at, o.ready_at, o.picked_up_at, o.delivered_at,
+         o.payment_method, o.customer_notes, o.scheduled_for,
+         case when o.active then o.prep_minutes end      as prep_minutes,
+         case when o.active then o.accepted_at end       as accepted_at,
+         case when o.active then o.expected_ready_at end as expected_ready_at,
+         o.ready_at, o.picked_up_at as handed_over_at,
          o.reject_reason, o.created_at,
          -- «اطلب كابتن» requests: the store entered these itself
          case when o.kind = 'store_courier_request' then o.recipient_name end  as recipient_name,
@@ -161,13 +173,29 @@ create or replace view public.store_orders as
          case when o.kind = 'store_courier_request' then o.dropoff_text end    as dropoff_text,
          case when o.kind = 'store_courier_request' then o.delivery_fee end    as delivery_fee,
          case when o.kind = 'store_courier_request' then o.fee_payer end       as fee_payer,
-         -- captain info once assigned
-         cp.full_name as courier_name, cp.phone as courier_phone, c.vehicle_type as courier_vehicle
-  from public.orders o
+         -- captain name + phone only while the order is still at the store (not in history)
+         case when o.active then cp.full_name end as courier_name,
+         case when o.active then cp.phone end     as courier_phone
+  from (select o.*, o.status in ('pending_store','preparing','ready','awaiting_courier','on_hold') as active
+        from public.orders o) o
   join public.stores s on s.id = o.store_id
   left join public.profiles cp on cp.id = o.courier_id
-  left join public.courier_profiles c on c.user_id = o.courier_id
   where s.owner_id = auth.uid() or public.is_admin();
+
+-- What a store owner sees about their own store (no commission, no flags they can't change).
+create or replace view public.my_stores as
+  select s.id, s.name, s.description, s.logo_url, s.cover_url, s.phone, s.address_text,
+         s.area_id, a.name as area_name, s.is_open, s.is_approved, s.is_suspended,
+         s.avg_prep_minutes, s.rating_avg, s.rating_count, s.completed_orders
+  from public.stores s left join public.service_areas a on a.id = s.area_id
+  where s.owner_id = auth.uid() and not s.is_archived;
+
+-- What a captain sees about himself (no vehicle type, no percentage, no wage).
+create or replace view public.my_courier as
+  select c.user_id, p.full_name, p.phone, c.is_approved, c.is_suspended, c.suspension_reason,
+         c.documents_status, c.license_expiry, c.is_online, c.rating_avg, c.rating_count
+  from public.courier_profiles c join public.profiles p on p.id = c.user_id
+  where c.user_id = auth.uid();
 
 -- What a captain sees: offers (limited preview) and assigned tasks (full details).
 create or replace view public.courier_tasks as
@@ -177,7 +205,6 @@ create or replace view public.courier_tasks as
               then o.subtotal - o.discount_total end as pay_store_amount,
          o.parcel_description, o.parcel_size, o.parcel_fragile, o.customer_notes,
          o.expected_ready_at, o.ready_at, o.picked_up_at, o.delivered_at, o.created_at,
-         o.courier_earning,
          s.name as store_name, case when assigned then s.phone end as store_phone,
          o.pickup_text, coalesce(o.pickup_lat, s.latitude) as pickup_lat, coalesce(o.pickup_lng, s.longitude) as pickup_lng,
          pa.name as pickup_area, da.name as dropoff_area,
@@ -199,7 +226,7 @@ create or replace view public.courier_tasks as
 -- =====================================================================
 grant usage on schema public to anon, authenticated;
 grant select on public.public_settings, public.public_stores to anon, authenticated;
-grant select on public.store_orders, public.courier_tasks to authenticated;
+grant select on public.store_orders, public.courier_tasks, public.my_stores, public.my_courier to authenticated;
 grant select on public.service_areas, public.delivery_fees, public.store_categories,
                 public.store_service_areas, public.store_hours, public.product_categories,
                 public.products, public.offers to anon;
@@ -216,6 +243,7 @@ revoke execute on function public.raise_alert(text, text, uuid, uuid, uuid) from
 revoke execute on function public.audit(text, text, uuid, jsonb) from authenticated;
 revoke execute on function public.record_order_finance(uuid) from authenticated;
 revoke execute on function public.store_order_for_update(uuid) from authenticated;
+revoke execute on function public.tg_guard_complaint_close() from authenticated;
 
 -- Realtime: apps listen to these tables for live updates
 do $$ begin
@@ -230,10 +258,13 @@ do $$ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
     create extension if not exists pg_cron;
     perform cron.schedule('wassilni-dispatch', '5 seconds', 'select public.run_dispatch()');
+    -- daily wages for company-vehicle captains (00:15 Palestine ≈ 22:15 UTC)
+    perform cron.schedule('wassilni-daily-wages', '15 22 * * *', 'select public.credit_daily_wages()');
   end if;
 exception when others then
   raise notice 'pg_cron not scheduled: %', sqlerrm;
 end $$;
 
 -- RLS policies call these helpers, so every role (anon included) must be able to run them
-grant execute on function public.is_admin(), public.my_role(), public.owns_store(uuid), public.store_is_visible(uuid) to anon, authenticated;
+grant execute on function public.is_admin(), public.is_manager(), public.has_perm(text), public.my_role(),
+                          public.owns_store(uuid), public.store_is_visible(uuid) to anon, authenticated;

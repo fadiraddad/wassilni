@@ -127,9 +127,9 @@ reset role;
 select pg_temp.check((select array_agg(title order by created_at) from notifications where user_id = :customer)
                      = array['الكابتن استلم طلبك','الكابتن اقترب من موقعك'], 'customer got only the 2 agreed notifications');
 select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'store') = -4.80, 'store owes 4.80 commission');
-select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'courier') = -1.00, 'captain owes platform 10% of 10 = 1.00');
-select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'platform') = 5.80, 'platform revenue 5.80');
-select pg_temp.check((select courier_earning from orders where id = (select id from t where k = 'o1')) = 9.00, 'captain earns 9.00');
+select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'courier') = -1.20, 'captain owes platform 12% of 10 = 1.20');
+select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'platform') = 6.00, 'platform revenue 4.80 + 1.20 = 6.00');
+select pg_temp.check((select courier_earning from orders where id = (select id from t where k = 'o1')) = 8.80, 'captain earns 8.80');
 select pg_temp.check((select count(*) from order_status_history where order_id = (select id from t where k = 'o1')) >= 6, 'status history recorded');
 
 -- ---------- 20-second timeout → next captain ----------
@@ -207,6 +207,111 @@ select pg_temp.check((select status from orders where id = (select id from t whe
 update courier_profiles set license_expiry = current_date - 1 where user_id = :cap2;
 select public.run_dispatch();
 select pg_temp.check((select is_suspended from courier_profiles where user_id = :cap2), 'expired licence → captain suspended');
+
+-- =====================================================================
+-- Phase 2: privacy of stores and captains, staff permissions, pay modes
+-- =====================================================================
+\set staff '''00000000-0000-0000-0000-000000000003'''
+\set cap3  '''00000000-0000-0000-0000-000000000023'''
+
+-- ---------- store privacy ----------
+select pg_temp.as_user(:owner1);
+select pg_temp.check((select status = 'handed_over' and customer_name is null and courier_name is null
+                             and courier_phone is null and prep_minutes is null and accepted_at is null
+                      from store_orders where id = (select id from t where k = 'o1')),
+                     'store history: no delivery status, customer, captain or prep time');
+select pg_temp.check((select count(*) from ledger_entries) = 0, 'store cannot read commission lines');
+select pg_temp.check((select (a->>'products_total')::numeric = 48 and not (a ? 'commission')
+                      from (select public.store_account(:store1) a) x), 'store account: invoice totals, no commission');
+select pg_temp.check((select count(*) from my_stores) = 1, 'store owner reads own store via my_stores');
+do $$ begin
+  insert into products(store_id, name, price) values ('50000000-0000-0000-0000-000000000001', 'منتج من المتجر', 5);
+  raise exception 'FAILED: store added a product';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  products are managed by the admin team only';
+end $$;
+select public.store_set_product_available((select id from products where store_id = :store1 and name = 'حمص'), false);
+select pg_temp.check(not (select is_available from products where store_id = :store1 and name = 'حمص'),
+                     'store marks a product unavailable');
+reset role;
+
+-- ---------- captain privacy + wallet ----------
+select pg_temp.as_user(:cap1);
+select pg_temp.check((select count(*) from courier_profiles) = 0 and (select count(*) from ledger_entries) = 0,
+                     'captain cannot read vehicle/percentage or ledger lines');
+select pg_temp.check((select count(*) from my_courier) = 1, 'captain reads own profile via my_courier');
+select pg_temp.check((select (w->>'balance')::numeric = -1.20 and jsonb_array_length(w->'days') = 1
+                             and (w->'days'->0->>'deliveries')::int = 1
+                      from (select public.courier_wallet() w) x), 'wallet: balance and daily totals only');
+reset role;
+
+-- ---------- staff permissions ----------
+select pg_temp.as_user(:staff);
+select pg_temp.check((select count(*) from orders) > 0, 'employee reads orders');
+select pg_temp.check((select (public.admin_dashboard_stats()->>'open_alerts') is not null), 'employee sees the dashboard');
+do $$ begin perform public.admin_finance_report(current_date - 30, current_date);
+  raise exception 'FAILED: employee without finance permission read the finance report';
+exception when insufficient_privilege then raise notice 'ok  employee without finance permission is refused';
+end $$;
+with u as (update platform_settings set store_commission_pct = 50 returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'employee without settings permission cannot change settings');
+do $$ begin perform public.admin_set_staff('0590000077', 'موظف جديد', '{orders}');
+  raise exception 'FAILED: employee managed staff';
+exception when insufficient_privilege then raise notice 'ok  only the manager manages staff';
+end $$;
+reset role;
+
+select pg_temp.as_user(:customer);
+insert into t select 'c1', public.submit_complaint('تأخير', 'الطلب تأخر كثيرًا', 'late_order');
+reset role;
+select pg_temp.as_user(:staff);
+update complaints set status = 'resolved' where id = (select id from t where k = 'c1');
+select pg_temp.check((select status from complaints where id = (select id from t where k = 'c1')) = 'resolved',
+                     'employee handles a complaint');
+do $$ begin
+  update complaints set status = 'closed' where id = (select id from t where k = 'c1');
+  raise exception 'FAILED: employee closed a complaint';
+exception when insufficient_privilege then raise notice 'ok  employee cannot close a complaint for good';
+end $$;
+reset role;
+select pg_temp.as_user(:admin);
+update complaints set status = 'closed' where id = (select id from t where k = 'c1');
+select pg_temp.check((select status from complaints where id = (select id from t where k = 'c1')) = 'closed',
+                     'manager closes the complaint');
+select pg_temp.check(public.admin_set_staff('0590000077', 'موظف مالية', '{finance}') = 'invited', 'manager invites an employee');
+reset role;
+insert into auth.users(id, phone) values ('00000000-0000-0000-0000-000000000077', '970590000077');
+select pg_temp.check((select role = 'staff' and permissions = '{finance}' from profiles
+                      where id = '00000000-0000-0000-0000-000000000077'), 'invited employee gets role and permissions on first login');
+
+-- ---------- company vehicle: daily wage mode ----------
+update platform_settings set company_courier_pay_mode = 'daily_wage', company_courier_daily_wage = 100;
+update courier_profiles set vehicle_owner = 'company' where user_id = :cap1;
+select pg_temp.check(public.credit_daily_wages((now() at time zone 'Asia/Hebron')::date) = 1, 'daily wage credited once');
+select pg_temp.check(public.credit_daily_wages((now() at time zone 'Asia/Hebron')::date) = 0, 'daily wage never credited twice');
+select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'courier' and party_id = :cap1
+                      and entry_type = 'daily_wage') = 100, 'captain wallet +100 for the day');
+update platform_settings set company_courier_pay_mode = 'percent';
+update courier_profiles set vehicle_owner = 'own' where user_id = :cap1;
+
+-- ---------- settlement periods ----------
+select pg_temp.check((select period_start = '2026-12-19' and period_end = '2026-12-25'
+                      from public.settlement_period('weekly', '2026-12-21')), 'weekly cycle runs Saturday → Friday');
+select pg_temp.check((select period_start = '2026-12-01' and period_end = '2026-12-31'
+                      from public.settlement_period('monthly', '2026-12-19')), 'monthly cycle');
+select pg_temp.check((select courier_settlement_cycle = 'monthly' and store_settlement_cycle = 'monthly'
+                      and courier_platform_pct_own = 12 from platform_settings), 'defaults: monthly settlements, captain 12%');
+
+-- ---------- delete a store ----------
+select pg_temp.as_user(:admin);
+select pg_temp.check(public.admin_delete_store(:store1) = 'archived', 'store with orders is archived, history kept');
+insert into stores(id, area_id, name) values ('50000000-0000-0000-0000-000000000099', 'a0000000-0000-0000-0000-00000000000e', 'متجر للحذف');
+select pg_temp.check(public.admin_delete_store('50000000-0000-0000-0000-000000000099') = 'deleted', 'empty store is deleted');
+reset role;
+select pg_temp.as_user(null);
+select pg_temp.check((select count(*) from public_stores where id = :store1) = 0, 'archived store hidden from customers');
+reset role;
 
 \o
 \echo ALL TESTS PASSED

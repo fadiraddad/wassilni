@@ -13,10 +13,32 @@ returns text language sql stable security definer set search_path = public as $$
   select role from public.profiles where id = auth.uid() and is_active
 $$;
 
+-- "Admin team" = the manager (admin) and employees (staff).
 create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('admin','staff'), false)
+$$;
+
+-- The manager only (full control: staff, closing complaints, ...).
+create or replace function public.is_manager()
 returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(public.my_role() = 'admin', false)
 $$;
+
+-- Section permission: manager always; employee only if granted.
+create or replace function public.has_perm(p_perm text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select role = 'admin' or (role = 'staff' and p_perm = any(permissions))
+                   from public.profiles where id = auth.uid() and is_active), false)
+$$;
+
+create or replace function public.require_perm(p_perm text)
+returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.has_perm(p_perm) then
+    raise exception 'ليس لديك صلاحية لهذا القسم' using errcode = '42501';
+  end if;
+end $$;
 
 create or replace function public.owns_store(p_store_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
@@ -46,7 +68,8 @@ begin
   if auth.uid() is null then
     raise exception 'يجب تسجيل الدخول أولاً' using errcode = '28000';
   end if;
-  if public.my_role() is null or not (public.my_role() = any(p_roles)) then
+  if public.my_role() is null or not (public.my_role() = any(p_roles)
+       or (public.my_role() = 'staff' and 'admin' = any(p_roles))) then
     raise exception 'ليس لديك صلاحية لهذا الإجراء' using errcode = '42501';
   end if;
 end $$;
@@ -106,7 +129,8 @@ create trigger orders_status_history after insert or update of status on public.
 -- captain, the account is linked automatically.
 create table public.staff_invites (
   phone           text primary key,
-  role            text not null check (role in ('store_owner','courier','admin')),
+  role            text not null check (role in ('store_owner','courier','admin','staff')),
+  permissions     text[] not null default '{}',
   full_name       text not null,
   store_id        uuid references public.stores(id) on delete cascade,
   vehicle_type    text default 'motorcycle' check (vehicle_type in ('motorcycle','car')),
@@ -133,9 +157,9 @@ begin
   end if;
   select * into v_inv from public.staff_invites where phone = v_phone and used_by is null;
 
-  insert into public.profiles(id, full_name, phone, role)
+  insert into public.profiles(id, full_name, phone, role, permissions)
   values (new.id, coalesce(nullif(v_inv.full_name, ''), v_name), nullif(v_phone, ''),
-          coalesce(v_inv.role, 'customer'))
+          coalesce(v_inv.role, 'customer'), coalesce(v_inv.permissions, '{}'))
   on conflict (id) do nothing;
 
   if v_inv.phone is not null then
@@ -155,13 +179,14 @@ end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.tg_handle_new_user();
 
--- Non-admins can't promote themselves or re-activate a blocked account.
+-- Only the manager changes roles, permissions, phone numbers or blocks accounts.
+-- (Employees and everyone else can edit their own name / photo only.)
 create or replace function public.tg_guard_profile()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if auth.uid() is not null and not public.is_admin() then
+  if auth.uid() is not null and not public.is_manager() then
     if new.role is distinct from old.role or new.is_active is distinct from old.is_active
-       or new.phone is distinct from old.phone then
+       or new.phone is distinct from old.phone or new.permissions is distinct from old.permissions then
       raise exception 'لا يمكنك تعديل هذا الحقل' using errcode = '42501';
     end if;
   end if;
@@ -844,8 +869,12 @@ begin
 
   if v.courier_id is not null and v.delivery_fee > 0 then
     select * into c from public.courier_profiles where user_id = v.courier_id;
-    v_pct := coalesce(c.platform_pct, case when c.vehicle_owner = 'company'
-                                           then s.courier_platform_pct_company else s.courier_platform_pct_own end);
+    if c.vehicle_owner = 'company' and s.company_courier_pay_mode = 'daily_wage' then
+      v_pct := 100;   -- paid by daily wage instead: the whole fee belongs to the platform
+    else
+      v_pct := coalesce(c.platform_pct, case when c.vehicle_owner = 'company'
+                                             then s.courier_platform_pct_company else s.courier_platform_pct_own end);
+    end if;
     v_share := round(v.delivery_fee * v_pct / 100, 2);
     v_earn  := v.delivery_fee - v_share;
     update public.orders set courier_platform_pct = v_pct, courier_earning = v_earn,
@@ -1014,6 +1043,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare v public.orders;
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('orders');
   if coalesce(trim(p_reason), '') = '' then raise exception 'سبب الإلغاء مطلوب'; end if;
   select * into v from public.orders where id = p_order_id for update;
   if v.status in ('delivered','cancelled','rejected') then raise exception 'الطلب منتهي'; end if;
@@ -1035,6 +1065,7 @@ create or replace function public.admin_resolve_alert(p_alert_id uuid, p_note te
 returns void language plpgsql security definer set search_path = public as $$
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('orders');
   if coalesce(trim(p_note), '') = '' then raise exception 'سجّل الإجراء الذي اتخذته'; end if;
   update public.admin_alerts set status = 'resolved', resolution_note = trim(p_note),
          resolved_by = auth.uid(), resolved_at = now()
@@ -1047,6 +1078,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare v public.orders;
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('orders');
   if p_fee is null or p_fee < 0 then raise exception 'سعر غير صحيح'; end if;
   if coalesce(trim(p_reason), '') = '' then raise exception 'سبب تعديل السعر مطلوب'; end if;
   select * into v from public.orders where id = p_order_id for update;
@@ -1071,6 +1103,7 @@ returns uuid language plpgsql security definer set search_path = public as $$
 declare v public.orders; s public.platform_settings := public.settings(); v_id uuid;
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('orders');
   select * into v from public.orders where id = p_order_id for update;
   if v.status not in ('pending_store','preparing','ready','awaiting_courier','rejected') then
     raise exception 'لا يمكن تعديل الطلب في هذه المرحلة';
@@ -1128,6 +1161,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare v public.orders;
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('orders');
   select * into v from public.orders where id = p_order_id for update;
   if v.status in ('picked_up','delivered','cancelled','rejected') then
     raise exception 'لا يمكن إعادة توزيع هذا الطلب';
@@ -1147,6 +1181,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare v public.orders;
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('orders');
   select * into v from public.orders where id = p_order_id for update;
   if v.status in ('picked_up','delivered','cancelled','rejected') then raise exception 'لا يمكن تعيين كابتن لهذا الطلب'; end if;
   if public.courier_is_busy(p_courier_id) then raise exception 'الكابتن لديه مهمة أخرى'; end if;
@@ -1164,6 +1199,7 @@ create or replace function public.admin_review_product(p_product_id uuid, p_appr
 returns void language plpgsql security definer set search_path = public as $$
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('stores');
   update public.products set approval_status = case when p_approve then 'approved' else 'rejected' end,
          rejection_reason = case when p_approve then null else p_reason end
    where id = p_product_id;
@@ -1173,6 +1209,7 @@ create or replace function public.admin_review_offer(p_offer_id uuid, p_approve 
 returns void language plpgsql security definer set search_path = public as $$
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('offers');
   update public.offers set status = case when p_approve then 'approved' else 'rejected' end,
          reviewed_by = auth.uid(), reviewed_at = now()
    where id = p_offer_id;
@@ -1209,6 +1246,7 @@ create or replace function public.admin_finance_report(p_from date, p_to date)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('finance');
   return jsonb_build_object(
     'platform', (select jsonb_build_object(
         'commissions', coalesce(sum(amount) filter (where entry_type = 'store_commission'), 0),
@@ -1248,6 +1286,7 @@ create or replace function public.admin_record_settlement(p_party_type text, p_p
 returns void language plpgsql security definer set search_path = public as $$
 begin
   perform public.require_role(array['admin']);
+  perform public.require_perm('finance');
   insert into public.settlements(party_type, party_id, period_start, period_end, amount, method, notes, created_by)
   values (p_party_type, p_party_id, p_from, p_to, p_amount, p_method, p_notes, auth.uid());
   -- settling moves the party balance back toward zero
@@ -1285,3 +1324,204 @@ create or replace view public.public_settings as
          card_payment_enabled, car_delivery_enabled, personal_parcel_enabled, store_courier_request_enabled,
          courier_accept_timeout_seconds
   from public.platform_settings where id;
+
+-- =====================================================================
+-- Phase 2: staff & permissions, store deletion, captain pay modes,
+-- settlement cycles, captain wallet and store account.
+-- =====================================================================
+
+-- Only the manager closes a complaint for good (employees reply / follow up / forward).
+create or replace function public.tg_guard_complaint_close()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'closed' and old.status is distinct from 'closed'
+     and auth.uid() is not null and not public.is_manager() then
+    raise exception 'إغلاق الشكوى نهائيًا من صلاحية المدير فقط' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger complaints_close_guard before update on public.complaints
+  for each row execute function public.tg_guard_complaint_close();
+
+-- Settlement period that contains a day. Weeks run Saturday → Friday.
+create or replace function public.settlement_period(p_cycle text, p_day date default null)
+returns table(period_start date, period_end date) language sql stable as $$
+  with d as (select coalesce(p_day, (now() at time zone 'Asia/Hebron')::date) as day)
+  select case when p_cycle = 'weekly' then d.day - ((extract(dow from d.day)::int + 1) % 7)
+              else date_trunc('month', d.day)::date end,
+         case when p_cycle = 'weekly' then d.day - ((extract(dow from d.day)::int + 1) % 7) + 6
+              else (date_trunc('month', d.day) + interval '1 month - 1 day')::date end
+  from d
+$$;
+
+-- Company-vehicle captains in "daily wage" mode: credit the wage once for
+-- every day they delivered at least one order. Runs nightly; admin can re-run.
+create or replace function public.credit_daily_wages(p_day date default null)
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  s     public.platform_settings := public.settings();
+  v_day date := coalesce(p_day, (now() at time zone 'Asia/Hebron')::date - 1);
+  r     record;
+  v_n   int := 0; v_rows int;
+begin
+  if auth.uid() is not null then perform public.require_perm('finance'); end if;
+  if s.company_courier_pay_mode <> 'daily_wage' then return 0; end if;
+  for r in
+    select c.user_id, coalesce(c.daily_wage, s.company_courier_daily_wage) as wage
+    from public.courier_profiles c
+    where c.vehicle_owner = 'company'
+      and exists (select 1 from public.orders o where o.courier_id = c.user_id and o.status = 'delivered'
+                  and (o.delivered_at at time zone 'Asia/Hebron')::date = v_day)
+  loop
+    continue when r.wage <= 0;
+    insert into public.ledger_entries(party_type, party_id, entry_type, amount, description, wage_day)
+    values ('courier', r.user_id, 'daily_wage', r.wage, 'أجرة يومية ' || v_day, v_day)
+    on conflict (party_type, party_id, wage_day) where entry_type = 'daily_wage' do nothing;
+    get diagnostics v_rows = row_count;
+    if v_rows > 0 then
+      insert into public.ledger_entries(party_type, party_id, entry_type, amount, description, wage_day)
+      values ('platform', null, 'daily_wage', -r.wage, 'أجرة يومية لكابتن ' || v_day, v_day);
+      v_n := v_n + 1;
+    end if;
+  end loop;
+  return v_n;
+end $$;
+
+-- Statement for one store or captain over a period (admin, finance permission).
+create or replace function public.admin_party_statement(p_party_type text, p_party_id uuid, p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_open numeric; v_moves numeric;
+begin
+  perform public.require_perm('finance');
+  select coalesce(sum(amount), 0) into v_open from public.ledger_entries
+   where party_type = p_party_type and party_id = p_party_id
+     and (created_at at time zone 'Asia/Hebron')::date < p_from;
+  select coalesce(sum(amount), 0) into v_moves from public.ledger_entries
+   where party_type = p_party_type and party_id = p_party_id
+     and (created_at at time zone 'Asia/Hebron')::date between p_from and p_to;
+  return jsonb_build_object(
+    'opening', v_open, 'movements', v_moves, 'closing', v_open + v_moves,
+    'by_type', coalesce((select jsonb_object_agg(entry_type, total) from (
+        select entry_type, sum(amount) as total from public.ledger_entries
+         where party_type = p_party_type and party_id = p_party_id
+           and (created_at at time zone 'Asia/Hebron')::date between p_from and p_to
+         group by entry_type) t), '{}'),
+    'settlements', coalesce((select jsonb_agg(jsonb_build_object('date', created_at, 'amount', amount,
+                              'method', method, 'notes', notes) order by created_at)
+        from public.settlements where party_type = p_party_type and party_id = p_party_id
+          and period_end >= p_from and period_start <= p_to), '[]'));
+end $$;
+
+-- ---- Staff (manager only) ---------------------------------------------------
+create or replace function public.admin_set_staff(p_phone text, p_full_name text, p_permissions text[])
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_phone text := regexp_replace(coalesce(p_phone, ''), '[^0-9+]', '', 'g');
+  v_perms text[] := coalesce(p_permissions, '{}');
+  v_prof  public.profiles;
+begin
+  if not public.is_manager() then
+    raise exception 'إدارة الموظفين من صلاحية المدير فقط' using errcode = '42501';
+  end if;
+  if exists (select 1 from unnest(v_perms) p
+             where p not in ('orders','stores','couriers','offers','complaints','finance','settings')) then
+    raise exception 'صلاحية غير معروفة';
+  end if;
+  if v_phone = '' then raise exception 'رقم الهاتف مطلوب'; end if;
+  if left(v_phone, 1) <> '+' then
+    v_phone := case when left(v_phone, 1) = '0' then '+970' || substr(v_phone, 2) else '+' || v_phone end;
+  end if;
+  select * into v_prof from public.profiles where phone = v_phone;
+  if v_prof.id is not null then
+    if v_prof.role in ('store_owner','courier','admin') then
+      raise exception 'هذا الرقم مسجل بدور آخر';
+    end if;
+    update public.profiles set role = 'staff', permissions = v_perms,
+           full_name = coalesce(nullif(trim(p_full_name), ''), full_name)
+     where id = v_prof.id;
+    perform public.audit('set_staff', 'profile', v_prof.id, jsonb_build_object('permissions', v_perms));
+    return 'updated';
+  end if;
+  insert into public.staff_invites(phone, role, full_name, permissions, created_by)
+  values (v_phone, 'staff', coalesce(trim(p_full_name), ''), v_perms, auth.uid())
+  on conflict (phone) do update set role = 'staff', full_name = excluded.full_name,
+                                    permissions = excluded.permissions, used_by = null, used_at = null;
+  perform public.audit('invite_staff', 'staff_invite', null, jsonb_build_object('phone', v_phone, 'permissions', v_perms));
+  return 'invited';
+end $$;
+
+create or replace function public.admin_remove_staff(p_user_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_manager() then
+    raise exception 'إدارة الموظفين من صلاحية المدير فقط' using errcode = '42501';
+  end if;
+  update public.profiles set role = 'customer', permissions = '{}' where id = p_user_id and role = 'staff';
+  perform public.audit('remove_staff', 'profile', p_user_id, '{}');
+end $$;
+
+-- ---- Delete a store. With order history it is archived (hidden everywhere) ---
+create or replace function public.admin_delete_store(p_store_id uuid)
+returns text language plpgsql security definer set search_path = public as $$
+begin
+  perform public.require_role(array['admin']);
+  perform public.require_perm('stores');
+  if exists (select 1 from public.orders where store_id = p_store_id) then
+    update public.stores set is_archived = true, is_suspended = true, is_open = false, is_featured = false
+     where id = p_store_id;
+    perform public.audit('archive_store', 'store', p_store_id, '{}');
+    return 'archived';
+  end if;
+  delete from public.stores where id = p_store_id;
+  perform public.audit('delete_store', 'store', p_store_id, '{}');
+  return 'deleted';
+end $$;
+
+-- ---- Captain wallet: balance + daily totals, no order numbers or details ------
+create or replace function public.courier_wallet()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.platform_settings := public.settings(); p record;
+begin
+  perform public.require_role(array['courier']);
+  select * into p from public.settlement_period(s.courier_settlement_cycle);
+  return jsonb_build_object(
+    'balance', (select coalesce(sum(amount), 0) from public.ledger_entries
+                 where party_type = 'courier' and party_id = auth.uid()),
+    'period_start', p.period_start, 'period_end', p.period_end,
+    'period_deliveries', (select count(*) from public.orders where courier_id = auth.uid() and status = 'delivered'
+                            and (delivered_at at time zone 'Asia/Hebron')::date between p.period_start and p.period_end),
+    'days', coalesce((select jsonb_agg(d order by d->>'day' desc) from (
+        select jsonb_build_object('day', day, 'deliveries', deliveries, 'amount', amount) as d from (
+          select (l.created_at at time zone 'Asia/Hebron')::date as day,
+                 count(distinct l.order_id) as deliveries, sum(l.amount) as amount
+          from public.ledger_entries l
+          where l.party_type = 'courier' and l.party_id = auth.uid()
+            and l.entry_type not in ('settlement_paid','settlement_received')
+          group by 1 order by 1 desc limit 60) x) y), '[]'),
+    'settlements', coalesce((select jsonb_agg(jsonb_build_object('date', created_at, 'amount', amount, 'method', method)
+                               order by created_at desc)
+        from public.settlements where party_type = 'courier' and party_id = auth.uid()), '[]'));
+end $$;
+
+-- ---- Store account: invoice totals per period + settlements (no commission) ---
+create or replace function public.store_account(p_store_id uuid, p_from date default null, p_to date default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.platform_settings := public.settings(); v_from date; v_to date;
+begin
+  if not (public.owns_store(p_store_id) or public.is_admin()) then
+    raise exception 'ليس لديك صلاحية لهذا الإجراء' using errcode = '42501';
+  end if;
+  select coalesce(p_from, period_start), coalesce(p_to, period_end) into v_from, v_to
+    from public.settlement_period(s.store_settlement_cycle);
+  return jsonb_build_object(
+    'period_start', v_from, 'period_end', v_to, 'cycle', s.store_settlement_cycle,
+    'orders', (select count(*) from public.orders where store_id = p_store_id and kind = 'store_order'
+                and status = 'delivered' and (delivered_at at time zone 'Asia/Hebron')::date between v_from and v_to),
+    'products_total', (select coalesce(sum(subtotal - discount_total), 0) from public.orders
+                where store_id = p_store_id and kind = 'store_order' and status = 'delivered'
+                  and (delivered_at at time zone 'Asia/Hebron')::date between v_from and v_to),
+    'settlements', coalesce((select jsonb_agg(jsonb_build_object('date', created_at, 'amount', amount,
+                              'method', method, 'period_start', period_start, 'period_end', period_end)
+                              order by created_at desc)
+        from public.settlements where party_type = 'store' and party_id = p_store_id), '[]'));
+end $$;
