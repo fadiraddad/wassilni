@@ -167,7 +167,9 @@ abstract class Backend extends ChangeNotifier {
   Future<void> courierSetOnline(bool online);
   Future<void> courierUpdateLocation(double lat, double lng);
   /// Current offers + assigned tasks (active, or finished with [history]).
-  Future<List<CourierTask>> courierTasks({bool history = false});
+  /// [day] limits the history to one day (local time).
+  Future<List<CourierTask>> courierTasks({bool history = false, DateTime? day});
+  Future<CourierToday> courierToday();
   Future<void> courierAccept(String offerId);
   Future<void> courierDecline(String offerId);
   Future<void> courierPickup(String orderId);

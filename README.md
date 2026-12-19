@@ -52,6 +52,10 @@ and captain react by themselves, so you can watch an order move from
 makes the manager, switches on phone sign-in (Twilio, or fixed test codes before SMS is set up)
 and publishes Android APKs and web builds as a GitHub release.
 
+> **Database changes:** the workflow records each migration file by name and applies it once.
+> Once the real project is connected, never edit an existing file in `supabase/migrations/`;
+> add a new dated file instead (e.g. `20261220000100_what_changed.sql`).
+
 Manual path: see [docs/SETUP.md](docs/SETUP.md). Short version:
 
 1. Create a Supabase project, run the files in `supabase/migrations/` in order.

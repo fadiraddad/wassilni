@@ -1138,6 +1138,21 @@ class WalletDay {
   const WalletDay(this.day, this.deliveries, this.amount);
 }
 
+/// Captain "today" card: totals only, never per-order earnings.
+class CourierToday {
+  final int delivered;
+  final int missed; // declined or let expire today
+  final int? acceptancePct; // last 30 days, null when no offers yet
+  final double earned;
+  const CourierToday({this.delivered = 0, this.missed = 0, this.acceptancePct, this.earned = 0});
+  factory CourierToday.fromJson(Map<String, dynamic> j) => CourierToday(
+        delivered: j['delivered'] ?? 0,
+        missed: j['missed'] ?? 0,
+        acceptancePct: (j['acceptance_pct'] as num?)?.round(),
+        earned: _d(j['earned']),
+      );
+}
+
 /// Captain wallet: balance and daily totals, never order details or percentages.
 class CourierWallet {
   final double balance; // + the platform owes the captain, - the captain owes the platform

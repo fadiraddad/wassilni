@@ -45,6 +45,9 @@ class OrderAlarm {
   /// Plays the alert once (used by the "test sound" button too).
   Future<void> playOnce() => impl.play(phrase, volume);
 
+  /// Plays the chime + another phrase once (the captain's new-offer sound).
+  Future<void> playPhrase(String text) => impl.play(text, volume);
+
   /// Repeats every few seconds until [stop].
   void start() {
     if (_loop != null) return;

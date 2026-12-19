@@ -8,6 +8,7 @@ export 'src/labels.dart';
 export 'src/models.dart';
 export 'src/order_alarm.dart';
 export 'src/phone.dart';
+export 'src/prefs.dart';
 export 'src/supabase_backend.dart';
 export 'src/theme.dart';
 export 'src/widgets.dart';

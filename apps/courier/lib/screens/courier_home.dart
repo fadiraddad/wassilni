@@ -8,6 +8,7 @@ import 'package:wassilni_core/wassilni_core.dart';
 import 'account_tab.dart';
 import 'history_tab.dart';
 import 'task_view.dart';
+import 'today_card.dart';
 import 'wallet_tab.dart';
 
 class CourierHome extends StatefulWidget {
@@ -21,6 +22,26 @@ class _CourierHomeState extends State<CourierHome> {
   Backend? _b;
   String? _lastOffer;
   Timer? _gps;
+  bool _muted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    DevicePrefs.getBool('courier_offer_muted').then((v) {
+      if (mounted) setState(() => _muted = v);
+    });
+  }
+
+  Future<void> _toggleMute() async {
+    await OrderAlarm.instance.unlock(); // a tap: lets the browser play sound later
+    setState(() => _muted = !_muted);
+    await DevicePrefs.setBool('courier_offer_muted', _muted);
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(_muted ? 'صوت الطلبات مكتوم، بيضل في اهتزاز' : 'صوت الطلبات شغّال')));
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -39,13 +60,13 @@ class _CourierHomeState extends State<CourierHome> {
     super.dispose();
   }
 
-  /// New offer → sound + vibration.
+  /// New offer → sound (unless muted) + vibration.
   Future<void> _watch() async {
     try {
       final tasks = await _b!.courierTasks();
       final offer = tasks.where((t) => t.isOffer).firstOrNull;
       if (offer != null && offer.offerId != _lastOffer) {
-        SystemSound.play(SystemSoundType.alert);
+        if (!_muted) OrderAlarm.instance.playPhrase('طلب توصيل جديد');
         HapticFeedback.heavyImpact();
         if (mounted && _tab != 0) setState(() => _tab = 0);
       }
@@ -78,7 +99,8 @@ class _CourierHomeState extends State<CourierHome> {
       builder: (context, me) {
         if (_gps == null && me.isOnline) _trackLocation(true);
         final pages = [
-          _Today(me: me, onOnline: (v) async {
+          _Today(me: me, muted: _muted, onMute: _toggleMute, onOnline: (v) async {
+            OrderAlarm.instance.unlock();
             final ok = await runAction(context, () => context.backend.courierSetOnline(v),
                 success: v ? 'أنت متاح الآن لاستقبال الطلبات' : 'أنت غير متاح');
             if (ok) _trackLocation(v);
@@ -94,7 +116,7 @@ class _CourierHomeState extends State<CourierHome> {
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
               NavigationDestination(icon: Icon(Icons.delivery_dining_outlined), selectedIcon: Icon(Icons.delivery_dining), label: 'الطلبات'),
-              NavigationDestination(icon: Icon(Icons.history), label: 'السجل'),
+              NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'رحلاتي'),
               NavigationDestination(
                   icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'محفظتي'),
               NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
@@ -107,9 +129,11 @@ class _CourierHomeState extends State<CourierHome> {
 }
 
 class _Today extends StatelessWidget {
-  const _Today({required this.me, required this.onOnline});
+  const _Today({required this.me, required this.onOnline, required this.muted, required this.onMute});
   final CourierMe me;
   final ValueChanged<bool> onOnline;
+  final bool muted;
+  final VoidCallback onMute;
 
   @override
   Widget build(BuildContext context) {
@@ -130,6 +154,11 @@ class _Today extends StatelessWidget {
                           : 'غير متاح',
                   style: TextStyle(color: me.isOnline && !blocked ? const Color(0xFF7DDC9C) : Colors.white60)),
             ]),
+          ),
+          IconButton(
+            tooltip: muted ? 'تشغيل صوت الطلبات' : 'كتم صوت الطلبات',
+            onPressed: onMute,
+            icon: Icon(muted ? Icons.volume_off : Icons.volume_up, color: muted ? Brand.danger : Colors.white70),
           ),
           Transform.scale(
             scale: 1.2,
@@ -159,7 +188,10 @@ class _Today extends StatelessWidget {
             final active = tasks.where((t) => t.assigned).firstOrNull;
             if (active != null) return TaskView(task: active);
             if (offer != null) return OfferCard(task: offer);
-            return _Idle(online: me.isOnline);
+            return ListView(padding: const EdgeInsets.all(14), children: [
+              const TodayCard(),
+              _Idle(online: me.isOnline),
+            ]);
           },
         ),
       ),

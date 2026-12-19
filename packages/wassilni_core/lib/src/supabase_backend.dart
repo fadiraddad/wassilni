@@ -847,11 +847,17 @@ class SupabaseBackend extends Backend {
       _run(() => _db.rpc('courier_update_location', params: {'p_lat': lat, 'p_lng': lng}));
 
   @override
-  Future<List<CourierTask>> courierTasks({bool history = false}) => _run(() async {
+  Future<List<CourierTask>> courierTasks({bool history = false, DateTime? day}) => _run(() async {
         var q = _db.from('courier_tasks').select();
         q = history
             ? q.eq('assigned', true).inFilter('status', ['delivered', 'cancelled'])
             : q.not('status', 'in', '(delivered,cancelled,rejected)');
+        if (history && day != null) {
+          final from = DateTime(day.year, day.month, day.day);
+          q = q
+              .gte('created_at', from.toUtc().toIso8601String())
+              .lt('created_at', from.add(const Duration(days: 1)).toUtc().toIso8601String());
+        }
         final rows = await q.order('created_at', ascending: false).limit(history ? 100 : 20);
         final mine = [for (final r in rows) if (r['assigned'] == true) r['id']];
         final items = mine.isEmpty ? const <Map<String, dynamic>>[] : await _db.from('order_items').select().inFilter('order_id', mine);
@@ -879,6 +885,10 @@ class SupabaseBackend extends Backend {
   @override
   Future<void> courierReportIssue(String orderId, String message) =>
       _run(() => _db.rpc('courier_report_issue', params: {'p_order_id': orderId, 'p_message': message}));
+
+  @override
+  Future<CourierToday> courierToday() =>
+      _run(() async => CourierToday.fromJson(Map<String, dynamic>.from(await _db.rpc('courier_today'))));
 
   @override
   Future<CourierWallet> courierWallet() =>
