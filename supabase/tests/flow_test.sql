@@ -57,6 +57,9 @@ insert into t select 'o1', (public.place_order(:store1,
 select pg_temp.check((select subtotal = 48 and delivery_fee = 10 and total = 58 and store_commission_amount = 4.80
                       and status = 'pending_store' from orders where id = (select id from t where k = 'o1')),
                      'order: 2×20 + 8 = 48, fee 10 → 58, commission 10% = 4.80');
+select pg_temp.check((public.get_order_tracking((select id from t where k = 'o1'))->>'status') = 'pending_store'
+                     and (public.get_order_tracking((select id from t where k = 'o1'))->'courier') = 'null'::jsonb,
+                     'tracking works before a captain is assigned');
 
 insert into t select 'o2', (public.place_order(:store2,
   (select jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 1)) from products where name = 'عصير مانجا'),
