@@ -50,6 +50,18 @@ class AccountTab extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.volume_up, color: Brand.orange),
+          title: const Text('تجربة صوت تنبيه الطلبات'),
+          subtitle: Text('«${OrderAlarm.phrase}»'),
+          onTap: () async {
+            await OrderAlarm.instance.unlock();
+            await OrderAlarm.instance.playOnce();
+          },
+        ),
+      ),
+      const SizedBox(height: 8),
       const SupportCard(),
       const SizedBox(height: 8),
       Card(

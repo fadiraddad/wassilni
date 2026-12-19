@@ -34,7 +34,6 @@ class _StoreShellState extends State<_StoreShell> {
   int _tab = 0;
   Backend? _b;
   Set<String> _known = {};
-  bool _primed = false;
   String? _ring; // banner text while a new order waits
 
   MyStore get store => widget.store;
@@ -52,25 +51,47 @@ class _StoreShellState extends State<_StoreShell> {
 
   @override
   void dispose() {
+    _alarm.stop();
     _b?.removeListener(_watch);
     super.dispose();
   }
 
-  /// New order → alert sound + banner «هناك طلب من وصّللي».
+  final _alarm = OrderAlarm.instance;
+  bool _muted = false; // silenced by the owner until the next new order
+
+  /// New order → spoken alert «هناك طلبية من وصّللي», repeated until the
+  /// order is accepted or rejected (or the owner taps «إيقاف الصوت»).
   Future<void> _watch() async {
     try {
       final list = await _b!.storeOrders(store.id);
       final pending = list.where((o) => o.status == 'pending_store').map((o) => o.id).toSet();
       final fresh = pending.difference(_known);
-      if (_primed && fresh.isNotEmpty) {
-        SystemSound.play(SystemSoundType.alert);
+      if (fresh.isNotEmpty) {
+        _muted = false;
         HapticFeedback.heavyImpact();
-        if (mounted) setState(() => _ring = 'هناك طلب من ${Brand.name}');
+        if (mounted) setState(() => _ring = OrderAlarm.phrase);
       }
-      if (pending.isEmpty && _ring != null && mounted) setState(() => _ring = null);
+      if (pending.isNotEmpty && !_muted && _alarm.unlocked) {
+        _alarm.start();
+      }
+      if (pending.isEmpty) {
+        _alarm.stop();
+        if (_ring != null && mounted) setState(() => _ring = null);
+      }
       _known = pending;
-      _primed = true;
     } catch (_) {}
+  }
+
+  Future<void> _enableSound() async {
+    await _alarm.unlock();
+    if (!mounted) return;
+    setState(() {});
+    if (_known.isNotEmpty) {
+      _muted = false;
+      _alarm.start();
+    } else {
+      await _alarm.playOnce(); // let the owner hear what the alert sounds like
+    }
   }
 
   Future<void> _toggleOpen(bool open) async {
@@ -107,24 +128,52 @@ class _StoreShellState extends State<_StoreShell> {
         if (store.isSuspended)
           const MaterialBanner(
               content: Text('المتجر موقوف من الإدارة حاليًا. تواصل مع الإدارة.'), actions: [SizedBox()], backgroundColor: Color(0xFFFFE3E0)),
+        if (!_alarm.unlocked)
+          Material(
+            color: Brand.black,
+            child: InkWell(
+              onTap: _enableSound,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(children: [
+                  Icon(Icons.volume_up, color: Brand.orange),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text('اضغط هنا لتفعيل صوت تنبيه الطلبات',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                  ),
+                  Icon(Icons.touch_app, color: Colors.white70),
+                ]),
+              ),
+            ),
+          ),
         if (_ring != null)
           Material(
             color: Brand.orange,
-            child: InkWell(
-              onTap: () => setState(() {
-                _tab = 0;
-                _ring = null;
-              }),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(children: [
-                  const Icon(Icons.notifications_active, color: Colors.white),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(_ring!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
-                  const Text('عرض', style: TextStyle(color: Colors.white, decoration: TextDecoration.underline)),
-                ]),
-              ),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 8, 6),
+              child: Row(children: [
+                const Icon(Icons.notifications_active, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_ring!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
+                if (_alarm.ringing)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    icon: const Icon(Icons.volume_off, size: 18),
+                    label: const Text('إيقاف الصوت'),
+                    onPressed: () => setState(() {
+                      _muted = true;
+                      _alarm.stop();
+                      _tab = 0;
+                    }),
+                  )
+                else
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    onPressed: () => setState(() => _tab = 0),
+                    child: const Text('عرض'),
+                  ),
+              ]),
             ),
           ),
         Expanded(child: IndexedStack(index: _tab, children: pages)),
