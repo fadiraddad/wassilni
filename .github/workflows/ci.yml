@@ -28,6 +28,7 @@ jobs:
           cache: true
       - name: Analyze and build web
         run: |
+          (cd packages/wassilni_core && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings)
           for app in admin customer store courier; do
             echo "::group::$app"
             (cd apps/$app && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings && flutter build web --release)

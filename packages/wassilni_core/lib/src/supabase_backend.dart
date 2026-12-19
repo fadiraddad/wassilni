@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'backend.dart';
 import 'models.dart';
+import 'phone.dart';
 
 /// The real backend: Supabase (PostgreSQL + Auth + Realtime).
 /// All business rules run in the database functions (see supabase/migrations);
