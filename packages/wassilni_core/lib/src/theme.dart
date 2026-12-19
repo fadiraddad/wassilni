@@ -75,7 +75,9 @@ ThemeData wassilniTheme() {
           OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Brand.orange, width: 1.6)),
     ),
     chipTheme: base.chipTheme.copyWith(
-      labelStyle: const TextStyle(fontFamily: Brand.font),
+      // the colour must be set: a style without one made chip labels invisible on Android
+      labelStyle: const TextStyle(fontFamily: Brand.font, color: Brand.black, fontWeight: FontWeight.w600),
+      backgroundColor: Colors.white,
       side: const BorderSide(color: Color(0xFFE5E5E5)),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
