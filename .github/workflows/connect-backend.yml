@@ -32,8 +32,6 @@ jobs:
     name: Database and sign-in
     runs-on: ubuntu-latest
     outputs:
-      supabase_url: ${{ steps.setup.outputs.supabase_url }}
-      supabase_key: ${{ steps.setup.outputs.supabase_key }}
       ready: ${{ steps.check.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
@@ -66,10 +64,16 @@ jobs:
     needs: backend
     if: needs.backend.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.build_apps
     runs-on: ubuntu-latest
-    env:
-      DEFINES: --dart-define=SUPABASE_URL=${{ needs.backend.outputs.supabase_url }} --dart-define=SUPABASE_ANON_KEY=${{ needs.backend.outputs.supabase_key }}
     steps:
       - uses: actions/checkout@v4
+      - name: Read the project address and public key
+        env:
+          KEYS_ONLY: "1"
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
+        run: |
+          scripts/supabase_setup.sh
+          echo "DEFINES=--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_KEY" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
