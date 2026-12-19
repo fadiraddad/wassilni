@@ -11,7 +11,8 @@
 #   TEST_LOGINS            fixed codes for testing without SMS, e.g. "0541234567=246810,0599123456=135790"
 #   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGE_SERVICE_SID   real SMS
 #   SMS_TEMPLATE           text of the SMS; {{ .Code }} is replaced with the code
-# Writes supabase_url and supabase_key to $GITHUB_OUTPUT when it is set.
+# Writes SUPABASE_URL and SUPABASE_KEY to $GITHUB_ENV when it is set.
+# KEYS_ONLY=1 skips the setup and only reads the address and public key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -39,6 +40,7 @@ sql_lit() { printf "'%s'" "${1//\'/\'\'}"; }
 echo "== Project $REF"
 api GET "" | jq -r '"   name: \(.name)  region: \(.region)  status: \(.status)"'
 
+if [[ -z "${KEYS_ONLY:-}" ]]; then
 echo "== Database migrations"
 sql "create schema if not exists wassilni_meta;
      create table if not exists wassilni_meta.migrations(name text primary key, applied_at timestamptz not null default now());
@@ -105,6 +107,8 @@ body=$(jq -n --arg sid "$sid" --arg tok "$tok" --arg msid "$msid" --arg tpl "$te
 api PATCH /config/auth "$body" >/dev/null
 echo "   phone sign-in is on"
 
+fi # KEYS_ONLY
+
 echo "== App keys"
 keys=$(api GET "/api-keys?reveal=false")
 key=$(jq -r '([.[] | select(.name == "anon" and .api_key != null)] + [.[] | select(.type == "publishable")])[0].api_key // empty' <<<"$keys")
@@ -112,6 +116,11 @@ key=$(jq -r '([.[] | select(.name == "anon" and .api_key != null)] + [.[] | sele
 url="https://$REF.supabase.co"
 echo "   url: $url"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-  { echo "supabase_url=$url"; echo "supabase_key=$key"; } >>"$GITHUB_OUTPUT"
+  echo "supabase_url=$url" >>"$GITHUB_OUTPUT"
+fi
+# GitHub drops job outputs that look like secrets, so the build job reads the
+# public key itself (KEYS_ONLY=1) into its environment instead.
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+  { echo "SUPABASE_URL=$url"; echo "SUPABASE_KEY=$key"; } >>"$GITHUB_ENV"
 fi
 echo "Done."

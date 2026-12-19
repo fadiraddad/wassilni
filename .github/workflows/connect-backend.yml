@@ -32,8 +32,6 @@ jobs:
     name: Database and sign-in
     runs-on: ubuntu-latest
     outputs:
-      supabase_url: ${{ steps.setup.outputs.supabase_url }}
-      supabase_key: ${{ steps.setup.outputs.supabase_key }}
       ready: ${{ steps.check.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
@@ -62,15 +60,31 @@ jobs:
         run: scripts/supabase_setup.sh
 
   apps:
-    name: Build apps
+    name: Build ${{ matrix.app }} (${{ matrix.kind }})
     needs: backend
     if: needs.backend.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.build_apps
     runs-on: ubuntu-latest
-    env:
-      DEFINES: --dart-define=SUPABASE_URL=${{ needs.backend.outputs.supabase_url }} --dart-define=SUPABASE_ANON_KEY=${{ needs.backend.outputs.supabase_key }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: customer, kind: apk }
+          - { app: store, kind: apk }
+          - { app: courier, kind: apk }
+          - { app: admin, kind: web }
+          - { app: customer, kind: web }
+          - { app: store, kind: web }
+          - { app: courier, kind: web }
     steps:
       - uses: actions/checkout@v4
+      - name: Read the project address and public key
+        env:
+          KEYS_ONLY: "1"
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
+        run: scripts/supabase_setup.sh   # sets SUPABASE_URL and SUPABASE_KEY for the next steps
       - uses: actions/setup-java@v4
+        if: matrix.kind == 'apk'
         with:
           distribution: temurin
           java-version: "17"
@@ -78,24 +92,45 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Android apps (APK)
-        run: |
-          mkdir -p out
-          for app in customer store courier; do
-            (cd apps/$app && flutter pub get && flutter build apk --release $DEFINES)
-            cp apps/$app/build/app/outputs/flutter-apk/app-release.apk out/wassilni-$app.apk
-          done
-      - name: Web apps
-        run: |
-          for app in admin customer store courier; do
-            (cd apps/$app && flutter pub get && flutter build web --release --base-href /$app/ $DEFINES)
-            (cd apps/$app/build/web && zip -qr "$GITHUB_WORKSPACE/out/wassilni-$app-web.zip" .)
-          done
-      - name: Publish as a release
+      - name: Build
+        working-directory: apps/${{ matrix.app }}
         env:
+          APP: ${{ matrix.app }}
+          # where the web apps are served (the public demo site), e.g. /wassilni-demo/live/
+          WEB_BASE: ${{ vars.WEB_BASE_PATH || '/wassilni-demo/live/' }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then echo "::error::Project address or key missing"; exit 1; fi
+          DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_KEY"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          flutter pub get
+          if [ "${{ matrix.kind }}" = apk ]; then
+            # 64-bit ARM only: every phone sold in recent years, and a third of the size
+            flutter build apk --release --target-platform android-arm64 $DEFINES
+            cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/wassilni-$APP.apk"
+          else
+            flutter build web --release --base-href "$WEB_BASE$APP/" $DEFINES
+            (cd build/web && zip -qr "$GITHUB_WORKSPACE/out/wassilni-$APP-web.zip" .)
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-${{ matrix.kind }}
+          path: out/*
+          retention-days: 7
+
+  release:
+    name: Publish as a release
+    needs: apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls -la out
           tag="live-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" out/* --prerelease --target "$GITHUB_SHA" \
+          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --prerelease --target main \
             --title "نسخة حقيقية $(date -u +%Y-%m-%d) (#${GITHUB_RUN_NUMBER})" \
             --notes "تطبيقات مربوطة بقاعدة البيانات الحقيقية. للأندرويد: نزّل ملف APK وافتحه على الموبايل."

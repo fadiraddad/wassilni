@@ -11,7 +11,7 @@ trap 'kill $MOCK' EXIT
 sleep 1
 export SUPABASE_API_BASE=http://127.0.0.1:$PORT SUPABASE_ACCESS_TOKEN=test \
        SUPABASE_PROJECT=https://supabase.com/dashboard/project/abcdefghijklmnopqrst \
-       ADMIN_PHONE=0541234567 TEST_LOGINS="0541234567=246810,0599123456=135790" GITHUB_OUTPUT=$WORK/out
+       ADMIN_PHONE=0541234567 TEST_LOGINS="0541234567=246810,0599123456=135790" GITHUB_OUTPUT=$WORK/out GITHUB_ENV=$WORK/env
 scripts/supabase_setup.sh
 scripts/supabase_setup.sh | tee "$WORK/second"
 fail() { echo "FAIL: $1"; exit 1; }
@@ -21,4 +21,7 @@ grep -q "already applied" "$WORK/second" || fail "second run skips applied migra
 [ "$(q "select role from staff_invites where phone = '+972541234567'")" = admin ] || fail "manager invite for Israeli number"
 jq -e '.sms_test_otp == "972541234567=246810,970599123456=135790" and .external_phone_enabled' "$WORK/auth.json" >/dev/null || fail "test logins"
 grep -q '^supabase_url=https://abcdefghijklmnopqrst.supabase.co$' "$WORK/out" || fail "url output"
+grep -q '^SUPABASE_KEY=eyJanon$' "$WORK/env" || fail "public key in env"
+: >"$WORK/env"; KEYS_ONLY=1 scripts/supabase_setup.sh | grep -q "Database migrations" && fail "KEYS_ONLY skips setup"
+grep -q '^SUPABASE_KEY=eyJanon$' "$WORK/env" || fail "KEYS_ONLY reads key"
 echo "SETUP SCRIPT TESTS PASSED"
