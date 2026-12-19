@@ -85,12 +85,7 @@ class SupabaseBackend extends Backend {
   @override
   AppUser? get currentUser => _user;
 
-  String _e164(String phone) {
-    var p = phone.replaceAll(RegExp(r'[^\d+]'), '');
-    if (p.startsWith('05')) p = '+970${p.substring(1)}'; // local Palestinian mobile
-    if (!p.startsWith('+')) p = '+$p';
-    return p;
-  }
+  String _e164(String phone) => normalizePhone(phone);
 
   @override
   Future<void> sendOtp(String phone) => _run(() => _db.auth.signInWithOtp(phone: _e164(phone)));

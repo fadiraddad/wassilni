@@ -1,0 +1,101 @@
+# «Connect real backend»: sets up the real Supabase project and builds the apps
+# against it. Start it from GitHub → Actions → Connect real backend → Run workflow.
+# Secrets live in Settings → Secrets and variables → Actions, never in the code.
+name: Connect real backend
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin_phone:
+        description: "رقم هاتف المدير (مثال 0541234567)"
+        required: false
+      test_logins:
+        description: "أرقام تجربة بدون SMS: رقم=رمز من 6 أرقام، مفصولة بفاصلة"
+        required: false
+      build_apps:
+        description: "بناء التطبيقات (APK للأندرويد + نسخ الويب)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: connect-backend
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    name: Database and sign-in
+    runs-on: ubuntu-latest
+    outputs:
+      supabase_url: ${{ steps.setup.outputs.supabase_url }}
+      supabase_key: ${{ steps.setup.outputs.supabase_key }}
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT: ${{ vars.SUPABASE_PROJECT }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$PROJECT" ]; then
+            echo "::warning::Add the SUPABASE_ACCESS_TOKEN secret and the SUPABASE_PROJECT variable first (see docs/GO-LIVE.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: setup
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_MESSAGE_SERVICE_SID: ${{ secrets.TWILIO_MESSAGE_SERVICE_SID }}
+          SMS_TEMPLATE: ${{ vars.SMS_TEMPLATE }}
+          ADMIN_PHONE: ${{ inputs.admin_phone }}
+          TEST_LOGINS: ${{ inputs.test_logins }}
+        run: scripts/supabase_setup.sh
+
+  apps:
+    name: Build apps
+    needs: backend
+    if: needs.backend.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.build_apps
+    runs-on: ubuntu-latest
+    env:
+      DEFINES: --dart-define=SUPABASE_URL=${{ needs.backend.outputs.supabase_url }} --dart-define=SUPABASE_ANON_KEY=${{ needs.backend.outputs.supabase_key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Android apps (APK)
+        run: |
+          mkdir -p out
+          for app in customer store courier; do
+            (cd apps/$app && flutter pub get && flutter build apk --release $DEFINES)
+            cp apps/$app/build/app/outputs/flutter-apk/app-release.apk out/wassilni-$app.apk
+          done
+      - name: Web apps
+        run: |
+          for app in admin customer store courier; do
+            (cd apps/$app && flutter pub get && flutter build web --release --base-href /$app/ $DEFINES)
+            (cd apps/$app/build/web && zip -qr "$GITHUB_WORKSPACE/out/wassilni-$app-web.zip" .)
+          done
+      - name: Publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="live-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" out/* --prerelease --target "$GITHUB_SHA" \
+            --title "نسخة حقيقية $(date -u +%Y-%m-%d) (#${GITHUB_RUN_NUMBER})" \
+            --notes "تطبيقات مربوطة بقاعدة البيانات الحقيقية. للأندرويد: نزّل ملف APK وافتحه على الموبايل."

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Runs scripts/supabase_setup.sh twice against a stand-in for the Supabase API
+# backed by a local PostgreSQL, and checks migrations, manager invite and SMS settings.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+DB=wassilni_setup_test; WORK=$(mktemp -d); chmod 755 "$WORK"; PORT=8787
+sudo -u postgres dropdb --if-exists "$DB"; sudo -u postgres createdb "$DB"
+sudo -u postgres psql -qd "$DB" -f supabase/tests/local_auth_shim.sql
+python3 supabase/tests/mock_supabase_api.py "$DB" "$WORK" "$PORT" & MOCK=$!
+trap 'kill $MOCK' EXIT
+sleep 1
+export SUPABASE_API_BASE=http://127.0.0.1:$PORT SUPABASE_ACCESS_TOKEN=test \
+       SUPABASE_PROJECT=https://supabase.com/dashboard/project/abcdefghijklmnopqrst \
+       ADMIN_PHONE=0541234567 TEST_LOGINS="0541234567=246810,0599123456=135790" GITHUB_OUTPUT=$WORK/out
+scripts/supabase_setup.sh
+scripts/supabase_setup.sh | tee "$WORK/second"
+fail() { echo "FAIL: $1"; exit 1; }
+q() { sudo -u postgres psql -qAt -d "$DB" -c "$1"; }
+[ "$(q 'select count(*) from wassilni_meta.migrations')" = "$(ls supabase/migrations/*.sql | wc -l)" ] || fail "all migrations recorded"
+grep -q "already applied" "$WORK/second" || fail "second run skips applied migrations"
+[ "$(q "select role from staff_invites where phone = '+972541234567'")" = admin ] || fail "manager invite for Israeli number"
+jq -e '.sms_test_otp == "972541234567=246810,970599123456=135790" and .external_phone_enabled' "$WORK/auth.json" >/dev/null || fail "test logins"
+grep -q '^supabase_url=https://abcdefghijklmnopqrst.supabase.co$' "$WORK/out" || fail "url output"
+echo "SETUP SCRIPT TESTS PASSED"
