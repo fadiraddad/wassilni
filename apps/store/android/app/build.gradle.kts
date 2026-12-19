@@ -4,6 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Fixed signing key from the build machine (the ANDROID_KEYSTORE_BASE64 secret in GitHub),
+// so a new APK installs over an older one. Without it the debug key is used.
+val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+
 android {
     namespace = "ps.wassilni.wassilni_store"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +33,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keystorePath != null && File(keystorePath).exists()) {
+            create("release") {
+                storeFile = File(keystorePath)
+                storeType = "pkcs12"
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "wassilni-store"
+                keyAlias = "wassilni"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "wassilni-store"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
