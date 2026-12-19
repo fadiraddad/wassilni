@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'backend.dart';
 import 'models.dart';
+import 'phone.dart';
 
 /// The real backend: Supabase (PostgreSQL + Auth + Realtime).
 /// All business rules run in the database functions (see supabase/migrations);
@@ -85,12 +86,7 @@ class SupabaseBackend extends Backend {
   @override
   AppUser? get currentUser => _user;
 
-  String _e164(String phone) {
-    var p = phone.replaceAll(RegExp(r'[^\d+]'), '');
-    if (p.startsWith('05')) p = '+970${p.substring(1)}'; // local Palestinian mobile
-    if (!p.startsWith('+')) p = '+$p';
-    return p;
-  }
+  String _e164(String phone) => normalizePhone(phone);
 
   @override
   Future<void> sendOtp(String phone) => _run(() => _db.auth.signInWithOtp(phone: _e164(phone)));

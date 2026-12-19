@@ -1,0 +1,36 @@
+# Checks every pull request: database tests and that every app still builds (demo mode).
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL
+        run: sudo systemctl start postgresql.service
+      - run: supabase/tests/run_local.sh
+      - name: Setup script against a stand-in for the Supabase API
+        run: supabase/tests/setup_script_test.sh
+
+  flutter:
+    name: Apps build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze and build web
+        run: |
+          (cd packages/wassilni_core && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings)
+          for app in admin customer store courier; do
+            echo "::group::$app"
+            (cd apps/$app && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings && flutter build web --release)
+            echo "::endgroup::"
+          done

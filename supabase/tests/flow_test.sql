@@ -320,5 +320,12 @@ select pg_temp.as_user(null);
 select pg_temp.check((select count(*) from public_stores where id = :store1) = 0, 'archived store hidden from customers');
 reset role;
 
+-- ---------- phone numbers (Palestinian and Israeli lines) ----------
+select pg_temp.check(public.normalize_phone('0599 123 456') = '+970599123456', 'Jawwal 059 → +970');
+select pg_temp.check(public.normalize_phone('0569123456') = '+970569123456', 'Ooredoo 056 → +970');
+select pg_temp.check(public.normalize_phone('052-123-4567') = '+972521234567', 'Israeli 052 → +972');
+select pg_temp.check(public.normalize_phone('00972541234567') = '+972541234567', '00972 kept as +972');
+select pg_temp.check(public.normalize_phone('+970599123456') = '+970599123456', '+970 kept');
+
 \o
 \echo ALL TESTS PASSED
