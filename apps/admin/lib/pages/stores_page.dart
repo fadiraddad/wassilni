@@ -140,6 +140,11 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
   final areas = await b.areas(includeInactive: true);
   final cats = await b.categories();
   if (!context.mounted) return;
+  if (areas.isEmpty || cats.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(areas.isEmpty ? 'أضف منطقة توصيل أولًا من «إعدادات التوصيل»' : 'أضف تصنيفًا للمتاجر أولًا')));
+    return;
+  }
   final name = TextEditingController(text: store?.name);
   final desc = TextEditingController(text: store?.description);
   final phone = TextEditingController(text: store?.phone);
