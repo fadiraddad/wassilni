@@ -131,6 +131,6 @@ jobs:
         run: |
           ls -la out
           tag="live-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --prerelease --target main \
             --title "نسخة حقيقية $(date -u +%Y-%m-%d) (#${GITHUB_RUN_NUMBER})" \
             --notes "تطبيقات مربوطة بقاعدة البيانات الحقيقية. للأندرويد: نزّل ملف APK وافتحه على الموبايل."
