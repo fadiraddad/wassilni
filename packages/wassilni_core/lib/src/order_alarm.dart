@@ -14,7 +14,7 @@ class OrderAlarm {
   OrderAlarm._();
   static final instance = OrderAlarm._();
 
-  static String get phrase => 'هناك طلبية من ${Brand.name}';
+  static String get phrase => 'هناك طلب من ${Brand.name} قيد الانتظار';
 
   /// Volume of the new-order alarm, 0..1 (kept on the device).
   double volume = 1;
@@ -43,7 +43,7 @@ class OrderAlarm {
   }
 
   /// Plays the alert once (used by the "test sound" button too).
-  Future<void> playOnce() => impl.play(phrase, volume);
+  Future<void> playOnce() => impl.play(phrase, volume, recorded: true);
 
   /// Plays the chime + another phrase once (the captain's new-offer sound).
   Future<void> playPhrase(String text) => impl.play(text, volume);
