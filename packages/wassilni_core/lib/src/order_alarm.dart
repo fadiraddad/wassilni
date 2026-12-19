@@ -49,7 +49,7 @@ class OrderAlarm {
   void start() {
     if (_loop != null) return;
     playOnce();
-    _loop = Timer.periodic(const Duration(seconds: 7), (_) => playOnce());
+    _loop = Timer.periodic(const Duration(seconds: 5), (_) => playOnce());
   }
 
   void stop() {

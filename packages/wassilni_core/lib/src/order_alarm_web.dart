@@ -17,10 +17,19 @@ web.HTMLAudioElement _el(String name) => web.HTMLAudioElement()
 void _pickVoice() {
   try {
     final voices = web.window.speechSynthesis.getVoices().toDart;
+    var best = -1;
     for (final v in voices) {
-      if (v.lang.toLowerCase().startsWith('ar')) {
+      final lang = v.lang.toLowerCase();
+      if (!lang.startsWith('ar')) continue;
+      final n = v.name.toLowerCase();
+      var score = 0;
+      if (n.contains('natural') || n.contains('neural') || n.contains('online')) score += 4;
+      if (n.contains('enhanced') || n.contains('premium')) score += 3;
+      if (n.contains('google')) score += 2;
+      if (lang.contains('sa') || lang.contains('jo') || lang.contains('ps')) score += 1;
+      if (score > best) {
+        best = score;
         _arabic = v;
-        return;
       }
     }
   } catch (_) {}
@@ -59,12 +68,12 @@ Future<void> play(String phrase, double volume) async {
         ..currentTime = 0
         ..volume = volume;
       await _chime!.play().toDart;
-      await Future<void>.delayed(const Duration(milliseconds: 1150));
+      await Future<void>.delayed(const Duration(milliseconds: 650));
       final u = web.SpeechSynthesisUtterance(phrase)
         ..voice = _arabic
         ..lang = _arabic!.lang
-        ..rate = 0.95
-        ..pitch = 1.2
+        ..rate = 1.15
+        ..pitch = 1.0
         ..volume = volume;
       web.window.speechSynthesis.cancel();
       web.window.speechSynthesis.speak(u);
