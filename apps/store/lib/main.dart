@@ -6,6 +6,7 @@ import 'screens/store_home.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await OrderAlarm.instance.loadVolume();
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.storeOwner)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'order_alarm_native.dart' if (dart.library.js_interop) 'order_alarm_web.dart' as impl;
 import 'theme.dart';
 
@@ -14,6 +16,21 @@ class OrderAlarm {
 
   static String get phrase => 'هناك طلبية من ${Brand.name}';
 
+  /// Volume of the new-order alarm, 0..1 (kept on the device).
+  double volume = 1;
+  Future<void> loadVolume() async {
+    try {
+      volume = (await SharedPreferences.getInstance()).getDouble('order_alarm_volume') ?? 1;
+    } catch (_) {}
+  }
+
+  Future<void> setVolume(double v) async {
+    volume = v.clamp(0, 1);
+    try {
+      await (await SharedPreferences.getInstance()).setDouble('order_alarm_volume', volume);
+    } catch (_) {}
+  }
+
   bool _unlocked = false;
   bool get unlocked => _unlocked;
   Timer? _loop;
@@ -26,7 +43,7 @@ class OrderAlarm {
   }
 
   /// Plays the alert once (used by the "test sound" button too).
-  Future<void> playOnce() => impl.play(phrase);
+  Future<void> playOnce() => impl.play(phrase, volume);
 
   /// Repeats every few seconds until [stop].
   void start() {

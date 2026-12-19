@@ -50,17 +50,7 @@ class AccountTab extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.volume_up, color: Brand.orange),
-          title: const Text('تجربة صوت تنبيه الطلبات'),
-          subtitle: Text('«${OrderAlarm.phrase}»'),
-          onTap: () async {
-            await OrderAlarm.instance.unlock();
-            await OrderAlarm.instance.playOnce();
-          },
-        ),
-      ),
+      const _AlarmVolumeCard(),
       const SizedBox(height: 8),
       const SupportCard(),
       const SizedBox(height: 8),
@@ -89,4 +79,48 @@ class _Stat extends StatelessWidget {
           Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
         ]),
       );
+}
+
+/// «مستوى صوت الطلبات الجديدة» + test button.
+class _AlarmVolumeCard extends StatefulWidget {
+  const _AlarmVolumeCard();
+  @override
+  State<_AlarmVolumeCard> createState() => _AlarmVolumeCardState();
+}
+
+class _AlarmVolumeCardState extends State<_AlarmVolumeCard> {
+  final _alarm = OrderAlarm.instance;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (_alarm.volume * 100).round();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('مستوى صوت الطلبات الجديدة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text('«${OrderAlarm.phrase}»', style: const TextStyle(color: Brand.grey)),
+          const SizedBox(height: 6),
+          Center(child: Text('$pct%', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Brand.orange))),
+          Slider(
+            value: _alarm.volume,
+            divisions: 10,
+            onChanged: (v) => setState(() => _alarm.volume = v),
+            onChangeEnd: (v) => _alarm.setVolume(v),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.volume_up),
+            label: const Text('تجربة الصوت'),
+            onPressed: () async {
+              await _alarm.unlock();
+              await _alarm.playOnce();
+            },
+          ),
+          const SizedBox(height: 4),
+          const Text('ارفع صوت الجهاز كمان، وخلّي التطبيق مفتوح لتسمع الطلبات.',
+              style: TextStyle(color: Brand.grey, fontSize: 12)),
+        ]),
+      ),
+    );
+  }
 }

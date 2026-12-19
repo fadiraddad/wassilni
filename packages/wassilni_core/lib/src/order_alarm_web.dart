@@ -48,24 +48,30 @@ Future<void> unlock() async {
   } catch (_) {}
 }
 
-Future<void> play(String phrase) async {
+Future<void> play(String phrase, double volume) async {
   _voiceFile ??= _el('new_order.mp3');
   _chime ??= _el('chime.mp3');
   if (_arabic == null) _pickVoice();
   try {
     if (_arabic != null) {
-      _chime!.currentTime = 0;
+      // ding-dong, then the voice while the bell fades
+      _chime!
+        ..currentTime = 0
+        ..volume = volume;
       await _chime!.play().toDart;
-      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await Future<void>.delayed(const Duration(milliseconds: 1150));
       final u = web.SpeechSynthesisUtterance(phrase)
         ..voice = _arabic
         ..lang = _arabic!.lang
         ..rate = 0.95
-        ..volume = 1;
+        ..pitch = 1.2
+        ..volume = volume;
       web.window.speechSynthesis.cancel();
       web.window.speechSynthesis.speak(u);
     } else {
-      _voiceFile!.currentTime = 0;
+      _voiceFile!
+        ..currentTime = 0
+        ..volume = volume;
       await _voiceFile!.play().toDart;
     }
   } catch (_) {}
