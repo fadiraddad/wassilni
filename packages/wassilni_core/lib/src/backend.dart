@@ -97,6 +97,10 @@ abstract class Backend extends ChangeNotifier {
 
   Future<List<Store>> adminStores();
   Future<Store> saveStore(Store store, {String? ownerName, String? ownerPhone});
+  // browse sections («أقسام التصفح»)
+  Future<StoreCategory> saveCategory(StoreCategory category);
+  Future<void> deleteCategory(String categoryId);
+  Future<void> reorderCategories(List<String> idsInOrder);
   Future<List<Product>> adminProducts({String? storeId, String? approvalStatus});
   Future<Product> saveProduct(Product product);
   Future<void> reviewProduct(String productId, bool approve, {String? reason});

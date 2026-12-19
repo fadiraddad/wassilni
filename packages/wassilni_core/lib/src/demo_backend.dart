@@ -81,45 +81,90 @@ class DemoBackend extends Backend {
     fee('east', 'west', 'car', 25, false);
     fee('west', 'east', 'car', 25, false);
 
-    _cats.addAll(const [
-      StoreCategory(id: 'c1', slug: 'restaurants', name: 'مطاعم'),
-      StoreCategory(id: 'c2', slug: 'drinks_sweets', name: 'مشروبات وحلويات'),
-      StoreCategory(id: 'c3', slug: 'grocery', name: 'بقالة'),
-    ]);
+    // browse sections, same list as migration 20261219000300_browse_sections.sql
+    const food = [
+      ('burgers', 'برجر وساندويشات', 'lunch_dining'), ('shawarma', 'شاورما', 'kebab_dining'),
+      ('pizza', 'بيتزا وأكل إيطالي', 'local_pizza'), ('meals', 'وجبات وساندويشات', 'fastfood'),
+      ('broasted', 'بروستيد', 'set_meal'), ('grills', 'مشاوي', 'outdoor_grill'),
+      ('asian', 'أكل باكستاني / آسيوي', 'ramen_dining'), ('home_food', 'أكل بيتي', 'soup_kitchen'),
+      ('hummus_falafel', 'حمص فلافل', 'egg_alt'), ('pastries', 'معجنات', 'bakery_dining'),
+      ('restaurants', 'مطاعم', 'restaurant'), ('smoked_meat', 'لحوم مدخنة', 'whatshot'),
+      ('arabic_sweets', 'حلويات شرقية', 'cookie'), ('cakes', 'كيك ومخبوزات', 'cake'),
+      ('drinks_sweets', 'حلويات / مشروبات', 'local_cafe'), ('ice_cream', 'بوظة', 'icecream'),
+      ('seafood', 'أكل بحري', 'phishing'), ('healthy', 'أكل صحي', 'eco'),
+    ];
+    const shops = [
+      ('books', 'كتب وقرطاسيات', 'menu_book'), ('sport', 'سبورت', 'sports_soccer'),
+      ('fashion', 'أزياء وموضة', 'checkroom'), ('electronics', 'إلكترونيات', 'devices'),
+      ('gifts', 'هدايا وشوكولاتة', 'card_giftcard'), ('pets', 'مستلزمات للحيوانات', 'pets'),
+      ('beauty', 'عناية شخصية وتجميل', 'spa'), ('work_tools', 'معدات عمل', 'construction'),
+      ('roastery', 'محامص ومكسرات', 'grain'), ('vegetables', 'خضروات وفواكه', 'nutrition'),
+      ('butcher', 'أسماك ولحوم', 'set_meal'), ('grocery', 'ماركت', 'local_grocery_store'),
+      ('pharmacy', 'صيدليات', 'local_pharmacy'), ('bakery', 'مخابز', 'breakfast_dining'),
+      ('home_kitchen', 'المنزل والمطبخ', 'kitchen'),
+    ];
+    var order = 0;
+    for (final (group, list) in [('food', food), ('shops', shops)]) {
+      for (final (slug, name, icon) in list) {
+        order += 10;
+        _cats.add(StoreCategory(id: 'c_$slug', slug: slug, name: name, icon: icon, group: group, sortOrder: order));
+      }
+    }
 
     Store st(String id, String name, String desc, String cat, String area, bool open,
             {bool featured = false, int prep = 20, double rating = 4.5, int rc = 30, int done = 50, int age = 100,
-            bool sched = false}) =>
+            bool sched = false, List<String> also = const [], bool soon = false, double? lat, double? lng}) =>
         Store(
           id: id,
           name: name,
           description: desc,
-          categoryId: _cats.firstWhere((c) => c.slug == cat).id,
+          categoryId: 'c_$cat',
           categorySlug: cat,
+          extraCategoryIds: [for (final a in also) 'c_$a'],
+          isComingSoon: soon,
           areaId: area,
           servedAreaIds: const ['east', 'west'],
-          isOpen: open,
+          isOpen: open && !soon,
           isFeatured: featured,
           avgPrepMinutes: prep,
           rating: rating,
           ratingCount: rc,
           completedOrders: done,
           createdAt: now.subtract(Duration(days: age)),
-          scheduledOrdersEnabled: sched,
+          scheduledOrdersEnabled: sched && !soon,
           phone: '+97059000${id.substring(1).padLeft(4, '0')}',
           addressText: 'برطعة',
+          lat: lat ?? (area == 'east' ? 32.4725 : 32.4772),
+          lng: lng ?? (area == 'east' ? 35.0985 : 35.0848),
         );
     _stores.addAll([
       st('s1', 'مطعم البركة', 'مشاوي وبرغر ووجبات عائلية', 'restaurants', 'east', true,
-          featured: true, prep: 25, rating: 4.8, rc: 120, done: 340, age: 200, sched: true),
+          featured: true, prep: 25, rating: 4.8, rc: 120, done: 340, age: 200, sched: true, also: ['grills', 'burgers'],
+          lat: 32.4722, lng: 35.0975),
       st('s2', 'عصائر الفواكه', 'عصائر طازجة وكوكتيلات', 'drinks_sweets', 'east', true,
-          prep: 10, rating: 4.7, rc: 85, done: 210, age: 120),
+          prep: 10, rating: 4.7, rc: 85, done: 210, age: 120, lat: 32.4735, lng: 35.0990),
       st('s3', 'سوبر ماركت المدينة', 'كل احتياجات البيت', 'grocery', 'east', true,
-          prep: 15, rating: 4.9, rc: 60, done: 150, age: 90, sched: true),
-      st('s4', 'حلويات السلطان', 'كنافة وحلويات عربية', 'drinks_sweets', 'east', false,
-          prep: 15, rating: 4.6, rc: 40, done: 95, age: 5),
-      st('s5', 'شاورما الغربية', 'شاورما وفلافل', 'restaurants', 'west', true,
-          prep: 20, rating: 4.5, rc: 30, done: 70, age: 3),
+          prep: 15, rating: 4.9, rc: 60, done: 150, age: 90, sched: true, lat: 32.4715, lng: 35.1002),
+      st('s4', 'حلويات السلطان', 'كنافة وحلويات عربية', 'arabic_sweets', 'east', false,
+          prep: 15, rating: 4.6, rc: 40, done: 95, age: 5, lat: 32.4731, lng: 35.0968),
+      st('s5', 'شاورما الغربية', 'شاورما وفلافل', 'shawarma', 'west', true,
+          prep: 20, rating: 4.5, rc: 30, done: 70, age: 3, also: ['hummus_falafel'], lat: 32.4770, lng: 35.0850),
+      st('s6', 'بيتزا روما', 'بيتزا على الحطب', 'pizza', 'west', false, age: 0, soon: true),
+      st('s7', 'برغر هاوس', 'برغر مشوي على الفحم', 'burgers', 'west', true,
+          featured: true, prep: 20, rating: 4.7, rc: 25, done: 60, age: 12, lat: 32.4766, lng: 35.0861),
+      st('s8', 'بروستد الطازج', 'بروستد ووجبات عائلية', 'broasted', 'east', true,
+          prep: 20, rating: 4.4, rc: 18, done: 40, age: 60, also: ['meals'], lat: 32.4741, lng: 35.0979),
+      st('s9', 'بوظة الثلج', 'بوظة عربية وإيطالية', 'ice_cream', 'west', true,
+          prep: 5, rating: 4.8, rc: 33, done: 80, age: 150, lat: 32.4779, lng: 35.0839),
+      st('s10', 'صيدلية الشفاء', 'أدوية ومستلزمات عناية', 'pharmacy', 'east', true,
+          prep: 10, rating: 4.9, rc: 22, done: 45, age: 300, also: ['beauty'], lat: 32.4719, lng: 35.0995),
+      st('s11', 'مكتبة الطالب', 'قرطاسية وكتب مدرسية', 'books', 'west', true,
+          prep: 10, rating: 4.6, rc: 12, done: 20, age: 8, lat: 32.4775, lng: 35.0855),
+      st('s12', 'خضار أبو أحمد', 'خضار وفواكه طازجة كل يوم', 'vegetables', 'east', true,
+          prep: 10, rating: 4.7, rc: 40, done: 120, age: 220, lat: 32.4728, lng: 35.0960),
+      st('s13', 'محمص النخبة', 'قهوة ومكسرات محمصة', 'roastery', 'west', true,
+          prep: 10, rating: 4.8, rc: 28, done: 65, age: 20, also: ['gifts'], lat: 32.4768, lng: 35.0844),
+      st('s14', 'عالم الإلكترونيات', 'إكسسوارات جوال وكهربائيات', 'electronics', 'east', false, age: 0, soon: true),
     ]);
 
     void menu(String store, String section, List<(String, String?, double)> items) {
@@ -149,6 +194,15 @@ class DemoBackend extends Backend {
     menu('s4', 'حلويات شرقية', [('بقلاوة مشكلة', 'ربع كيلو', 20)]);
     menu('s5', 'شاورما', [('ساندويش شاورما دجاج', null, 12), ('وجبة شاورما عربي', 'مع بطاطا وثومية', 25)]);
     menu('s5', 'فلافل', [('ساندويش فلافل', null, 6)]);
+    menu('s7', 'برغر', [('برغر كلاسيك', 'لحم مشوي مع خس وبندورة', 22), ('برغر جبنة مزدوج', null, 30)]);
+    menu('s8', 'بروستد', [('وجبة بروستد 4 قطع', 'مع بطاطا وثومية', 28), ('وجبة عائلية 12 قطعة', null, 75)]);
+    menu('s9', 'بوظة', [('بوظة عربية بالفستق', 'كاسة وسط', 12), ('بوظة إيطالية', 'سكوبين', 10)]);
+    menu('s10', 'مستلزمات', [('مسكن ألم', 'علبة', 12), ('معقم يدين', '250 مل', 9)]);
+    menu('s11', 'قرطاسية', [('دفتر 100 ورقة', null, 6), ('علبة ألوان', '24 لون', 15)]);
+    menu('s12', 'خضار', [('بندورة 1 كيلو', null, 5), ('خيار 1 كيلو', null, 4)]);
+    menu('s12', 'فواكه', [('موز 1 كيلو', null, 8), ('تفاح 1 كيلو', null, 9)]);
+    menu('s13', 'قهوة', [('قهوة عربية مع هيل', 'ربع كيلو', 18)]);
+    menu('s13', 'مكسرات', [('مكسرات مشكلة', 'نص كيلو', 35)]);
     _products.add(Product(
         id: _nid('p'),
         storeId: 's1',
@@ -183,8 +237,15 @@ class DemoBackend extends Backend {
     ]);
 
     _addresses.addAll(const [
-      Address(id: 'ad1', areaId: 'east', label: 'البيت', details: 'قرب المسجد الكبير، الطابق الثاني', isDefault: true),
-      Address(id: 'ad2', areaId: 'west', label: 'بيت أهلي', details: 'الحارة الشمالية، بجانب الدكان'),
+      Address(
+          id: 'ad1',
+          areaId: 'east',
+          label: 'البيت',
+          details: 'قرب المسجد الكبير، الطابق الثاني',
+          lat: 32.4741,
+          lng: 35.0999,
+          isDefault: true),
+      Address(id: 'ad2', areaId: 'west', label: 'بيت أهلي', details: 'الحارة الشمالية، بجانب الدكان', lat: 32.4779, lng: 35.0841),
     ]);
 
     _couriers.addAll([
@@ -403,7 +464,8 @@ class DemoBackend extends Backend {
   Future<List<DeliveryFee>> deliveryFees() => _delay(List.of(_fees));
 
   @override
-  Future<List<StoreCategory>> categories() => _delay(List.of(_cats));
+  Future<List<StoreCategory>> categories() => _delay(
+      (_cats.where((c) => c.isActive || (_user?.isAdminTeam ?? false)).toList())..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
 
   @override
   Future<PlatformSettings> settings() => _delay(_settings.copy());
@@ -434,7 +496,11 @@ class DemoBackend extends Backend {
 
   @override
   Future<List<Store>> stores({String? categorySlug}) => _delay(_stores
-      .where((s) => s.isApproved && !s.isSuspended && (categorySlug == null || s.categorySlug == categorySlug))
+      .where((s) =>
+          (s.isApproved || s.isComingSoon) &&
+          !s.isSuspended &&
+          !_archived.contains(s.id) &&
+          (categorySlug == null || s.inCategory('c_$categorySlug') || _cats.any((c) => c.slug == categorySlug && s.inCategory(c.id))))
       .toList());
 
   @override
@@ -488,7 +554,7 @@ class DemoBackend extends Backend {
     if (customerName.trim().isEmpty || customerPhone.trim().isEmpty) throw AppException('الاسم ورقم الهاتف مطلوبان');
     if (paymentMethod == 'card' && !_settings.cardPaymentEnabled) throw AppException('الدفع بالبطاقة غير متاح حاليًا');
     final store = _stores.firstWhere((s) => s.id == storeId);
-    if (!store.isApproved || store.isSuspended) throw AppException('المتجر غير متاح');
+    if (!store.isApproved || store.isSuspended || store.isComingSoon) throw AppException('المتجر غير متاح');
     if (scheduledFor == null && !store.isOpen) throw AppException('المتجر مغلق حاليًا، يمكنك إكمال الطلب عند فتحه');
     if (scheduledFor != null) {
       if (!store.scheduledOrdersEnabled) throw AppException('هذا المتجر لا يقبل الطلبات المجدولة');
@@ -1095,7 +1161,8 @@ class DemoBackend extends Backend {
     if (store.name.trim().isEmpty) throw AppException('اسم المتجر مطلوب');
     final i = _stores.indexWhere((s) => s.id == store.id);
     final cat = _cats.where((c) => c.id == store.categoryId).firstOrNull;
-    final s = store.copyWith(categorySlug: cat?.slug);
+    var s = store.copyWith(categorySlug: cat?.slug);
+    if (s.isComingSoon) s = s.copyWith(isOpen: false, scheduledOrdersEnabled: false);
     if (i < 0) {
       _stores.add(s);
     } else {
@@ -1103,6 +1170,50 @@ class DemoBackend extends Backend {
     }
     notifyListeners();
     return s;
+  }
+
+  @override
+  Future<StoreCategory> saveCategory(StoreCategory c) async {
+    _requirePerm('stores');
+    if (c.name.trim().isEmpty) throw AppException('اكتب اسم القسم');
+    final i = _cats.indexWhere((x) => x.id == c.id);
+    final saved = i < 0
+        ? StoreCategory(
+            id: 'c_${c.slug}', slug: c.slug, name: c.name.trim(), icon: c.icon, group: c.group,
+            sortOrder: c.sortOrder, isActive: c.isActive)
+        : c.copyWith(name: c.name.trim());
+    if (i < 0) {
+      _cats.add(saved);
+    } else {
+      _cats[i] = saved;
+    }
+    notifyListeners();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteCategory(String categoryId) async {
+    _requirePerm('stores');
+    if (_stores.any((s) => s.categoryId == categoryId && !_archived.contains(s.id))) {
+      throw AppException('في متاجر قسمها الأساسي هذا القسم. انقلها لقسم ثاني أو أخفِ القسم بدل حذفه');
+    }
+    _cats.removeWhere((c) => c.id == categoryId);
+    for (var i = 0; i < _stores.length; i++) {
+      if (_stores[i].extraCategoryIds.contains(categoryId)) {
+        _stores[i] = _stores[i].copyWith(extraCategoryIds: _stores[i].extraCategoryIds.where((x) => x != categoryId).toList());
+      }
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<void> reorderCategories(List<String> idsInOrder) async {
+    _requirePerm('stores');
+    for (var n = 0; n < idsInOrder.length; n++) {
+      final i = _cats.indexWhere((c) => c.id == idsInOrder[n]);
+      if (i >= 0) _cats[i] = _cats[i].copyWith(sortOrder: (n + 1) * 10);
+    }
+    notifyListeners();
   }
 
   @override

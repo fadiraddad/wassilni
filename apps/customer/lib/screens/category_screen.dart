@@ -15,8 +15,19 @@ class CategoryScreen extends StatelessWidget {
         load: (b) async => (await b.stores(categorySlug: category.slug), await b.areas()),
         builder: (context, d) {
           final (stores, areas) = d;
-          final sorted = [...stores]..sort((a, b) => (b.isOpen ? 1 : 0).compareTo(a.isOpen ? 1 : 0));
-          if (sorted.isEmpty) return const Center(child: Text('لا يوجد متاجر في هذا القسم بعد'));
+          int rank(Store s) => s.isComingSoon ? 0 : (s.isOpen ? 2 : 1);
+          final sorted = [...stores]..sort((a, b) => rank(b).compareTo(rank(a)));
+          if (sorted.isEmpty) {
+            return Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(L.icon(category.icon), size: 64, color: Brand.orange),
+                const SizedBox(height: 12),
+                Text('قريبًا في ${Brand.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                const Text('ما في متاجر بهذا القسم لسا، بنضيف قريبًا', style: TextStyle(color: Brand.grey)),
+              ]),
+            );
+          }
           return ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: sorted.length,

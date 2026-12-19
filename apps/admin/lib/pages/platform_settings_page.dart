@@ -34,6 +34,7 @@ class _FormState extends State<_Form> {
   late final _wage = TextEditingController(text: _n(s.companyCourierDailyWage));
   late final _holdMin = TextEditingController(text: '${s.modifiedOrderTimeoutMinutes}');
   late final _freeOffers = TextEditingController(text: '${s.freeOffersPer30Days}');
+  late final _newDays = TextEditingController(text: '${s.newStoreDays}');
 
   static String _n(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : '$v';
 
@@ -48,7 +49,8 @@ class _FormState extends State<_Form> {
       ..courierPlatformPctCompany = double.tryParse(_company.text) ?? s.courierPlatformPctCompany
       ..companyCourierDailyWage = double.tryParse(_wage.text) ?? s.companyCourierDailyWage
       ..modifiedOrderTimeoutMinutes = int.tryParse(_holdMin.text) ?? s.modifiedOrderTimeoutMinutes
-      ..freeOffersPer30Days = int.tryParse(_freeOffers.text) ?? s.freeOffersPer30Days;
+      ..freeOffersPer30Days = int.tryParse(_freeOffers.text) ?? s.freeOffersPer30Days
+      ..newStoreDays = (int.tryParse(_newDays.text) ?? s.newStoreDays).clamp(1, 365);
     await runAction(context, () => context.backend.saveSettings(s), success: 'تم حفظ الإعدادات');
   }
 
@@ -161,6 +163,7 @@ class _FormState extends State<_Form> {
               onChanged: (v) => setState(() => s.storeCourierRequestEnabled = v),
             ),
             _field(_freeOffers, 'عدد العروض المجانية لكل متجر كل 30 يوم', number: true),
+            _field(_newDays, 'المتجر بيضل بصف «جديد في ${Brand.name}» لمدة (يوم)', number: true),
           ]),
           _group('الطلب المعدّل عند تعذر التواصل مع الزبون', [
             const Text(

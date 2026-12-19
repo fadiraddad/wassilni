@@ -33,6 +33,7 @@ class _StoresPageState extends State<StoresPage> {
                 'open' => s.isOpen && s.isApproved && !s.isSuspended,
                 'pending' => !s.isApproved,
                 'suspended' => s.isSuspended,
+                'soon' => s.isComingSoon,
                 _ => true,
               });
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -67,7 +68,7 @@ class _StoresPageState extends State<StoresPage> {
               const SizedBox(height: 16),
             ],
             Wrap(spacing: 8, children: [
-              for (final (k, label) in [('all', 'الكل'), ('open', 'مفتوحة الآن'), ('pending', 'بانتظار الاعتماد'), ('suspended', 'موقوفة')])
+              for (final (k, label) in [('all', 'الكل'), ('open', 'مفتوحة الآن'), ('pending', 'بانتظار الاعتماد'), ('suspended', 'موقوفة'), ('soon', 'قريبًا')])
                 ChoiceChip(label: Text(label), selected: _filter == k, onSelected: (_) => setState(() => _filter = k)),
             ]),
             const SizedBox(height: 12),
@@ -120,7 +121,8 @@ class _StoreCard extends StatelessWidget {
                 if (s.isSuspended) const Pill('موقوف', color: Brand.danger),
                 if (s.isApproved && !s.isSuspended)
                   Pill(s.isOpen ? 'مفتوح' : 'مغلق', color: s.isOpen ? Brand.success : Brand.grey),
-                if (s.isFeatured) const Pill('مميز', color: Brand.orange, icon: Icons.star),
+                if (s.isFeatured) const Pill('ممول', color: Brand.orange, icon: Icons.campaign_outlined),
+                if (s.isComingSoon) const Pill('قريبًا', color: Brand.info, icon: Icons.schedule),
                 Pill('⭐ ${s.rating.toStringAsFixed(1)}', color: Brand.black),
                 Pill('${s.completedOrders} طلب', color: Brand.info),
                 Pill('عمولة ${s.commissionPct == null ? 'افتراضية' : '${s.commissionPct!.toStringAsFixed(0)}%'}', color: Brand.grey),
@@ -146,7 +148,10 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
   final commission = TextEditingController(text: store?.commissionPct?.toStringAsFixed(0) ?? '');
   final ownerName = TextEditingController();
   final ownerPhone = TextEditingController();
+  String groupLabel(StoreCategory c) => c.group == 'food' ? 'مطاعم' : 'متاجر';
   var categoryId = store?.categoryId ?? cats.first.id;
+  final extra = {...?store?.extraCategoryIds};
+  var soon = store?.isComingSoon ?? false;
   var areaId = store?.areaId ?? areas.first.id;
   var served = {...?store?.servedAreaIds, if (store == null) ...areas.map((a) => a.id)};
   var approved = store?.isApproved ?? true;
@@ -174,9 +179,15 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: categoryId,
-                    decoration: const InputDecoration(labelText: 'القسم'),
-                    items: [for (final c in cats) DropdownMenuItem(value: c.id, child: Text(c.name))],
-                    onChanged: (v) => set(() => categoryId = v!),
+                    decoration: const InputDecoration(labelText: 'القسم الأساسي'),
+                    items: [
+                      for (final c in cats)
+                        DropdownMenuItem(value: c.id, child: Text('${groupLabel(c)} · ${c.name}${c.isActive ? '' : ' (مخفي)'}'))
+                    ],
+                    onChanged: (v) => set(() {
+                      categoryId = v!;
+                      extra.remove(v);
+                    }),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -188,6 +199,21 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
                     onChanged: (v) => set(() => areaId = v!),
                   ),
                 ),
+              ]),
+              const SizedBox(height: 8),
+              const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text('يظهر كمان بأقسام:', style: TextStyle(fontWeight: FontWeight.w700))),
+              const SizedBox(height: 4),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final c in cats.where((c) =>
+                    c.id != categoryId && c.group == (cats.where((x) => x.id == categoryId).firstOrNull?.group ?? 'food')))
+                  FilterChip(
+                    avatar: Icon(L.icon(c.icon), size: 16),
+                    label: Text(c.name),
+                    selected: extra.contains(c.id),
+                    onSelected: (v) => set(() => v ? extra.add(c.id) : extra.remove(c.id)),
+                  ),
               ]),
               const SizedBox(height: 8),
               Align(alignment: AlignmentDirectional.centerStart, child: const Text('يوصّل إلى:')),
@@ -235,7 +261,16 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
               SwitchListTile(title: const Text('معتمد'), value: approved, onChanged: (v) => set(() => approved = v)),
               SwitchListTile(title: const Text('مفتوح الآن'), value: open, onChanged: (v) => set(() => open = v)),
               SwitchListTile(title: const Text('موقوف'), value: suspended, onChanged: (v) => set(() => suspended = v)),
-              SwitchListTile(title: const Text('متجر مميز (يظهر في الواجهة)'), value: featured, onChanged: (v) => set(() => featured = v)),
+              SwitchListTile(
+                  title: const Text('ممول (يظهر بصف «مطاعم مقترحة»)'),
+                  subtitle: const Text('للمطاعم المدفوع لها إعلان'),
+                  value: featured,
+                  onChanged: (v) => set(() => featured = v)),
+              SwitchListTile(
+                  title: Text('قريبًا في ${Brand.name}'),
+                  subtitle: const Text('يظهر للزبائن بصف «قريبًا» وما بيستقبل طلبات'),
+                  value: soon,
+                  onChanged: (v) => set(() => soon = v)),
               SwitchListTile(title: const Text('يسمح بالاستلام من المتجر'), value: pickup, onChanged: (v) => set(() => pickup = v)),
               SwitchListTile(title: const Text('يقبل الطلبات المجدولة'), value: scheduled, onChanged: (v) => set(() => scheduled = v)),
             ]),
@@ -293,6 +328,8 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
     isOpen: open,
     pickupEnabled: pickup,
     scheduledOrdersEnabled: scheduled,
+    extraCategoryIds: extra.where((c) => c != categoryId).toList(),
+    isComingSoon: soon,
   );
   await runAction(context, () => b.saveStore(s, ownerName: ownerName.text, ownerPhone: ownerPhone.text), success: 'تم الحفظ');
 }
