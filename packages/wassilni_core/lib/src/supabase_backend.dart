@@ -465,7 +465,7 @@ class SupabaseBackend extends Backend {
   Future<List<Store>> adminStores() => _run(() async {
         final rows = await _db
             .from('stores')
-            .select('*, store_categories(slug), store_service_areas(area_id), store_category_links(category_id)')
+            .select('*, store_categories!stores_category_id_fkey(slug), store_service_areas(area_id), store_category_links(category_id)')
             .eq('is_archived', false)
             .order('name');
         return rows
