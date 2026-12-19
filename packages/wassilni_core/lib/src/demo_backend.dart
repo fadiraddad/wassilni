@@ -753,7 +753,7 @@ class DemoBackend extends Backend {
         orderNumber: o?.number,
         createdAt: DateTime.now()));
     notifyListeners();
-    if (simulate && role == UserRole.customer) {
+    if (simulate && (role == UserRole.customer || role == UserRole.courier)) {
       _later(8, () {
         final i = _complaints.indexWhere((x) => x.id == c.id);
         _complaints[i] = _complaints[i].copyWith(status: 'in_review', messages: [
@@ -768,7 +768,7 @@ class DemoBackend extends Backend {
 
   @override
   Future<List<Complaint>> myComplaints() =>
-      _delay(_complaints.where((c) => c.submitterName == _user?.name && c.submitterRole == 'customer').toList());
+      _delay(_complaints.where((c) => c.submitterName == _user?.name && _user != null && c.submitterRole == roleToDb(_user!.role)).toList());
 
   // =====================================================================
   // Simulation (demo only): the store and the captain act on their own
@@ -1811,10 +1811,12 @@ class DemoBackend extends Backend {
       ('s5', [('وجبة شاورما عربي', 2)]),
     ];
     var n = 0;
-    for (var day = 6; day >= 1; day--) {
+    for (var day = 6; day >= 0; day--) {
       for (var j = 0; j < 2 + day % 3; j++) {
         final (store, lines) = menus[n++ % menus.length];
-        final at = DateTime(now.year, now.month, now.day - day, 12 + j * 2, 15);
+        final at = day == 0
+            ? now.subtract(Duration(hours: 1 + j, minutes: 40)) // a couple of deliveries earlier today
+            : DateTime(now.year, now.month, now.day - day, 12 + j * 2, 15);
         final o = _newStoreOrder(store, lines, 'زبون ${n + 1}', at: at, area: n.isEven ? 'west' : 'east');
         _replace(_copy(o,
             status: 'delivered',
@@ -1843,6 +1845,8 @@ class DemoBackend extends Backend {
     final expired = _offersFor.entries.where((e) => e.value.expires.isBefore(now)).map((e) => e.key).toList();
     for (final id in expired) {
       _offersFor.remove(id);
+      _offersMissed++;
+      _missedToday++;
       _orders.removeWhere((o) => o.id == id);
       _lastOffer = now;
     }
@@ -1981,15 +1985,16 @@ class DemoBackend extends Backend {
   Future<void> courierUpdateLocation(double lat, double lng) async => _requireCourier();
 
   @override
-  Future<List<CourierTask>> courierTasks({bool history = false}) async {
+  Future<List<CourierTask>> courierTasks({bool history = false, DateTime? day}) async {
     _requireCourier();
+    bool sameDay(DateTime a) => day == null || (a.year == day.year && a.month == day.month && a.day == day.day);
     final list = _orders
         .where((o) => history
-            ? o.courierId == _meCourier && o.isFinished
+            ? o.courierId == _meCourier && o.isFinished && sameDay(o.createdAt)
             : (o.courierId == _meCourier && o.isActive) || _offersFor.containsKey(o.id))
         .map(_task)
         .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      ..sort((a, b) => (b.deliveredAt ?? b.createdAt).compareTo(a.deliveredAt ?? a.createdAt));
     return _delay(list);
   }
 
@@ -2000,6 +2005,7 @@ class DemoBackend extends Backend {
     if (e == null || e.value.expires.isBefore(DateTime.now())) throw AppException('انتهت مهلة العرض');
     if (_busy(_meCourier)) throw AppException('لديك مهمة أخرى قيد التنفيذ');
     _offersFor.remove(e.key);
+    _offersAccepted++;
     final o = _orders.firstWhere((o) => o.id == e.key);
     _replace(_copy(o,
         courierId: _meCourier,
@@ -2020,6 +2026,8 @@ class DemoBackend extends Backend {
     final e = _offersFor.entries.where((e) => e.value.offerId == offerId).firstOrNull;
     if (e == null) return;
     _offersFor.remove(e.key);
+    _offersMissed++;
+    _missedToday++;
     _orders.removeWhere((o) => o.id == e.key);
     _lastOffer = DateTime.now();
     notifyListeners();
@@ -2061,6 +2069,30 @@ class DemoBackend extends Backend {
         orderNumber: o.number,
         createdAt: DateTime.now()));
     notifyListeners();
+  }
+
+  // offer outcomes for the acceptance rate (demo starts with a plausible history)
+  int _offersAccepted = 23, _offersMissed = 2, _missedToday = 0;
+
+  @override
+  Future<CourierToday> courierToday() async {
+    _requireCourier();
+    final now = DateTime.now();
+    final today = _orders.where((o) =>
+        o.courierId == _meCourier &&
+        o.status == 'delivered' &&
+        o.deliveredAt != null &&
+        o.deliveredAt!.year == now.year &&
+        o.deliveredAt!.month == now.month &&
+        o.deliveredAt!.day == now.day);
+    final pct = _courierPct(_meCourier);
+    final total = _offersAccepted + _offersMissed;
+    return _delay(CourierToday(
+      delivered: today.length,
+      missed: _missedToday,
+      acceptancePct: total == 0 ? null : (100 * _offersAccepted / total).round(),
+      earned: _r2(today.fold(0.0, (a, o) => a + o.deliveryFee * (100 - pct) / 100)),
+    ));
   }
 
   @override

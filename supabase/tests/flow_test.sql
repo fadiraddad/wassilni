@@ -244,6 +244,13 @@ select pg_temp.check((select count(*) from my_courier) = 1, 'captain reads own p
 select pg_temp.check((select (w->>'balance')::numeric = -1.20 and jsonb_array_length(w->'days') = 1
                              and (w->'days'->0->>'deliveries')::int = 1
                       from (select public.courier_wallet() w) x), 'wallet: balance and daily totals only');
+select pg_temp.check((select (t->>'delivered')::int = 1 and (t->>'earned')::numeric = 8.80
+                             and (t->>'acceptance_pct') is not null
+                      from (select public.courier_today() t) x), 'captain today card: deliveries, earnings, acceptance');
+select pg_temp.check((select public.submit_complaint('مراجعة مبلغ', 'المبلغ غلط', 'payment', id) is not null
+                      from orders where courier_id = :cap1 and status = 'delivered' limit 1), 'captain asks to review a past order');
+select pg_temp.check((select count(*) from complaints where submitted_by = :cap1 and order_id is not null) = 1,
+                     'captain sees own review request');
 reset role;
 
 -- ---------- staff permissions ----------
