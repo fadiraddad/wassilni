@@ -3,8 +3,9 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
-// Browser: prefer the phone's own Arabic voice (natural); otherwise play the
-// recorded file. Both need one tap first (autoplay rules).
+// Browser: the store alarm plays the real recorded file (bell + voice).
+// Other phrases use the phone's own Arabic voice, else the recorded file.
+// Both need one tap first (autoplay rules).
 const _base = 'assets/packages/wassilni_core/assets/sounds/';
 web.HTMLAudioElement? _voiceFile;
 web.HTMLAudioElement? _chime;
@@ -57,12 +58,12 @@ Future<void> unlock() async {
   } catch (_) {}
 }
 
-Future<void> play(String phrase, double volume) async {
+Future<void> play(String phrase, double volume, {bool recorded = false}) async {
   _voiceFile ??= _el('new_order.mp3');
   _chime ??= _el('chime.mp3');
   if (_arabic == null) _pickVoice();
   try {
-    if (_arabic != null) {
+    if (!recorded && _arabic != null) {
       // ding-dong, then the voice while the bell fades
       _chime!
         ..currentTime = 0
