@@ -59,7 +59,7 @@ class _StoreShellState extends State<_StoreShell> {
   final _alarm = OrderAlarm.instance;
   bool _muted = false; // silenced by the owner until the next new order
 
-  /// New order → spoken alert «هناك طلبية من وصّللي», repeated until the
+  /// New order → spoken alert «هناك طلب من وصّللي قيد الانتظار», repeated until the
   /// order is accepted or rejected (or the owner taps «إيقاف الصوت»).
   Future<void> _watch() async {
     try {

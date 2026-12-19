@@ -6,7 +6,7 @@ import 'order_alarm_native.dart' if (dart.library.js_interop) 'order_alarm_web.d
 import 'theme.dart';
 
 /// The store's new-order alarm: a chime + the spoken phrase
-/// «هناك طلبية من وصّللي», repeated until the order is handled.
+/// «هناك طلب من وصّللي قيد الانتظار», repeated until the order is handled.
 ///
 /// Phones and browsers block sound until the user touches the screen once,
 /// so the app calls [unlock] from a tap (the "تفعيل صوت التنبيه" banner).
@@ -14,7 +14,7 @@ class OrderAlarm {
   OrderAlarm._();
   static final instance = OrderAlarm._();
 
-  static String get phrase => 'هناك طلبية من ${Brand.name}';
+  static String get phrase => 'هناك طلب من ${Brand.name} قيد الانتظار';
 
   /// Volume of the new-order alarm, 0..1 (kept on the device).
   double volume = 1;
