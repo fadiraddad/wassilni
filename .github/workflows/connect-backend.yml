@@ -104,7 +104,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/out"
           flutter pub get
           if [ "${{ matrix.kind }}" = apk ]; then
-            flutter build apk --release $DEFINES
+            # 64-bit ARM only: every phone sold in recent years, and a third of the size
+            flutter build apk --release --target-platform android-arm64 $DEFINES
             cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/wassilni-$APP.apk"
           else
             flutter build web --release --base-href "$WEB_BASE$APP/" $DEFINES
