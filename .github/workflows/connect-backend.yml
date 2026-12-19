@@ -82,9 +82,7 @@ jobs:
           KEYS_ONLY: "1"
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
-        run: |
-          scripts/supabase_setup.sh
-          echo "DEFINES=--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_KEY" >> "$GITHUB_ENV"
+        run: scripts/supabase_setup.sh   # sets SUPABASE_URL and SUPABASE_KEY for the next steps
       - uses: actions/setup-java@v4
         if: matrix.kind == 'apk'
         with:
@@ -101,6 +99,8 @@ jobs:
           # where the web apps are served (the public demo site), e.g. /wassilni-demo/live/
           WEB_BASE: ${{ vars.WEB_BASE_PATH || '/wassilni-demo/live/' }}
         run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then echo "::error::Project address or key missing"; exit 1; fi
+          DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_KEY"
           mkdir -p "$GITHUB_WORKSPACE/out"
           flutter pub get
           if [ "${{ matrix.kind }}" = apk ]; then
