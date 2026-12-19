@@ -10,10 +10,11 @@ class StoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Live<(Store, List<ProductSection>, List<Product>)>(
-      load: (b) async => (await b.store(storeId), await b.sections(storeId), await b.products(storeId)),
+    return Live<(Store, List<ProductSection>, List<Product>, List<StoreAddon>)>(
+      load: (b) async =>
+          (await b.store(storeId), await b.sections(storeId), await b.products(storeId), await b.storeAddons(storeId)),
       builder: (context, d) {
-        final (store, sections, products) = d;
+        final (store, sections, products, addons) = d;
         return DefaultTabController(
           length: sections.length,
           child: Scaffold(
@@ -48,7 +49,7 @@ class StoreScreen extends StatelessWidget {
                             'المتجر مغلق حاليًا. بتقدر تضيف للسلة وتجهّز طلبك، وبنذكّرك أول ما يفتح.',
                             style: TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
                       ),
-                    for (final p in products.where((p) => p.sectionId == sec.id)) _ProductTile(store: store, product: p),
+                    for (final p in products.where((p) => p.sectionId == sec.id)) _ProductTile(store: store, product: p, addons: addons),
                   ]),
               ]),
             ),
@@ -117,9 +118,10 @@ class _Header extends StatelessWidget {
 }
 
 class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.store, required this.product});
+  const _ProductTile({required this.store, required this.product, required this.addons});
   final Store store;
   final Product product;
+  final List<StoreAddon> addons;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +147,14 @@ class _ProductTile extends StatelessWidget {
                 Text(p.name, style: TextStyle(fontWeight: FontWeight.w800, color: p.isAvailable ? null : Brand.grey)),
                 if (p.description != null) Text(p.description!, style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
                 const SizedBox(height: 4),
+                if (p.hasSizes)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('الأحجام: ${p.sizes.map((z) => z.code).join(' · ')}',
+                        style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                  ),
                 Row(children: [
+                  if (p.hasSizes) const Text('من ', style: TextStyle(fontSize: 12, color: Brand.grey)),
                   Text(L.money(p.finalPrice), style: const TextStyle(fontWeight: FontWeight.w900, color: Brand.orange)),
                   if (p.discountPct > 0) ...[
                     const SizedBox(width: 6),
@@ -159,6 +168,16 @@ class _ProductTile extends StatelessWidget {
             ),
             if (!p.isAvailable)
               const Pill('غير متوفر', color: Brand.grey)
+            else if (p.hasOptions)
+              Badge(
+                isLabelVisible: qty > 0,
+                label: Text('$qty'),
+                child: IconButton.filled(
+                  style: IconButton.styleFrom(backgroundColor: Brand.orange),
+                  icon: const Icon(Icons.add, color: Colors.white),
+                  onPressed: () => _choose(context),
+                ),
+              )
             else if (qty == 0)
               IconButton.filled(
                 style: IconButton.styleFrom(backgroundColor: Brand.orange),
@@ -176,13 +195,121 @@ class _ProductTile extends StatelessWidget {
     );
   }
 
+  Future<void> _choose(BuildContext context) async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ProductOptionsSheet(store: store, product: product, addons: addons),
+    );
+    if (ok == true && context.mounted) _remindIfClosed(context);
+  }
+
   void _add(BuildContext context) {
     carts.add(store, product);
+    _remindIfClosed(context);
+  }
+
+  void _remindIfClosed(BuildContext context) {
     if (!store.isOpen) {
       context.backend.remindWhenOpen(store.id);
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('أضفناه للسلة. المتجر مغلق حاليًا، بنبعتلك إشعار أول ما يفتح 🔔')));
     }
+  }
+}
+
+/// Pick a size (required when the product has sizes), add-ons and quantity.
+class ProductOptionsSheet extends StatefulWidget {
+  const ProductOptionsSheet({super.key, required this.store, required this.product, required this.addons});
+  final Store store;
+  final Product product;
+  final List<StoreAddon> addons;
+  @override
+  State<ProductOptionsSheet> createState() => _ProductOptionsSheetState();
+}
+
+class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
+  ProductSize? _size;
+  final _picked = <String>{};
+  int _qty = 1;
+
+  Product get p => widget.product;
+  // unavailable add-ons are hidden
+  List<StoreAddon> get _offered =>
+      widget.addons.where((a) => a.isAvailable && p.addonIds.contains(a.id)).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+  @override
+  void initState() {
+    super.initState();
+    _size = p.sizes.where((z) => z.isAvailable).firstOrNull;
+  }
+
+  CartLine get _line => CartLine(p, _qty, size: _size, addons: _offered.where((a) => _picked.contains(a.id)).toList());
+
+  @override
+  Widget build(BuildContext context) {
+    final line = _line;
+    final canAdd = !p.hasSizes || _size != null;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+          child: ListView(shrinkWrap: true, children: [
+            Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            if (p.description != null) Text(p.description!, style: const TextStyle(color: Brand.grey)),
+            if (p.hasSizes) ...[
+              const SizedBox(height: 14),
+              const Text('الحجم', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Text('اختر حجم واحد', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+              for (final z in p.sizes)
+                RadioListTile<String>(
+                  contentPadding: EdgeInsets.zero,
+                  value: z.code,
+                  groupValue: _size?.code,
+                  onChanged: z.isAvailable ? (_) => setState(() => _size = z) : null,
+                  title: Text(L.sizeLabel(z.code),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: z.isAvailable ? null : Brand.grey)),
+                  secondary: Text(z.isAvailable ? L.money(z.price * (1 - p.discountPct / 100)) : 'غير متوفر',
+                      style: TextStyle(fontWeight: FontWeight.w800, color: z.isAvailable ? Brand.black : Brand.grey)),
+                ),
+            ],
+            if (_offered.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text('الإضافات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Text('اختياري', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+              for (final a in _offered)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _picked.contains(a.id),
+                  onChanged: (v) => setState(() => v == true ? _picked.add(a.id) : _picked.remove(a.id)),
+                  title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  secondary: Text('+ ${L.money(a.price)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+            ],
+            const SizedBox(height: 12),
+            Row(children: [
+              QtyStepper(qty: _qty, onChanged: (v) => setState(() => _qty = v < 1 ? 1 : v)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: canAdd
+                      ? () {
+                          carts.add(widget.store, p, size: line.size, addons: line.addons, qty: _qty);
+                          Navigator.pop(context, true);
+                        }
+                      : null,
+                  child: Text(canAdd ? 'أضف للسلة · ${L.money(line.unitFinal * _qty)}' : 'كل الأحجام غير متوفرة'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

@@ -169,7 +169,7 @@ class SupabaseBackend extends Backend {
   Future<List<Product>> products(String storeId) => _run(() async {
         final rows = await _db
             .from('products')
-            .select()
+            .select('*, product_sizes(*), product_addons(addon_id)')
             .eq('store_id', storeId)
             .eq('approval_status', 'approved')
             .order('sort_order');
@@ -254,7 +254,14 @@ class SupabaseBackend extends Backend {
         final r = await _db.rpc('place_order', params: {
           'p_store_id': storeId,
           'p_items': [
-            for (final l in lines) {'product_id': l.product.id, 'quantity': l.quantity, 'notes': l.notes}
+            for (final l in lines)
+              {
+                'product_id': l.product.id,
+                'quantity': l.quantity,
+                'notes': l.notes,
+                if (l.size != null) 'size': l.size!.code,
+                if (l.addons.isNotEmpty) 'addon_ids': [for (final a in l.addons) a.id],
+              }
           ],
           'p_fulfillment': fulfillment,
           'p_address_id': addressId,
@@ -539,7 +546,7 @@ class SupabaseBackend extends Backend {
 
   @override
   Future<List<Product>> adminProducts({String? storeId, String? approvalStatus}) => _run(() async {
-        var q = _db.from('products').select();
+        var q = _db.from('products').select('*, product_sizes(*), product_addons(addon_id)');
         if (storeId != null) q = q.eq('store_id', storeId);
         if (approvalStatus != null) q = q.eq('approval_status', approvalStatus);
         return (await q.order('created_at')).map((r) => Product.fromJson(r)).toList();
@@ -562,6 +569,32 @@ class SupabaseBackend extends Backend {
             : await _db.from('products').update(data).eq('id', p.id).select().single();
         return Product.fromJson(row);
       });
+
+  @override
+  Future<List<StoreAddon>> storeAddons(String storeId) => _run(() async =>
+      (await _db.from('store_addons').select().eq('store_id', storeId).order('sort_order').order('created_at'))
+          .map(StoreAddon.fromJson)
+          .toList());
+
+  @override
+  Future<void> saveProductOptions(String productId, List<ProductSize> sizes, List<String> addonIds) =>
+      _act(() => _db.rpc('admin_save_product_options', params: {
+            'p_product_id': productId,
+            'p_sizes': [for (final z in sizes) z.toJson()],
+            'p_addon_ids': addonIds,
+          }));
+
+  @override
+  Future<StoreAddon> saveAddon(StoreAddon a) => _act(() async {
+        final data = {'store_id': a.storeId, 'name': a.name.trim(), 'price': a.price, 'is_available': a.isAvailable, 'sort_order': a.sortOrder};
+        final row = a.id.isEmpty
+            ? await _db.from('store_addons').insert(data).select().single()
+            : await _db.from('store_addons').update(data).eq('id', a.id).select().single();
+        return StoreAddon.fromJson(row);
+      });
+
+  @override
+  Future<void> deleteAddon(String addonId) => _act(() => _db.from('store_addons').delete().eq('id', addonId));
 
   @override
   Future<void> reviewProduct(String productId, bool approve, {String? reason}) => _act(() =>
@@ -827,7 +860,7 @@ class SupabaseBackend extends Backend {
   @override
   Future<List<Product>> storeMenu(String storeId) => _run(() async => (await _db
           .from('products')
-          .select()
+          .select('*, product_sizes(*), product_addons(addon_id)')
           .eq('store_id', storeId)
           .eq('approval_status', 'approved')
           .order('sort_order'))
@@ -837,6 +870,14 @@ class SupabaseBackend extends Backend {
   @override
   Future<void> storeSetProductAvailable(String productId, bool available) => _act(() =>
       _db.rpc('store_set_product_available', params: {'p_product_id': productId, 'p_available': available}));
+
+  @override
+  Future<void> storeSetSizeAvailable(String sizeId, bool available) =>
+      _act(() => _db.rpc('store_set_size_available', params: {'p_size_id': sizeId, 'p_available': available}));
+
+  @override
+  Future<void> storeSetAddonAvailable(String addonId, bool available) =>
+      _act(() => _db.rpc('store_set_addon_available', params: {'p_addon_id': addonId, 'p_available': available}));
 
   @override
   Future<void> storeRequestCourier({

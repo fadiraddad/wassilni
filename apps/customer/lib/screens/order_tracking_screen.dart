@@ -141,7 +141,7 @@ class OrderTrackingScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
-                  for (final i in o.items) KeyValue('${i.quantity} × ${i.name}', L.money(i.lineTotal)),
+                  for (final i in o.items) KeyValue('${i.quantity} × ${i.fullText}', L.money(i.lineTotal)),
                   if (o.isParcel) ...[
                     KeyValue('المحتويات', o.parcelDescription ?? ''),
                     KeyValue('الحجم', L.parcelSize(o.parcelSize)),

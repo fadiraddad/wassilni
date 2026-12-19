@@ -40,6 +40,8 @@ abstract class Backend extends ChangeNotifier {
   Future<Store> store(String id);
   Future<List<ProductSection>> sections(String storeId);
   Future<List<Product>> products(String storeId);
+  /// The store's add-ons (قشطة، كاشو…). Customers see only available ones on products.
+  Future<List<StoreAddon>> storeAddons(String storeId);
   Future<List<Offer>> activeOffers();
   Future<List<Address>> myAddresses();
   Future<Address> addAddress(
@@ -103,6 +105,10 @@ abstract class Backend extends ChangeNotifier {
   Future<void> reorderCategories(List<String> idsInOrder);
   Future<List<Product>> adminProducts({String? storeId, String? approvalStatus});
   Future<Product> saveProduct(Product product);
+  /// Sizes (empty = one price) and the add-ons offered with this product.
+  Future<void> saveProductOptions(String productId, List<ProductSize> sizes, List<String> addonIds);
+  Future<StoreAddon> saveAddon(StoreAddon addon);
+  Future<void> deleteAddon(String addonId);
   Future<void> reviewProduct(String productId, bool approve, {String? reason});
   Future<void> addSection(String storeId, String name);
 
@@ -155,6 +161,8 @@ abstract class Backend extends ChangeNotifier {
   Future<void> storeSetOpen(String storeId, bool open);
   Future<List<Product>> storeMenu(String storeId);
   Future<void> storeSetProductAvailable(String productId, bool available);
+  Future<void> storeSetSizeAvailable(String sizeId, bool available);
+  Future<void> storeSetAddonAvailable(String addonId, bool available);
   Future<void> storeRequestCourier({
     required String storeId,
     required Place dropoff,

@@ -135,6 +135,11 @@ class L {
         _ => r,
       };
 
+  static const sizeNames = {'S': 'صغير', 'M': 'وسط', 'L': 'كبير', 'XL': 'كبير جدًا', 'XXL': 'دبل'};
+
+  /// "كبير L"
+  static String sizeLabel(String code) => '${sizeNames[code] ?? ''} $code'.trim();
+
   /// Icons the admin can pick for a browse section (name → icon).
   static const icons = <String, IconData>{
     'restaurant': Icons.restaurant,

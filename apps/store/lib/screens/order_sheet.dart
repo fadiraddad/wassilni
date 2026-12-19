@@ -119,7 +119,7 @@ Future<void> showOrderSheet(BuildContext context, String orderId) => showModalBo
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(children: [
                     Text('${i.quantity}×  ', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Expanded(child: Text(i.name + (i.notes == null ? '' : ' (${i.notes})'))),
+                    Expanded(child: Text(i.fullText + (i.notes == null ? '' : ' (${i.notes})'))),
                     Text(L.money(i.lineTotal)),
                   ]),
                 ),

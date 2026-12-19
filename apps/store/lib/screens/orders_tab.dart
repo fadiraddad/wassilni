@@ -66,7 +66,7 @@ class _Header extends StatelessWidget {
       );
 }
 
-String _itemsLine(Order o) => o.items.map((i) => '${i.quantity}× ${i.name}').join('  ·  ');
+String _itemsLine(Order o) => o.items.map((i) => '${i.quantity}× ${i.fullText}').join('  ·  ');
 
 class _NewOrderCard extends StatelessWidget {
   const _NewOrderCard({required this.order});
@@ -101,7 +101,7 @@ class _NewOrderCard extends StatelessWidget {
               child: Row(children: [
                 Text('${i.quantity}×', style: const TextStyle(fontWeight: FontWeight.w900, color: Brand.orange)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(i.name + (i.notes == null ? '' : ' (${i.notes})'))),
+                Expanded(child: Text(i.fullText + (i.notes == null ? '' : ' (${i.notes})'))),
                 Text(L.money(i.lineTotal)),
               ]),
             ),

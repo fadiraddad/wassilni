@@ -64,7 +64,7 @@ class OrderDetailsPage extends StatelessWidget {
                 _Box('المنتجات', [
                   for (final i in o.items)
                     KeyValue(
-                        '${i.quantity} × ${i.name}${i.discountPct > 0 ? '  (خصم ${i.discountPct.toStringAsFixed(0)}%)' : ''}${i.notes != null ? '\n   ${i.notes}' : ''}',
+                        '${i.quantity} × ${i.fullText}${i.discountPct > 0 ? '  (خصم ${i.discountPct.toStringAsFixed(0)}%)' : ''}${i.notes != null ? '\n   ${i.notes}' : ''}',
                         L.money(i.lineTotal)),
                   const Divider(),
                   KeyValue('مجموع المنتجات', L.money(o.subtotal)),
