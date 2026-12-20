@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'onboarding.dart';
+
 import '../main.dart';
 import 'checkout_screen.dart';
 
@@ -86,7 +88,7 @@ class StoreScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(storeId: store.id))),
+                      onPressed: () => pushSignedIn(context, CheckoutScreen(storeId: store.id)),
                       child: Row(children: [
                         CircleAvatar(radius: 14, backgroundColor: Colors.white, child: Text('$n', style: const TextStyle(color: Brand.orange, fontWeight: FontWeight.w800))),
                         const SizedBox(width: 10),

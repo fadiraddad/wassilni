@@ -4,6 +4,8 @@ import 'package:wassilni_core/wassilni_core.dart';
 import 'address_screens.dart';
 import 'home_screen.dart';
 import 'menu_drawer.dart';
+import 'onboarding.dart';
+import 'support_screen.dart';
 
 /// «صفحتي»: gradient header, edit profile, menu tiles, logout.
 class AccountScreen extends StatelessWidget {
@@ -11,7 +13,18 @@ class AccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    BackendScope.of(context); // rebuild when the user changes
+    if (BackendScope.of(context).currentUser == null) {
+      return Scaffold(
+        body: ListView(padding: EdgeInsets.zero, children: [
+          const ProfileHeader(),
+          const SizedBox(height: 8),
+          const GuestPrompt(title: 'أهلًا فيك بـ${Brand.name}', hint: 'سجّل دخولك برقم تلفونك لتطلب وتحفظ عناوينك'),
+          MenuTile(icon: Icons.support_agent, label: 'تواصل معنا', onTap: () => _open(context, const SupportScreen())),
+          MenuTile(icon: Icons.description_outlined, label: 'المستندات القانونية', onTap: () => _open(context, const LegalScreen())),
+          const VersionLine(),
+        ]),
+      );
+    }
     return Scaffold(
       body: ListView(padding: EdgeInsets.zero, children: [
         const ProfileHeader(),
@@ -39,6 +52,8 @@ class AccountScreen extends StatelessWidget {
       ]),
     );
   }
+
+  void _open(BuildContext context, Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
   Future<void> _editProfile(BuildContext context) async {
     final u = context.backend.currentUser;

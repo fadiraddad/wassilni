@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'onboarding.dart';
+
 import 'home_screen.dart';
 
 /// Bottom sheet: choose a saved address or add a new one.
@@ -42,6 +44,7 @@ Future<void> pickAddress(BuildContext context) async {
                 label: const Text('إضافة عنوان جديد'),
                 onPressed: () async {
                   final nav = Navigator.of(ctx);
+                  if (!await requireLogin(ctx) || !ctx.mounted) return;
                   final a = await Navigator.push<Address>(ctx, MaterialPageRoute(builder: (_) => const AddAddressScreen()));
                   if (a != null) {
                     selectedAddress.value = a;

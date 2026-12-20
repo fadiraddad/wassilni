@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'onboarding.dart';
+
 import 'address_screens.dart';
 import 'category_screen.dart';
 import 'home_widgets.dart';
@@ -215,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 CategoryTile(
                   label: 'توصيل طرد',
                   icon: Icons.inventory_2_outlined,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParcelScreen())),
+                  onTap: () => pushSignedIn(context, const ParcelScreen()),
                 ),
                 for (final c in cats)
                   CategoryTile(label: c.name, imageUrl: c.imageUrl, icon: L.icon(c.icon), onTap: () => openCat(c)),

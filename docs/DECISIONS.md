@@ -117,3 +117,11 @@
 - Side menu and «صفحتي»: gradient header with photo, name and phone; «ساعات العمل» (admin setting `working_hours`), عناويني, المحلات المفضلة, إرسال طرد, الإشعارات, تواصل معنا, المستندات القانونية (admin setting `terms_text`), version. Favourite stores are kept on the phone (❤️ on the store page).
 - Empty cart and empty orders show an illustration with a button back to browsing. طلباتي has two tabs: الحالية and سجل الطلبات.
 - Deferred, to discuss later: language choice, per-store delivery discounts, saved cards, coupons, invite a friend (listed in TODO.md with suggestions). The first-launch flow (permissions, terms consent, phone with «أكمل لاحقًا», OTP timer) is the next step.
+
+## First launch and sign-in (2026-12-20)
+- First launch: location explainer (asks the phone's permission), notifications explainer (the phone asks once you sign in), then «لنبدأ» with an optional «العروض والخصومات» checkbox and a required terms checkbox (opens the admin's terms text). Saved on the phone, shown once.
+- Phone screen: country code picks itself from the number (059/056 → +970, other 05 → +972) and can be changed by hand. «أكمل لاحقًا» lets people browse as guests.
+- Code screen: six boxes, SMS autofill, «تغيير» for the number, and resend after a 60-second timer.
+- Guests can browse, search, fill carts and save favourites. Checkout, parcels, addresses, notifications, طلباتي and صفحتي ask for the phone and code first, then carry on.
+- After the first sign-in, if the profile has no name, a sheet asks «شو اسمك؟» once.
+- The marketing choice and terms acceptance are kept on the phone for now; they move to the profile when marketing messages are built.

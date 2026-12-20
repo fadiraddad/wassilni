@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'onboarding.dart';
+
 import '../main.dart';
 import 'checkout_screen.dart';
 import 'home_shell.dart';
@@ -46,7 +48,7 @@ class CartsScreen extends StatelessWidget {
                       ),
                       const Icon(Icons.chevron_left),
                     ]),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(storeId: id))),
+                    onTap: () => pushSignedIn(context, CheckoutScreen(storeId: id)),
                   ),
                 ),
               ),
