@@ -325,10 +325,10 @@ select pg_temp.check((select count(*) from product_sizes z join products p on p.
 reset role;
 select pg_temp.as_user(:customer);
 insert into t select 'o_size', (public.place_order(:store2,
-  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 2, 'size', 'L',
+  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 2, 'size', 'كبير',
     'addon_ids', jsonb_build_array('ad0d0000-0000-0000-0000-000000000001', 'ad0d0000-0000-0000-0000-000000000003'))),
   'pickup', null, 'أحمد', '+970590000002')).id;
-select pg_temp.check((select unit_price = 20 and quantity = 2 and line_total = 40 and size_code = 'L'
+select pg_temp.check((select unit_price = 20 and quantity = 2 and line_total = 40 and size_code = 'كبير'
                              and jsonb_array_length(addons) = 2 and addons->0->>'name' = 'قشطة'
                       from order_items where order_id = (select id from t where k = 'o_size')),
                      'size L (16) + قشطة + عسل (2+2) = 20 × 2 = 40, kept on the order line');
@@ -355,12 +355,12 @@ reset role;
 select pg_temp.as_user(:owner2);
 select public.store_set_addon_available('ad0d0000-0000-0000-0000-000000000001', false);
 select public.store_set_size_available((select z.id from product_sizes z join products p on p.id = z.product_id
-                                         where p.name = 'فخفخينا' and z.size_code = 'XXL'), false);
+                                         where p.name = 'فخفخينا' and z.size_code = 'دبل'), false);
 reset role;
 select pg_temp.as_user(:customer);
 do $$ begin
   perform public.place_order('50000000-0000-0000-0000-000000000002',
-    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'M',
+    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'وسط',
       'addon_ids', jsonb_build_array('ad0d0000-0000-0000-0000-000000000001'))),
     'pickup', null, 'أحمد', '+970590000002');
   raise exception 'FAILED: ordered an unavailable add-on';
@@ -370,7 +370,7 @@ exception when others then
 end $$;
 do $$ begin
   perform public.place_order('50000000-0000-0000-0000-000000000002',
-    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'XXL')),
+    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'دبل')),
     'pickup', null, 'أحمد', '+970590000002');
   raise exception 'FAILED: ordered an unavailable size';
 exception when others then
@@ -380,10 +380,39 @@ end $$;
 reset role;
 select pg_temp.as_user(:admin);
 select public.admin_save_product_options((select id from products where name = 'عصير مانجا'),
-  '[{"code": "M", "price": 12}, {"code": "L", "price": 15}]', array['ad0d0000-0000-0000-0000-000000000002'::uuid]);
+  '[{"code": "كبير", "price": 15}, {"code": "وسط", "price": 12}]', array['ad0d0000-0000-0000-0000-000000000002'::uuid]);
 select pg_temp.check((select price = 12 from products where name = 'عصير مانجا')
                      and (select count(*) from product_addons pa join products p on p.id = pa.product_id where p.name = 'عصير مانجا') = 1,
                      'admin sets sizes and add-ons; menu price = smallest size');
+reset role;
+
+-- ---------- store sizes ----------
+select pg_temp.check((select string_agg(name, '،' order by sort_order) from store_sizes where store_id = :store1) = 'ساندويش،وجبة',
+                     'each store has its own size list');
+select pg_temp.as_user(:admin);
+do $$ begin
+  perform public.admin_save_product_options((select id from products where name = 'عصير مانجا'), '[{"code": "وجبة", "price": 9}]', '{}');
+  raise exception 'FAILED: used another store''s size';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  a product can only use its store''s sizes';
+end $$;
+select pg_temp.check((select string_agg(z.size_code, '،' order by z.sort_order) from product_sizes z join products p on p.id = z.product_id
+                      where p.name = 'عصير مانجا') = 'وسط،كبير', 'product sizes follow the store order');
+update store_sizes set name = 'وسط 500 مل' where store_id = :store2 and name = 'وسط';
+select pg_temp.check((select count(*) from product_sizes where size_code = 'وسط 500 مل') = 2, 'renaming a store size renames it on its products');
+delete from store_sizes where store_id = :store2 and name = 'دبل';
+select pg_temp.check(not exists (select 1 from product_sizes where size_code = 'دبل'), 'deleting a store size removes it from products');
+insert into store_sizes (store_id, name, sort_order) values (:store1, 'وجبة عائلية', 3);
+reset role;
+select pg_temp.as_user(:customer);
+do $$ begin
+  insert into store_sizes (store_id, name) values ('50000000-0000-0000-0000-000000000001', 'x');
+  raise exception 'FAILED: customer added a store size';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  customer cannot edit store sizes';
+end $$;
 reset role;
 
 -- ---------- product photos ----------

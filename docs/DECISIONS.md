@@ -93,3 +93,8 @@
 - The admin adds or changes a product's photo from the product window («إضافة صورة»). The picker shrinks it to at most 900px (JPEG quality 80) before upload.
 - Photos go to a public Supabase Storage bucket `product-images` (max 3 MB, JPEG/PNG/WebP) at `<store id>/<time>.jpg`. Only staff with the stores permission can upload or delete. `products.image_url` holds the public address.
 - The customer app shows the photo on each product (tap to enlarge) and at the top of the sizes/add-ons sheet. The store app shows a small photo in its menu. Products without a photo keep the plain icon.
+
+## Store sizes (2026-12-20)
+- Each store has its own size list (`store_sizes`), edited from «الأحجام» on the store's products page. Ready templates: juices (صغير…دبل), restaurants (ساندويش/وجبة/وجبة عائلية), shawarma, pizza, sweets (ربع/نص/كيلو), coffee. Names are free text, up to 30 characters.
+- A product picks sizes from its store's list, with a price each. `product_sizes.size_code` now holds the size name and `sort_order` follows the store list. Renaming or reordering a store size updates its products; deleting it removes it from them.
+- Existing S/M/L/XL/XXL data was converted to the Arabic juice names. Old order lines keep what they had.

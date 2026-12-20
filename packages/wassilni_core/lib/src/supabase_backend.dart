@@ -608,6 +608,33 @@ class SupabaseBackend extends Backend {
   Future<void> deleteAddon(String addonId) => _act(() => _db.from('store_addons').delete().eq('id', addonId));
 
   @override
+  Future<List<StoreSize>> storeSizes(String storeId) => _run(() async =>
+      (await _db.from('store_sizes').select().eq('store_id', storeId).order('sort_order').order('created_at'))
+          .map(StoreSize.fromJson)
+          .toList());
+
+  @override
+  Future<void> saveStoreSizes(String storeId, List<StoreSize> sizes) => _act(() async {
+        final names = sizes.map((z) => z.name.trim()).toList();
+        if (names.any((n) => n.isEmpty)) throw AppException('اكتب اسم كل حجم');
+        if (names.toSet().length != names.length) throw AppException('في حجم مكرر');
+        final old = (await _db.from('store_sizes').select('id').eq('store_id', storeId)).map((r) => r['id'] as String);
+        final keep = sizes.where((z) => z.id.isNotEmpty).map((z) => z.id).toSet();
+        for (final id in old.where((id) => !keep.contains(id))) {
+          await _db.from('store_sizes').delete().eq('id', id);
+        }
+        for (var i = 0; i < sizes.length; i++) {
+          final z = sizes[i];
+          final data = {'store_id': storeId, 'name': z.name.trim(), 'sort_order': i + 1};
+          if (z.id.isEmpty) {
+            await _db.from('store_sizes').insert(data);
+          } else {
+            await _db.from('store_sizes').update(data).eq('id', z.id);
+          }
+        }
+      });
+
+  @override
   Future<void> reviewProduct(String productId, bool approve, {String? reason}) => _act(() =>
       _db.rpc('admin_review_product', params: {'p_product_id': productId, 'p_approve': approve, 'p_reason': reason}));
 

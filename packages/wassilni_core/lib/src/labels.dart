@@ -137,8 +137,18 @@ class L {
 
   static const sizeNames = {'S': 'صغير', 'M': 'وسط', 'L': 'كبير', 'XL': 'كبير جدًا', 'XXL': 'دبل'};
 
-  /// "كبير L"
-  static String sizeLabel(String code) => '${sizeNames[code] ?? ''} $code'.trim();
+  /// A size as shown to people: old S/M/L/XL/XXL codes read "كبير L", store size names as they are.
+  static String sizeLabel(String code) => sizeNames.containsKey(code) ? '${sizeNames[code]} $code' : code;
+
+  /// Ready size lists the admin can start a store from, then edit.
+  static const sizeTemplates = <String, List<String>>{
+    'عصائر وكوكتيلات': ['صغير', 'وسط', 'كبير', 'كبير جدًا', 'دبل'],
+    'مطاعم وبرغر': ['ساندويش', 'وجبة', 'وجبة عائلية'],
+    'شاورما': ['عادي', 'دبل', 'صحن'],
+    'بيتزا': ['صغيرة', 'وسط', 'كبيرة', 'عائلية'],
+    'حلويات': ['ربع كيلو', 'نص كيلو', 'كيلو'],
+    'قهوة ومشروبات': ['صغير', 'وسط', 'كبير'],
+  };
 
   /// Icons the admin can pick for a browse section (name → icon).
   static const icons = <String, IconData>{

@@ -112,6 +112,13 @@ abstract class Backend extends ChangeNotifier {
   Future<String> uploadProductImage(String storeId, Uint8List bytes, {String contentType = 'image/jpeg'});
   Future<StoreAddon> saveAddon(StoreAddon addon);
   Future<void> deleteAddon(String addonId);
+
+  /// The store's own size list, in order.
+  Future<List<StoreSize>> storeSizes(String storeId);
+
+  /// Replaces the store's size list (names in the given order). Renamed sizes keep
+  /// their id so products follow; removed sizes disappear from products.
+  Future<void> saveStoreSizes(String storeId, List<StoreSize> sizes);
   Future<void> reviewProduct(String productId, bool approve, {String? reason});
   Future<void> addSection(String storeId, String name);
 
