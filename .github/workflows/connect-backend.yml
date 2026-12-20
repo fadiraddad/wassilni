@@ -74,6 +74,13 @@ jobs:
           TEST_LOGINS: ${{ inputs.test_logins }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: scripts/supabase_setup.sh
+      - name: Push notifications status
+        if: steps.check.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
+        run: scripts/push_status.sh
 
   apps:
     name: Build ${{ matrix.app }} (${{ matrix.kind }})
