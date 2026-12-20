@@ -5,6 +5,7 @@ import 'address_screens.dart';
 import 'home_screen.dart';
 import 'menu_drawer.dart';
 import 'onboarding.dart';
+import 'settings_screen.dart';
 import 'support_screen.dart';
 
 /// «صفحتي»: gradient header, edit profile, menu tiles, logout.
@@ -55,36 +56,8 @@ class AccountScreen extends StatelessWidget {
 
   void _open(BuildContext context, Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-  Future<void> _editProfile(BuildContext context) async {
-    final u = context.backend.currentUser;
-    final name = TextEditingController(text: u?.name ?? '');
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(ctx).bottom + 20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('تعديل الملف الشخصي', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-          const SizedBox(height: 16),
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
-          const SizedBox(height: 12),
-          TextField(
-            enabled: false,
-            controller: TextEditingController(text: u?.phone ?? ''),
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رقم الهاتف'),
-          ),
-          const SizedBox(height: 20),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
-        ]),
-      ),
-    );
-    final n = name.text.trim();
-    if (saved == true && n.isNotEmpty && n != u?.name && context.mounted) {
-      await runAction(context, () => context.backend.updateMyName(n));
-    }
-  }
+  Future<void> _editProfile(BuildContext context) => editNameAndEmail(context);
+
 }
 
 class AddressesScreen extends StatelessWidget {

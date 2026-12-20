@@ -89,7 +89,9 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
             phone: p['phone'] ?? '',
             role: roleFromDb(p['role']),
             permissions: ((p['permissions'] as List?) ?? const []).cast<String>(),
-            avatarUrl: p['avatar_url']);
+            avatarUrl: p['avatar_url'],
+            email: p['email'],
+            notifyOffers: p['notify_offers'] ?? true);
     _listen();
     notifyListeners();
   }
@@ -145,6 +147,37 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
     }
     await _db.auth.signOut();
   }
+
+  @override
+  Future<void> updateMyProfile({String? name, String? email, bool? notifyOffers}) => _run(() async {
+        final e = email?.trim();
+        await _db.from('profiles').update({
+          if (name != null) 'full_name': name.trim(),
+          if (e != null) 'email': e.isEmpty ? null : e,
+          if (notifyOffers != null) 'notify_offers': notifyOffers,
+        }).eq('id', _uid);
+        _user = _user!.copyWith(
+            name: name?.trim(), email: (e?.isEmpty ?? true) ? null : e, clearEmail: e != null && e.isEmpty, notifyOffers: notifyOffers);
+        notifyListeners();
+      });
+
+  @override
+  Future<void> startPhoneChange(String phone) =>
+      _run(() => _db.auth.updateUser(sb.UserAttributes(phone: _e164(phone))));
+
+  @override
+  Future<void> confirmPhoneChange(String phone, String code) => _run(() async {
+        await _db.auth.verifyOTP(phone: _e164(phone), token: code.trim(), type: sb.OtpType.phoneChange);
+        final p = await _db.rpc('sync_my_phone') as String;
+        _user = _user!.copyWith(phone: p);
+        notifyListeners();
+      });
+
+  @override
+  Future<void> deleteMyAccount() => _run(() async {
+        await _db.rpc('delete_my_account');
+        await signOut();
+      });
 
   @override
   Future<void> updateMyName(String name) => _run(() async {

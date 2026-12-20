@@ -6,6 +6,7 @@ import 'dart:math';
 import 'backend.dart';
 import 'labels.dart';
 import 'models.dart';
+import 'phone.dart';
 import 'theme.dart';
 import 'search.dart' show matchesSearch;
 
@@ -493,6 +494,48 @@ class DemoBackend extends Backend {
   Future<void> signOut() async {
     _user = null;
     notifyListeners();
+  }
+
+  @override
+  Future<void> updateMyProfile({String? name, String? email, bool? notifyOffers}) async {
+    _requireUser();
+    final e = email?.trim();
+    if (e != null && e.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
+      throw AppException('البريد الإلكتروني غير صحيح');
+    }
+    _user = _user!.copyWith(
+        name: name?.trim(), email: (e?.isEmpty ?? true) ? null : e, clearEmail: e != null && e.isEmpty, notifyOffers: notifyOffers);
+    notifyListeners();
+  }
+
+  String? _pendingPhone;
+
+  @override
+  Future<void> startPhoneChange(String phone) async {
+    _requireUser();
+    if (!isValidMobile(phone)) throw AppException('رقم الهاتف غير صحيح');
+    _pendingPhone = normalizePhone(phone);
+    await _delay(null);
+  }
+
+  @override
+  Future<void> confirmPhoneChange(String phone, String code) async {
+    _requireUser();
+    if (code.trim() != demoOtp) throw AppException('رمز التحقق غير صحيح (في النسخة التجريبية الرمز هو $demoOtp)');
+    _user = _user!.copyWith(phone: _pendingPhone ?? normalizePhone(phone));
+    _pendingPhone = null;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    _requireUser();
+    if (_user!.role != UserRole.customer) throw AppException('حذف الحساب من التطبيق للزبائن بس. تواصل مع الإدارة.');
+    if (_orders.any((o) => o.customerId == _user!.id && o.isActive)) {
+      throw AppException('عندك طلب لسا ما خلص. احذف الحساب بعد ما يوصل.');
+    }
+    _addresses.clear();
+    await signOut();
   }
 
   @override
