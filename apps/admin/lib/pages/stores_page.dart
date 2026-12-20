@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import '../shell.dart';
@@ -397,13 +398,15 @@ class StoreProductsPage extends StatelessWidget {
                     AdaptiveTile(
                       title: Text(p.name, style: TextStyle(color: p.isAvailable ? null : Brand.grey)),
                       subtitle: Text([
+                        p.hasSizes ? 'من ${L.money(p.price)}' : L.money(p.price),
                         if ((p.description ?? '').isNotEmpty) p.description!,
                         if (p.hasSizes) 'الأحجام: ${p.sizes.map((z) => '${L.sizeNames[z.code]} ${L.money(z.price)}').join('، ')}',
                         if (p.addonIds.isNotEmpty)
                           'الإضافات: ${addons.where((a) => p.addonIds.contains(a.id)).map((a) => a.name).join('، ')}',
                       ].join('\n')),
-                      leading: Text(p.hasSizes ? 'من ${L.money(p.price)}' : L.money(p.price),
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      leading: ProductThumb(p.imageUrl, size: 52),
+                      // price under the name, the photo takes the leading spot
+                      isThreeLine: true,
                       trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                         if (p.approvalStatus == 'pending') const Pill('بانتظار الموافقة', color: Brand.orange),
                         if (p.approvalStatus == 'rejected') const Pill('مرفوض', color: Brand.danger),
@@ -442,6 +445,9 @@ class StoreProductsPage extends StatelessWidget {
     };
     final sizeAvail = {for (final c in ProductSize.codes) c: p?.sizes.where((z) => z.code == c).firstOrNull?.isAvailable ?? true};
     final picked = {...?p?.addonIds};
+    var imageUrl = p?.imageUrl;
+    var uploading = false;
+    final b0 = context.backend;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -453,6 +459,49 @@ class StoreProductsPage extends StatelessWidget {
               width: 480,
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // Product photo: pick from the phone/computer, resized before upload.
+                  Row(children: [
+                    uploading
+                        ? const SizedBox(width: 84, height: 84, child: Center(child: CircularProgressIndicator()))
+                        : ProductThumb(imageUrl, size: 84, radius: 14),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Wrap(spacing: 6, runSpacing: 6, children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(imageUrl == null ? 'إضافة صورة' : 'تغيير الصورة'),
+                          onPressed: uploading
+                              ? null
+                              : () async {
+                                  final x = await ImagePicker()
+                                      .pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 80);
+                                  if (x == null) return;
+                                  set(() => uploading = true);
+                                  try {
+                                    final bytes = await x.readAsBytes();
+                                    final type = switch (x.mimeType) {
+                                      'image/png' => 'image/png',
+                                      'image/webp' => 'image/webp',
+                                      _ => 'image/jpeg',
+                                    };
+                                    final url = await b0.uploadProductImage(store.id, bytes, contentType: type);
+                                    set(() => imageUrl = url);
+                                  } catch (e) {
+                                    if (ctx.mounted) {
+                                      ScaffoldMessenger.of(ctx)
+                                          .showSnackBar(SnackBar(content: Text('ما زبط رفع الصورة: ${e is AppException ? e.message : e}')));
+                                    }
+                                  } finally {
+                                    set(() => uploading = false);
+                                  }
+                                },
+                        ),
+                        if (imageUrl != null && !uploading)
+                          TextButton(onPressed: () => set(() => imageUrl = null), child: const Text('إزالة')),
+                      ]),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
                   TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
                   const SizedBox(height: 8),
                   TextField(controller: desc, decoration: const InputDecoration(labelText: 'الوصف')),
@@ -541,7 +590,14 @@ class StoreProductsPage extends StatelessWidget {
       return;
     }
     final np = (p ?? Product(id: 'new-${DateTime.now().microsecondsSinceEpoch}', storeId: store.id, name: '', price: 0))
-        .copyWith(name: name.text.trim(), description: desc.text.trim(), price: v, sectionId: sectionId, approvalStatus: 'approved');
+        .copyWith(
+            name: name.text.trim(),
+            description: desc.text.trim(),
+            price: v,
+            sectionId: sectionId,
+            approvalStatus: 'approved',
+            imageUrl: imageUrl,
+            clearImage: imageUrl == null);
     final b = context.backend;
     await runAction(context, () async {
       final saved = await b.saveProduct(np);

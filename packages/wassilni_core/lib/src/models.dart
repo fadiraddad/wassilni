@@ -361,7 +361,8 @@ class Product {
         addonIds: [for (final a in ((j['product_addons'] as List?) ?? const [])) a['addon_id'] as String],
       );
   Product copyWith({String? name, String? description, double? price, bool? isAvailable, String? approvalStatus,
-          double? discountPct, String? sectionId, List<ProductSize>? sizes, List<String>? addonIds}) =>
+          double? discountPct, String? sectionId, List<ProductSize>? sizes, List<String>? addonIds,
+          String? imageUrl, bool clearImage = false}) =>
       Product(
         id: id,
         storeId: storeId,
@@ -372,7 +373,7 @@ class Product {
         isAvailable: isAvailable ?? this.isAvailable,
         approvalStatus: approvalStatus ?? this.approvalStatus,
         discountPct: discountPct ?? this.discountPct,
-        imageUrl: imageUrl,
+        imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
         sizes: sizes ?? this.sizes,
         addonIds: addonIds ?? this.addonIds,
       );
