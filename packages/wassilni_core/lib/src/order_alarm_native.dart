@@ -5,10 +5,10 @@ final _player = AudioPlayer()..audioCache = AudioCache(prefix: 'packages/wassiln
 
 Future<void> unlock() async {}
 
-Future<void> play(String phrase, double volume, {bool recorded = false}) async {
+Future<void> play(String phrase, double volume, {bool recorded = false, String file = 'new_order.mp3'}) async {
   try {
     await _player.stop();
-    await _player.play(AssetSource('new_order.mp3'), volume: volume);
+    await _player.play(AssetSource(file), volume: volume);
   } catch (_) {}
 }
 

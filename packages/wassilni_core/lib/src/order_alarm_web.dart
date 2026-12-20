@@ -9,6 +9,7 @@ import 'package:web/web.dart' as web;
 const _base = 'assets/packages/wassilni_core/assets/sounds/';
 web.HTMLAudioElement? _voiceFile;
 web.HTMLAudioElement? _chime;
+final _others = <String, web.HTMLAudioElement>{};
 web.SpeechSynthesisVoice? _arabic;
 
 web.HTMLAudioElement _el(String name) => web.HTMLAudioElement()
@@ -58,8 +59,9 @@ Future<void> unlock() async {
   } catch (_) {}
 }
 
-Future<void> play(String phrase, double volume, {bool recorded = false}) async {
+Future<void> play(String phrase, double volume, {bool recorded = false, String file = 'new_order.mp3'}) async {
   _voiceFile ??= _el('new_order.mp3');
+  final voice = file == 'new_order.mp3' ? _voiceFile! : (_others[file] ??= _el(file));
   _chime ??= _el('chime.mp3');
   if (_arabic == null) _pickVoice();
   try {
@@ -79,10 +81,10 @@ Future<void> play(String phrase, double volume, {bool recorded = false}) async {
       web.window.speechSynthesis.cancel();
       web.window.speechSynthesis.speak(u);
     } else {
-      _voiceFile!
+      voice
         ..currentTime = 0
         ..volume = volume;
-      await _voiceFile!.play().toDart;
+      await voice.play().toDart;
     }
   } catch (_) {}
 }
