@@ -14,9 +14,9 @@ type ServiceAccount = { project_id: string; client_email: string; private_key: s
 
 // Android notification channels made by the apps (see MainActivity.kt).
 // The channel decides the sound when the app is closed.
-const CHANNELS: Record<string, string> = { new_order: "new_orders", dispatch: "dispatch" };
-// Only the store's new-order alert has its own recorded sound (res/raw/new_order).
-const SOUNDS: Record<string, string> = { new_order: "new_order" };
+const CHANNELS: Record<string, string> = { new_order: "new_orders", dispatch: "dispatch_offers" };
+// Recorded sounds in the apps (res/raw): the store's new-order alert and the captain's new task.
+const SOUNDS: Record<string, string> = { new_order: "new_order", dispatch: "dispatch" };
 const TITLES: Record<string, string> = { new_order: "هناك طلب من وصّللي قيد الانتظار" };
 
 let cachedToken: { value: string; expires: number } | null = null;

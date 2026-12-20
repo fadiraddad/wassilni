@@ -66,7 +66,7 @@ class _CourierHomeState extends State<CourierHome> {
       final tasks = await _b!.courierTasks();
       final offer = tasks.where((t) => t.isOffer).firstOrNull;
       if (offer != null && offer.offerId != _lastOffer) {
-        if (!_muted) OrderAlarm.instance.playPhrase('طلب توصيل جديد');
+        if (!_muted) OrderAlarm.instance.playCaptainOffer();
         HapticFeedback.heavyImpact();
         if (mounted && _tab != 0) setState(() => _tab = 0);
       }

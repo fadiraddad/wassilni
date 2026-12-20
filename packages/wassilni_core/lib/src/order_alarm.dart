@@ -45,8 +45,12 @@ class OrderAlarm {
   /// Plays the alert once (used by the "test sound" button too).
   Future<void> playOnce() => impl.play(phrase, volume, recorded: true);
 
-  /// Plays the chime + another phrase once (the captain's new-offer sound).
+  /// Plays the chime + another phrase once.
   Future<void> playPhrase(String text) => impl.play(text, volume);
+
+  /// The captain's new-task sound: bell + the recorded «في مهمة توصيل جديدة».
+  static const captainPhrase = 'في مهمة توصيل جديدة';
+  Future<void> playCaptainOffer() => impl.play(captainPhrase, volume, recorded: true, file: 'dispatch.mp3');
 
   /// Repeats every few seconds until [stop].
   void start() {
