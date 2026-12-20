@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
@@ -9,6 +11,7 @@ Future<void> main() async {
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.courier)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
+  unawaited(Push.start(backend));
   runApp(CourierApp(backend: backend));
 }
 

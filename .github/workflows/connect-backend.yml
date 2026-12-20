@@ -18,7 +18,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: ["supabase/migrations/**"]
+    paths: ["supabase/migrations/**", "supabase/functions/**"]
 
 permissions:
   contents: write
@@ -46,6 +46,21 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      # push notifications: the «push» Edge Function sends alerts through Firebase
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+      - name: Deploy the push function
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT: ${{ vars.SUPABASE_PROJECT }}
+          HAS_FIREBASE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          if [ "$HAS_FIREBASE" != true ]; then echo "No FIREBASE_SERVICE_ACCOUNT secret yet: push notifications stay off."; exit 0; fi
+          REF=$(printf '%s' "$PROJECT" | sed -E 's#^https?://##; s#^supabase\.com/dashboard/project/##; s#\.supabase\.co.*$##; s#[/?].*$##')
+          supabase functions deploy push --project-ref "$REF" --no-verify-jwt --use-api
       - id: setup
         if: steps.check.outputs.ready == 'true'
         env:
@@ -57,6 +72,7 @@ jobs:
           SMS_TEMPLATE: ${{ vars.SMS_TEMPLATE }}
           ADMIN_PHONE: ${{ inputs.admin_phone }}
           TEST_LOGINS: ${{ inputs.test_logins }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: scripts/supabase_setup.sh
 
   apps:
@@ -102,6 +118,14 @@ jobs:
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then echo "::error::Project address or key missing"; exit 1; fi
           DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_KEY"
+          # push notifications (public Firebase app settings from config/firebase.json)
+          FB="$GITHUB_WORKSPACE/config/firebase.json"
+          if [ -f "$FB" ] && [ -n "$(jq -r --arg a "$APP" '.apps[$a] // empty' "$FB")" ]; then
+            DEFINES="$DEFINES --dart-define=FIREBASE_API_KEY=$(jq -r .api_key "$FB")"
+            DEFINES="$DEFINES --dart-define=FIREBASE_PROJECT_ID=$(jq -r .project_id "$FB")"
+            DEFINES="$DEFINES --dart-define=FIREBASE_SENDER_ID=$(jq -r .sender_id "$FB")"
+            DEFINES="$DEFINES --dart-define=FIREBASE_APP_ID=$(jq -r --arg a "$APP" '.apps[$a]' "$FB")"
+          fi
           mkdir -p "$GITHUB_WORKSPACE/out"
           flutter pub get
           if [ "${{ matrix.kind }}" = apk ]; then

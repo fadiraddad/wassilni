@@ -430,5 +430,23 @@ select pg_temp.check(public.normalize_phone('052-123-4567') = '+972521234567', '
 select pg_temp.check(public.normalize_phone('00972541234567') = '+972541234567', '00972 kept as +972');
 select pg_temp.check(public.normalize_phone('+970599123456') = '+970599123456', '+970 kept');
 
+-- ---------- push notifications ----------
+select pg_temp.as_user(:owner1);
+select public.register_device_token('test-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'android');
+reset role;
+select pg_temp.check((select user_id from device_tokens where token = 'test-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaa') = :owner1::uuid,
+                     'phone push address saved for the store owner');
+select pg_temp.as_user(:cap1);
+select public.register_device_token('test-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'android');
+reset role;
+select pg_temp.check((select user_id from device_tokens where token = 'test-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaa') = :cap1::uuid,
+                     'signing in with another number moves the phone');
+insert into wassilni_meta.push_config(url, secret) values ('http://127.0.0.1:9/push', 'x')
+  on conflict (id) do update set url = excluded.url;
+select public.notify_user(:cap1::uuid, 'تجربة', 'تجربة إشعار', '{}');
+select pg_temp.check((select count(*) from notifications where user_id = :cap1::uuid and title = 'تجربة') = 1,
+                     'a notification is saved even when the push cannot be sent');
+delete from wassilni_meta.push_config;
+
 \o
 \echo ALL TESTS PASSED

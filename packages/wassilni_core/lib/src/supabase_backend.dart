@@ -100,8 +100,26 @@ class SupabaseBackend extends Backend {
         }
       });
 
+  String? _pushToken;
+
   @override
-  Future<void> signOut() => _db.auth.signOut();
+  Future<void> saveDeviceToken(String token, {String platform = 'android'}) async {
+    await _db.rpc('register_device_token', params: {'p_token': token, 'p_platform': platform});
+    _pushToken = token;
+  }
+
+  @override
+  Future<void> signOut() async {
+    // stop this phone getting the account's alerts once signed out
+    final t = _pushToken;
+    if (t != null) {
+      try {
+        await _db.rpc('unregister_device_token', params: {'p_token': t});
+      } catch (_) {}
+      _pushToken = null;
+    }
+    await _db.auth.signOut();
+  }
 
   @override
   Future<void> updateMyName(String name) => _run(() async {

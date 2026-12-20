@@ -6,6 +6,10 @@
         android:label="وصّللي"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- push notifications without a channel of their own use «general» -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="general" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
