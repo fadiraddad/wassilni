@@ -7,7 +7,7 @@ import 'backend.dart';
 import 'labels.dart';
 import 'models.dart';
 import 'theme.dart';
-import 'widgets.dart' show matchesSearch;
+import 'search.dart' show matchesSearch;
 
 /// In-memory backend with demo data. Lets anyone try the apps without any
 /// account or server. The same rules as the database are applied here
