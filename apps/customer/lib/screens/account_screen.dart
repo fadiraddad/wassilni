@@ -19,7 +19,9 @@ class AccountScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
           child: ListTile(
-            leading: const CircleAvatar(radius: 26, backgroundColor: Brand.orange, child: Icon(Icons.person, color: Colors.white)),
+            leading: PhotoCircle(u?.avatarUrl,
+                radius: 26,
+                onTap: () => changePhoto(context, current: u?.avatarUrl, save: context.backend.setMyAvatar)),
             title: Text(u?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
             subtitle: Text(u?.phone ?? '', textDirection: TextDirection.ltr, textAlign: TextAlign.end),
             trailing: IconButton(

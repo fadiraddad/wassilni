@@ -28,6 +28,15 @@ abstract class Backend extends ChangeNotifier {
   Future<void> signOut();
   Future<void> updateMyName(String name);
 
+  /// Uploads a photo into the signed-in person's own folder and returns its address.
+  Future<String> uploadMyPhoto(Uint8List bytes, {String contentType = 'image/jpeg'});
+
+  /// Sets (or with null removes) the signed-in person's profile photo.
+  Future<void> setMyAvatar(String? url);
+
+  /// Store owner or admin: the store's logo shown to customers (null removes it).
+  Future<void> storeSetLogo(String storeId, String? url);
+
   /// Saves this phone's push address for the signed-in user (no-op in demo mode).
   Future<void> saveDeviceToken(String token, {String platform = 'android'}) async {}
 
@@ -172,6 +181,16 @@ abstract class Backend extends ChangeNotifier {
   Future<void> storeMarkReady(String orderId);
   Future<void> storeMarkCollected(String orderId);
   Future<void> storeSetOpen(String storeId, bool open);
+
+  /// open | busy (for [minutes]) | closed (until the next opening when hours are set).
+  /// Returns when it changes again by itself, if it will.
+  Future<DateTime?> storeSetStatus(String storeId, String status, {int? minutes});
+
+  /// The store's weekly hours (days left out are days off).
+  Future<List<StoreHours>> storeHours(String storeId);
+
+  /// Saves the week's hours; [enabled] = open and close by itself on them.
+  Future<void> saveStoreHours(String storeId, bool enabled, List<StoreHours> hours);
   Future<List<Product>> storeMenu(String storeId);
   Future<void> storeSetProductAvailable(String productId, bool available);
   Future<void> storeSetSizeAvailable(String sizeId, bool available);

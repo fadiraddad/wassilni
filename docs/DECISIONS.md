@@ -98,3 +98,12 @@
 - Each store has its own size list (`store_sizes`), edited from «الأحجام» on the store's products page. Ready templates: juices (صغير…دبل), restaurants (ساندويش/وجبة/وجبة عائلية), shawarma, pizza, sweets (ربع/نص/كيلو), coffee. Names are free text, up to 30 characters.
 - A product picks sizes from its store's list, with a price each. `product_sizes.size_code` now holds the size name and `sort_order` follows the store list. Renaming or reordering a store size updates its products; deleting it removes it from them.
 - Existing S/M/L/XL/XXL data was converted to the Arabic juice names. Old order lines keep what they had.
+
+## Store hours, busy and closed (2026-12-20)
+- The store owner sets weekly hours in «مواعيد الدوام»: days off are allowed, closing before opening means the day runs past midnight, and the same time means open all day. With «افتح وسكّر لحاله» on, a job runs every minute (`store_hours_tick`, pg_cron `wassilni-store-hours`). It opens and closes the store when the hours change, so the owner can still open late or close early by hand.
+- The status chip has three states. مفتوح. مشغول for 30 minutes, 1, 2 or 3 hours: no new orders, then it reopens by itself. مغلق: with hours set, it reopens by itself at the next opening (e.g. tomorrow 9:00); without hours it stays closed until opened.
+- Customers see «مشغول» (orange) or «مغلق», and the store page says when it takes orders again. Times are Palestine local time.
+
+## Profile photos (2026-12-20)
+- Customers, captains and store owners set or change their own photo from their account, from the gallery or the camera (resized to ≤600px). The store owner also sets the store logo, which customers see on store cards and the store page.
+- Files go to a public bucket `avatars/<user id>/…`. Each person can only write their own folder. The logo is set through `store_set_logo` (owner or admin).

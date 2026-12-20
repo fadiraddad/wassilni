@@ -415,6 +415,75 @@ exception when others then
 end $$;
 reset role;
 
+-- ---------- store hours, busy, closed until tomorrow ----------
+select pg_temp.as_user(:owner1);
+-- every day 09:00–23:00 except Friday; Thursday runs late (18:00–02:00)
+select public.store_save_hours(:store1, true,
+  '[{"weekday":0,"opens":"09:00","closes":"23:00"},{"weekday":1,"opens":"09:00","closes":"23:00"},
+    {"weekday":2,"opens":"09:00","closes":"23:00"},{"weekday":3,"opens":"09:00","closes":"23:00"},
+    {"weekday":4,"opens":"18:00","closes":"02:00"},{"weekday":6,"opens":"09:00","closes":"23:00"}]');
+reset role;
+-- 2026-12-20 is a Sunday. Times are Palestine local (UTC+2 in winter).
+select pg_temp.check(public.store_within_hours(:store1, '2026-12-20 10:00+02'), 'open inside the day''s hours');
+select pg_temp.check(not public.store_within_hours(:store1, '2026-12-20 23:30+02'), 'closed after closing time');
+select pg_temp.check(public.store_within_hours(:store1, '2026-12-25 01:00+02'), 'Thursday''s late hours run past midnight');
+select pg_temp.check(not public.store_within_hours(:store1, '2026-12-25 10:00+02'), 'Friday is a day off');
+select pg_temp.check(public.store_next_opening(:store1, '2026-12-20 23:30+02') = '2026-12-21 09:00+02', 'next opening is tomorrow 09:00');
+select pg_temp.check(public.store_next_opening(:store1, '2026-12-25 03:00+02') = '2026-12-26 09:00+02', 'next opening skips the day off');
+
+select pg_temp.as_user(:owner1);
+select public.store_set_status(:store1, 'busy', 60);
+reset role;
+select pg_temp.check((select not is_open and busy_until between now() + interval '59 minutes' and now() + interval '61 minutes'
+                      from stores where id = :store1), 'busy for an hour: closed to orders until then');
+select pg_temp.check((select busy_until is not null from public_stores where id = :store1), 'customers see the store is busy');
+update stores set busy_until = now() - interval '1 second' where id = :store1;
+-- make "now" inside the hours whatever the clock says
+select pg_temp.as_user(:owner1);
+select public.store_save_hours(:store1, true, (select jsonb_agg(jsonb_build_object('weekday', d, 'opens', '00:00', 'closes', '00:00'))
+                                               from generate_series(0, 6) d));
+reset role;
+update stores set busy_until = now() - interval '1 second' where id = :store1;
+select public.store_hours_tick();
+select pg_temp.check((select is_open and busy_until is null from stores where id = :store1), 'busy time over: opens by itself');
+
+select pg_temp.as_user(:owner1);
+select public.store_set_status(:store1, 'closed');
+reset role;
+select pg_temp.check((select not is_open and closed_until is not null from stores where id = :store1), 'closed until the next opening');
+update stores set closed_until = now() - interval '1 second' where id = :store1;
+select public.store_hours_tick();
+select pg_temp.check((select is_open and closed_until is null from stores where id = :store1), 'reopens by itself at opening time');
+
+-- hours that exclude "now": the job closes the store, then the owner can still open late by hand
+select pg_temp.as_user(:owner1);
+select public.store_save_hours(:store1, true, (select jsonb_agg(jsonb_build_object('weekday', d,
+         'opens', to_char((now() at time zone 'Asia/Jerusalem')::time + interval '2 hours', 'HH24:MI'),
+         'closes', to_char((now() at time zone 'Asia/Jerusalem')::time + interval '3 hours', 'HH24:MI'))) from generate_series(0, 6) d));
+reset role;
+select public.store_hours_tick();
+select pg_temp.check((select not is_open from stores where id = :store1), 'outside the hours the job closes the store');
+select pg_temp.as_user(:owner1);
+select public.store_set_status(:store1, 'open');
+reset role;
+select public.store_hours_tick();
+select pg_temp.check((select is_open from stores where id = :store1), 'owner can open late by hand');
+select pg_temp.check((select opens_at is null from public_stores where id = :store1), 'open store shows no opening time');
+select pg_temp.as_user(:owner2);
+do $$ begin
+  perform public.store_set_status('50000000-0000-0000-0000-000000000001', 'closed');
+  raise exception 'FAILED: owner2 closed store1';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  another owner cannot change the store''s status';
+end $$;
+reset role;
+-- back to normal for the rest of the tests
+select pg_temp.as_user(:owner1);
+select public.store_save_hours(:store1, false, '[]');
+select public.store_set_status(:store1, 'open');
+reset role;
+
 -- ---------- product photos ----------
 select pg_temp.check((select public from storage.buckets where id = 'product-images'), 'product photo bucket is public');
 select pg_temp.as_user(:admin);
@@ -432,6 +501,34 @@ do $$ begin
 exception when others then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok  customer cannot upload product photos';
+end $$;
+reset role;
+
+-- ---------- profile photos ----------
+select pg_temp.as_user(:customer);
+insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-000000000002/me.jpg');
+update profiles set avatar_url = 'https://x.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-000000000002/me.jpg'
+ where id = auth.uid();
+select pg_temp.check((select avatar_url like '%/me.jpg' from profiles where id = auth.uid()), 'customer sets their own photo');
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-000000000021/x.jpg');
+  raise exception 'FAILED: uploaded into someone else''s folder';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  nobody can upload into another person''s photo folder';
+end $$;
+reset role;
+select pg_temp.as_user(:owner1);
+select public.store_set_logo(:store1, 'https://x.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-000000000011/logo.jpg');
+reset role;
+select pg_temp.check((select logo_url like '%/logo.jpg' from public_stores where id = :store1), 'store owner sets the store logo, customers see it');
+select pg_temp.as_user(:owner2);
+do $$ begin
+  perform public.store_set_logo('50000000-0000-0000-0000-000000000001', null);
+  raise exception 'FAILED: owner2 changed store1''s logo';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  another owner cannot change the logo';
 end $$;
 reset role;
 

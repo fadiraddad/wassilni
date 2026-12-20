@@ -45,9 +45,9 @@ class StoreScreen extends StatelessWidget {
                         margin: const EdgeInsets.all(12),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: const Color(0xFFFFEDEB), borderRadius: BorderRadius.circular(12)),
-                        child: const Text(
-                            'المتجر مغلق حاليًا. بتقدر تضيف للسلة وتجهّز طلبك، وبنذكّرك أول ما يفتح.',
-                            style: TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
+                        child: Text(
+                            '${store.reopenText ?? 'المتجر مغلق حاليًا.'} بتقدر تضيف للسلة وتجهّز طلبك، وبنذكّرك أول ما يفتح.',
+                            style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
                       ),
                     for (final p in products.where((p) => p.sectionId == sec.id)) _ProductTile(store: store, product: p, addons: addons),
                   ]),
@@ -93,12 +93,7 @@ class _Header extends StatelessWidget {
       color: Brand.orangeSoft,
       padding: const EdgeInsets.fromLTRB(16, 70, 16, 56),
       child: Row(children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-          child: Icon(L.categoryIcon(s.categorySlug), color: Brand.orange, size: 38),
-        ),
+        ProductThumb(s.logoUrl, size: 72, radius: 20, icon: L.categoryIcon(s.categorySlug), background: Colors.white),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -106,7 +101,7 @@ class _Header extends StatelessWidget {
             if (s.description != null) Text(s.description!, style: const TextStyle(color: Brand.grey)),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 4, children: [
-              Pill(s.isOpen ? 'مفتوح' : 'مغلق', color: s.isOpen ? Brand.success : Brand.danger),
+              Pill(s.statusLabel, color: s.isOpen ? Brand.success : (s.isBusy ? Brand.orange : Brand.danger)),
               Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: Brand.black),
               Pill('${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} دقيقة', color: Brand.black, icon: Icons.schedule),
             ]),

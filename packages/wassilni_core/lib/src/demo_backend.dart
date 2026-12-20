@@ -36,6 +36,10 @@ class DemoBackend extends Backend {
   final _cats = <StoreCategory>[];
   final _addons = <StoreAddon>[];
   final _storeSizes = <StoreSize>[];
+  final _hours = <String, List<StoreHours>>{};
+  final _hoursOn = <String>{};
+  final _closedUntil = <String, DateTime>{};
+  Timer? _statusTimer;
   final _stores = <Store>[];
   final _sections = <ProductSection>[];
   final _products = <Product>[];
@@ -488,6 +492,27 @@ class DemoBackend extends Backend {
   Future<void> updateMyName(String name) async {
     _requireUser();
     _user = _user!.copyWith(name: name);
+    notifyListeners();
+  }
+
+  @override
+  Future<String> uploadMyPhoto(Uint8List bytes, {String contentType = 'image/jpeg'}) async {
+    _requireUser();
+    return 'data:$contentType;base64,${base64Encode(bytes)}';
+  }
+
+  @override
+  Future<void> setMyAvatar(String? url) async {
+    _requireUser();
+    _user = _user!.copyWith(avatarUrl: url, clearAvatar: url == null);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> storeSetLogo(String storeId, String? url) async {
+    _requireStore(storeId);
+    final i = _stores.indexWhere((s) => s.id == storeId);
+    _stores[i] = _stores[i].copyWith(logoUrl: url, clearLogo: url == null);
     notifyListeners();
   }
 
@@ -1881,7 +1906,11 @@ class DemoBackend extends Backend {
           isSuspended: s.isSuspended,
           avgPrepMinutes: s.avgPrepMinutes,
           rating: s.rating,
-          completedOrders: s.completedOrders)
+          completedOrders: s.completedOrders,
+          logoUrl: s.logoUrl,
+          hoursEnabled: _hoursOn.contains(s.id),
+          busyUntil: s.busyUntil,
+          closedUntil: _closedUntil[s.id])
     ]);
   }
 
@@ -1964,9 +1993,78 @@ class DemoBackend extends Backend {
 
   @override
   Future<void> storeSetOpen(String storeId, bool open) async {
+    await storeSetStatus(storeId, open ? 'open' : 'closed');
+  }
+
+  /// Next opening from the store's hours (demo: local time of the device).
+  DateTime? _nextOpening(String storeId) {
+    final hours = _hours[storeId] ?? const [];
+    final now = DateTime.now();
+    for (var d = 0; d <= 7; d++) {
+      final day = DateTime(now.year, now.month, now.day + d);
+      final h = hours.where((h) => h.weekday == day.weekday % 7).firstOrNull;
+      if (h == null) continue;
+      final p = h.opens.split(':');
+      final t = DateTime(day.year, day.month, day.day, int.parse(p[0]), int.parse(p[1]));
+      if (t.isAfter(now)) return t;
+    }
+    return null;
+  }
+
+  void _statusTick() {
+    var changed = false;
+    final now = DateTime.now();
+    for (var i = 0; i < _stores.length; i++) {
+      final s = _stores[i];
+      final closed = _closedUntil[s.id];
+      if (s.busyUntil != null && !s.busyUntil!.isAfter(now) || closed != null && !closed.isAfter(now)) {
+        _closedUntil.remove(s.id);
+        _stores[i] = s.copyWith(isOpen: true, clearStatus: true);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  @override
+  Future<DateTime?> storeSetStatus(String storeId, String status, {int? minutes}) async {
     _requireStore(storeId);
     final i = _stores.indexWhere((s) => s.id == storeId);
-    _stores[i] = _stores[i].copyWith(isOpen: open);
+    _statusTimer ??= Timer.periodic(const Duration(seconds: 20), (_) => _statusTick());
+    DateTime? until;
+    switch (status) {
+      case 'open':
+        _closedUntil.remove(storeId);
+        _stores[i] = _stores[i].copyWith(isOpen: true, clearStatus: true);
+      case 'busy':
+        if (minutes == null || minutes < 10 || minutes > 600) throw AppException('اختار مدة بين 10 دقائق و10 ساعات');
+        until = DateTime.now().add(Duration(minutes: minutes));
+        _closedUntil.remove(storeId);
+        _stores[i] = _stores[i].copyWith(isOpen: false, clearStatus: true).copyWith(busyUntil: until);
+      case 'closed':
+        until = _hoursOn.contains(storeId) ? _nextOpening(storeId) : null;
+        if (until != null) {
+          _closedUntil[storeId] = until;
+        } else {
+          _closedUntil.remove(storeId);
+        }
+        _stores[i] = _stores[i].copyWith(isOpen: false, clearStatus: true).copyWith(opensAt: until);
+      default:
+        throw AppException('حالة غير معروفة');
+    }
+    notifyListeners();
+    return until;
+  }
+
+  @override
+  Future<List<StoreHours>> storeHours(String storeId) async => _delay(List.of(_hours[storeId] ?? const <StoreHours>[]));
+
+  @override
+  Future<void> saveStoreHours(String storeId, bool enabled, List<StoreHours> hours) async {
+    _requireStore(storeId);
+    if (enabled && hours.isEmpty) throw AppException('حدد يوم واحد على الأقل');
+    _hours[storeId] = List.of(hours);
+    enabled ? _hoursOn.add(storeId) : _hoursOn.remove(storeId);
     notifyListeners();
   }
 
