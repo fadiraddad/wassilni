@@ -114,26 +114,42 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = store;
-    return Container(
-      color: Brand.orangeSoft,
+    final cover = s.coverUrl;
+    final dark = cover != null;
+    final info = Container(
+      color: dark ? null : Brand.orangeSoft,
       padding: const EdgeInsets.fromLTRB(16, 70, 16, 56),
       child: Row(children: [
         ProductThumb(s.logoUrl, size: 72, radius: 20, icon: L.categoryIcon(s.categorySlug), background: Colors.white),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(s.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-            if (s.description != null) Text(s.description!, style: const TextStyle(color: Brand.grey)),
+            Text(s.name, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: dark ? Colors.white : null)),
+            if (s.description != null) Text(s.description!, style: TextStyle(color: dark ? Colors.white70 : Brand.grey)),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 4, children: [
               Pill(s.statusLabel, color: s.isOpen ? Brand.success : (s.isBusy ? Brand.orange : Brand.danger)),
-              Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: Brand.black),
-              Pill('${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} دقيقة', color: Brand.black, icon: Icons.schedule),
+              Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: dark ? Colors.white : Brand.black),
+              Pill('${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} دقيقة',
+                  color: dark ? Colors.white : Brand.black, icon: Icons.schedule),
             ]),
           ]),
         ),
       ]),
     );
+    if (!dark) return info;
+    return Stack(fit: StackFit.expand, children: [
+      LayoutBuilder(
+          builder: (_, c) => FittedBox(
+              fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: ProductThumb(cover, size: c.maxWidth, radius: 0))),
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33000000), Color(0xCC000000)]),
+        ),
+      ),
+      info,
+    ]);
   }
 }
 

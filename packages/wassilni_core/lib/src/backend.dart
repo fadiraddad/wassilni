@@ -36,6 +36,7 @@ abstract class Backend extends ChangeNotifier {
 
   /// Store owner or admin: the store's logo shown to customers (null removes it).
   Future<void> storeSetLogo(String storeId, String? url);
+  Future<void> storeSetCover(String storeId, String? url);
 
   /// Saves this phone's push address for the signed-in user (no-op in demo mode).
   Future<void> saveDeviceToken(String token, {String platform = 'android'}) async {}
@@ -196,6 +197,11 @@ abstract class Backend extends ChangeNotifier {
 
   /// The store's weekly hours (days left out are days off).
   Future<List<StoreHours>> storeHours(String storeId);
+  /// Upcoming days off (store owner or admin). The store stays closed all day.
+  Future<List<DateTime>> storeHolidays(String storeId);
+  Future<void> saveStoreHolidays(String storeId, List<DateTime> days);
+  /// Delivered orders between two dates, inclusive (store owner or admin).
+  Future<SalesReport> storeSalesReport(String storeId, DateTime from, DateTime to);
 
   /// Saves the week's hours; [enabled] = open and close by itself on them.
   Future<void> saveStoreHours(String storeId, bool enabled, List<StoreHours> hours);

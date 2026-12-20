@@ -125,3 +125,14 @@
 - Guests can browse, search, fill carts and save favourites. Checkout, parcels, addresses, notifications, طلباتي and صفحتي ask for the phone and code first, then carry on.
 - After the first sign-in, if the profile has no name, a sheet asks «شو اسمك؟» once.
 - The marketing choice and terms acceptance are kept on the phone for now; they move to the profile when marketing messages are built.
+
+## Store app upgrade (2026-12-20)
+- Ideas taken from another store app's layout (our colours and logo). Obada approved items 1–7; printing, scheduled orders, language and compensations are for later.
+- Current orders: three counters on top (جديد، قيد التحضير، جاهز) that filter the list. Previous orders: a summary (prepared / rejected or cancelled), search, and clearer cards with the number, date and amount.
+- Status chip shows «مفتوح حتى 22:00» (`my_stores.closes_at`). The status sheet has three cards (مفتوح، مشغول with durations، مغلق) plus «مواعيد الدوام» and «أيام العطلة».
+- Days off (`store_holidays`): with weekly hours on, the store stays closed all day and the next opening skips them. Set by the owner, or by the admin from the store card menu.
+- «المبيعات» (`store_sales_report`): delivered orders by day, month or year, products total after discounts, split cash / card, with a per-hour/day/month breakdown. Owner and admin (store card → المبيعات).
+- Products: photo squares with a quick «متوفر / غير متوفر» button, sizes switched off from a sheet, add-ons in their own tab. Prices, photos, sizes and add-ons are still set from the admin.
+- «صفحة المتجر»: cover photo (`stores.cover_url`, via `store_set_cover`; customers see it at the top of the store page), logo, rating and today's hours, sales, hours, days off, the period's account, alarm volume, photo, logout.
+- A small support button on every tab: WhatsApp the admin or send a note (arrives in «الشكاوى والدعم»).
+- Customer app opening animation: logo on white, a light-orange wave, then brand orange with the slogan, sliding away into the app (tap to skip).

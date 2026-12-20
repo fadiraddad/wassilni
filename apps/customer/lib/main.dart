@@ -8,6 +8,7 @@ import 'favorites.dart';
 import 'config.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding.dart';
+import 'screens/splash.dart';
 
 late Carts carts;
 late Favorites favorites;
@@ -56,7 +57,7 @@ class CustomerApp extends StatelessWidget {
             ),
           );
         },
-        home: const _Gate(),
+        home: const SplashIntro(child: _Gate()),
       ),
     );
   }

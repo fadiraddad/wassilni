@@ -570,6 +570,33 @@ exception when others then
 end $$;
 reset role;
 
+-- ---------- store app: days off, cover, sales report ----------
+select pg_temp.as_user(:owner1);
+select public.store_save_hours(:store1, true, '[{"weekday":0,"opens":"09:00","closes":"23:00"}]');
+select public.store_save_holidays(:store1, array['2027-01-03'::date, '2020-01-01'::date]);
+select pg_temp.check((select count(*) from store_holidays where store_id = :store1) = 1, 'days off saved (past days dropped)');
+select public.store_set_cover(:store1, 'https://x.supabase.co/storage/v1/object/public/avatars/a/cover.jpg');
+select pg_temp.check((public.store_sales_report(:store1, current_date - 30, current_date)->>'orders')::int >= 0, 'owner reads the sales report');
+reset role;
+select pg_temp.check(not public.store_within_hours(:store1, '2027-01-03 10:00+02'), 'closed on a day off');
+select pg_temp.check(public.store_within_hours(:store1, '2027-01-10 10:00+02'), 'open on a normal Sunday');
+select pg_temp.check(public.store_next_opening(:store1, '2027-01-02 23:30+02') = '2027-01-10 09:00+02', 'next opening skips the day off');
+select pg_temp.check((select cover_url is not null from stores where id = :store1), 'cover photo saved');
+select pg_temp.as_user(:owner2);
+do $$ begin
+  perform public.store_sales_report('50000000-0000-0000-0000-000000000001', current_date - 7, current_date);
+  raise exception 'FAILED: another store read the sales report';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  other stores cannot read the sales report';
+end $$;
+select pg_temp.check((select count(*) from store_holidays where store_id = '50000000-0000-0000-0000-000000000001') = 0, 'other stores cannot see days off');
+reset role;
+select pg_temp.as_user(:owner1);
+select public.store_save_holidays(:store1, '{}');
+select public.store_save_hours(:store1, false, '[]');
+reset role;
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),
