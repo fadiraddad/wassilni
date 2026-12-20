@@ -4,15 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import 'cart.dart';
+import 'favorites.dart';
 import 'config.dart';
 import 'screens/home_shell.dart';
 import 'screens/welcome_screen.dart';
 
 late Carts carts;
+late Favorites favorites;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   carts = await Carts.load();
+  favorites = await Favorites.load();
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.customer)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
