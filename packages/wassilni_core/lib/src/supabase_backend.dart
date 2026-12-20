@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'backend.dart';
@@ -10,13 +11,15 @@ import 'phone.dart';
 /// The real backend: Supabase (PostgreSQL + Auth + Realtime).
 /// All business rules run in the database functions (see supabase/migrations);
 /// this class only calls them and reads what the current user may see.
-class SupabaseBackend extends Backend {
+class SupabaseBackend extends Backend with WidgetsBindingObserver {
   SupabaseBackend._(this._db);
 
   final sb.SupabaseClient _db;
   AppUser? _user;
   sb.RealtimeChannel? _channel;
   StreamSubscription<sb.AuthState>? _authSub;
+  Timer? _poll;
+  bool _foreground = true;
   Map<String, String> _storeNames = {};
 
   @override
@@ -28,7 +31,27 @@ class SupabaseBackend extends Backend {
     final b = SupabaseBackend._(sb.Supabase.instance.client);
     await b._loadProfile();
     b._authSub = b._db.auth.onAuthStateChange.listen((_) => b._loadProfile());
+    WidgetsBinding.instance.addObserver(b);
+    // Safety net when the live connection drops silently (weak signal, phone
+    // asleep): screens also reload every 15 seconds while the app is open.
+    b._poll = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (b._foreground && b._user != null) b.notifyListeners();
+    });
     return b;
+  }
+
+  /// Back from the background: reconnect the live updates and reload, so
+  /// screens never show an old order status.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground && _user != null) {
+      final old = _channel;
+      _channel = null;
+      if (old != null) _db.removeChannel(old);
+      _listen();
+      notifyListeners();
+    }
   }
 
   Future<T> _run<T>(Future<T> Function() f) async {
@@ -1020,6 +1043,8 @@ class SupabaseBackend extends Backend {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
     _authSub?.cancel();
     _channel?.unsubscribe();
     super.dispose();
