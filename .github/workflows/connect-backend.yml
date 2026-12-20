@@ -12,6 +12,10 @@ on:
       test_logins:
         description: "أرقام تجربة بدون SMS: رقم=رمز من 6 أرقام، مفصولة بفاصلة"
         required: false
+      push_test:
+        description: "إرسال إشعار تجربة لتلفونات المتاجر"
+        type: boolean
+        default: false
       build_apps:
         description: "بناء التطبيقات (APK للأندرويد + نسخ الويب)"
         type: boolean
@@ -74,6 +78,14 @@ jobs:
           TEST_LOGINS: ${{ inputs.test_logins }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: scripts/supabase_setup.sh
+      - name: Push notifications status
+        if: steps.check.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
+          PUSH_TEST: ${{ inputs.push_test && '1' || '' }}
+        run: scripts/push_status.sh
 
   apps:
     name: Build ${{ matrix.app }} (${{ matrix.kind }})

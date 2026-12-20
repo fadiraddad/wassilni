@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Prints the state of push notifications on the real project (no secrets):
+# registered phones per account type, the latest notifications and what the
+# push function answered. Run by the «Connect real backend» workflow.
+set -euo pipefail
+: "${SUPABASE_ACCESS_TOKEN:?}" "${SUPABASE_PROJECT:?}"
+REF=$(printf '%s' "$SUPABASE_PROJECT" | sed -E 's#^https?://##; s#^supabase\.com/dashboard/project/##; s#\.supabase\.co.*$##; s#[/?].*$##')
+API="${SUPABASE_API_BASE:-https://api.supabase.com}/v1/projects/$REF"
+sql() { curl -sS -X POST "$API/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' --data-binary "$(jq -n --arg q "$1" '{query: $q}')"; }
+echo "== push config"
+sql "select (select count(*) from wassilni_meta.push_config) as configured,
+            (select count(*) from pg_extension where extname = 'pg_net') as pg_net" | jq -c .
+echo "== registered phones"
+sql "select p.role, count(*) as phones, max(t.updated_at) as last_seen
+     from device_tokens t join profiles p on p.id = t.user_id group by 1" | jq -c '.[]'
+echo "== latest notifications"
+sql "select n.created_at, p.role, n.title, n.data->>'type' as type,
+            exists(select 1 from device_tokens t where t.user_id = n.user_id) as has_phone
+     from notifications n join profiles p on p.id = n.user_id order by n.created_at desc limit 8" | jq -c '.[]'
+if [[ -n "${PUSH_TEST:-}" ]]; then
+  echo "== test: a new-order alert to every store owner with a registered phone"
+  sql "select count(*) as sent_to from (
+         select public.notify_user(p.id, 'هناك طلبية من وصّللي', 'تجربة إشعار من وصّللي',
+                jsonb_build_object('type', 'new_order', 'sound', 'new_order'))
+         from profiles p where p.role = 'store_owner'
+           and exists (select 1 from device_tokens t where t.user_id = p.id)) x" | jq -c .
+  sleep 10
+fi
+echo "== push function answers (latest)"
+sql "select created, status_code, left(coalesce(content::text, error_msg), 300) as answer
+     from net._http_response order by created desc limit 8" | jq -c '.[]' || true
