@@ -8,6 +8,8 @@ REF=$(printf '%s' "$SUPABASE_PROJECT" | sed -E 's#^https?://##; s#^supabase\.com
 API="${SUPABASE_API_BASE:-https://api.supabase.com}/v1/projects/$REF"
 sql() { curl -sS -X POST "$API/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   -H 'Content-Type: application/json' --data-binary "$(jq -n --arg q "$1" '{query: $q}')"; }
+echo "== latest orders"
+sql "select order_number, status, created_at, courier_id is not null as has_captain from orders order by created_at desc limit 5" | jq -c '.[]' || true
 echo "== push config"
 sql "select (select count(*) from wassilni_meta.push_config) as configured,
             (select count(*) from pg_extension where extname = 'pg_net') as pg_net" | jq -c .

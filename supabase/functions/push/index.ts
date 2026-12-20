@@ -76,17 +76,39 @@ async function handle(req: Request): Promise<Response> {
   if (!saRaw) return new Response("firebase not configured", { status: 503 });
   const sa: ServiceAccount = JSON.parse(saRaw);
 
-  const { notification_id } = await req.json();
-  const rows = await db(`notifications?id=eq.${encodeURIComponent(notification_id)}&select=id,user_id,title,body,data`);
-  const n = rows?.[0];
+  type Note = { id: string; user_id: string; title: string; body: string; data: Record<string, unknown> };
+  const payload = await req.json();
+  let n: Note | undefined;
+  if (payload.direct) {
+    // a reminder sent straight from the database (not saved in the inbox),
+    // e.g. «the order is still waiting» every 30 seconds
+    n = { id: "", ...payload.direct };
+  } else {
+    const rows = await db(`notifications?id=eq.${encodeURIComponent(payload.notification_id)}&select=id,user_id,title,body,data`);
+    n = rows?.[0];
+  }
   if (!n) return new Response("no such notification", { status: 404 });
   const tokens: { token: string }[] = await db(`device_tokens?user_id=eq.${n.user_id}&select=token`);
   if (!tokens.length) return Response.json({ sent: 0 });
 
-  const data: Record<string, string> = { notification_id: n.id };
+  const data: Record<string, string> = n.id ? { notification_id: n.id } : {};
   for (const [k, v] of Object.entries(n.data ?? {})) data[k] = typeof v === "string" ? v : JSON.stringify(v);
   const sound = data.sound ?? "";
-  const title = TITLES[data.type ?? ""] ?? n.title;
+  let title = TITLES[data.type ?? ""] ?? n.title;
+  let body = n.body;
+  if (data.type === "dispatch_offer" && data.order_id) {
+    // «في مهمة توصيل جديدة» + where to pick it up
+    title = "في مهمة توصيل جديدة";
+    try {
+      const o = (await db(`orders?id=eq.${encodeURIComponent(data.order_id)}&select=kind,stores(name,service_areas(name))`))?.[0];
+      const store = o?.stores?.name;
+      const area = o?.stores?.service_areas?.name;
+      const from = store ? `من ${store}${area ? ` - ${area}` : ""}` : o?.kind === "personal_parcel" ? "طرد شخصي" : "";
+      if (from) body = `${from} · ${n.body}`;
+    } catch (e) {
+      console.error("store name", e);
+    }
+  }
   const channel = CHANNELS[sound] ?? "general";
 
   const access = await googleToken(sa);
@@ -98,7 +120,7 @@ async function handle(req: Request): Promise<Response> {
       body: JSON.stringify({
         message: {
           token,
-          notification: { title, body: n.body },
+          notification: { title, body },
           data,
           android: {
             priority: "HIGH",
@@ -108,6 +130,8 @@ async function handle(req: Request): Promise<Response> {
               ...(SOUNDS[sound] ? { sound: SOUNDS[sound] } : { default_sound: true }),
               notification_priority: "PRIORITY_MAX",
               visibility: "PUBLIC",
+              // reminders for the same order replace the earlier alert (and ring again)
+              ...(data.order_id ? { tag: `order-${data.order_id}` } : {}),
             },
           },
           apns: { payload: { aps: { sound: "default" } } },
