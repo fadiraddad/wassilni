@@ -1,0 +1,11 @@
+{
+  "_note": "Public Firebase app settings (from google-services.json). Not secret: they only identify the apps. The private server key lives in the FIREBASE_SERVICE_ACCOUNT GitHub secret.",
+  "project_id": "wassilli-79bd6",
+  "sender_id": "288954050387",
+  "api_key": "AIzaSyAtEzrAMlqAEsw-aEC-YqbcafGWeexh9EI",
+  "apps": {
+    "courier": "1:288954050387:android:9e9d1cfdf2a3101e76e3a6",
+    "customer": "1:288954050387:android:b9b576317a066b3b76e3a6",
+    "store": "1:288954050387:android:74ddf46b172d880476e3a6"
+  }
+}
