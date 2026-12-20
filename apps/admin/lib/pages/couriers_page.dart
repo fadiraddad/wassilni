@@ -50,9 +50,8 @@ class CouriersPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
                 const SizedBox(height: 8),
-                Row(children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
+                FieldsRow(children: [
+                  DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: vehicle,
                       decoration: const InputDecoration(labelText: 'المركبة'),
@@ -62,10 +61,7 @@ class CouriersPage extends StatelessWidget {
                       ],
                       onChanged: (v) => set(() => vehicle = v!),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
+                  DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: owner,
                       decoration: const InputDecoration(labelText: 'ملكية المركبة'),
@@ -75,7 +71,6 @@ class CouriersPage extends StatelessWidget {
                       ],
                       onChanged: (v) => set(() => owner = v!),
                     ),
-                  ),
                 ]),
                 const SizedBox(height: 8),
                 TextField(controller: plate, decoration: const InputDecoration(labelText: 'رقم المركبة')),
