@@ -102,13 +102,3 @@ class _Hint extends StatelessWidget {
         ),
       );
 }
-
-/// Lower-cased, without diacritics, with أ/إ/آ→ا, ة→ه and ى→ي, so
-/// «الأمير» matches «الامير».
-String normalizeArabic(String s) => s
-    .trim()
-    .toLowerCase()
-    .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
-    .replaceAll(RegExp('[أإآ]'), 'ا')
-    .replaceAll('ة', 'ه')
-    .replaceAll('ى', 'ي');

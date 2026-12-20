@@ -3,8 +3,14 @@ import 'package:wassilni_core/wassilni_core.dart';
 
 import '../shell.dart';
 
-class CouriersPage extends StatelessWidget {
+class CouriersPage extends StatefulWidget {
   const CouriersPage({super.key});
+  @override
+  State<CouriersPage> createState() => _CouriersPageState();
+}
+
+class _CouriersPageState extends State<CouriersPage> {
+  String _q = '';
 
   @override
   Widget build(BuildContext context) {
@@ -17,9 +23,18 @@ class CouriersPage extends StatelessWidget {
       child: Live<(List<Courier>, PlatformSettings)>(
         load: (b) async => (await b.couriers(), await b.settings()),
         builder: (context, d) {
-          final (list, settings) = d;
-          return Wrap(spacing: 14, runSpacing: 14, children: [
-            for (final c in list) _CourierCard(courier: c, settings: settings),
+          final (all, settings) = d;
+          final list = all.where((c) => matchesSearch(_q, [c.name, c.phone, c.vehiclePlate])).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SearchBox(
+              hint: 'ابحث باسم الكابتن أو رقمه أو لوحة المركبة',
+              padding: const EdgeInsets.only(bottom: 12),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+            if (list.isEmpty && _q.trim().isNotEmpty) NoSearchResults(_q),
+            Wrap(spacing: 14, runSpacing: 14, children: [
+              for (final c in list) _CourierCard(courier: c, settings: settings),
+            ]),
           ]);
         },
       ),

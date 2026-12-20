@@ -12,6 +12,7 @@ class StoresPage extends StatefulWidget {
 
 class _StoresPageState extends State<StoresPage> {
   String _filter = 'all';
+  String _q = '';
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +31,21 @@ class _StoresPageState extends State<StoresPage> {
             (await b.adminStores(), await b.adminProducts(approvalStatus: 'pending'), await b.areas(includeInactive: true), await b.categories()),
         builder: (context, d) {
           final (stores, pending, areas, cats) = d;
+          final areaName = {for (final a in areas) a.id: a.name};
+          final catName = {for (final c in cats) c.id: c.name};
           final shown = stores.where((s) => switch (_filter) {
                 'open' => s.isOpen && s.isApproved && !s.isSuspended,
                 'pending' => !s.isApproved,
                 'suspended' => s.isSuspended,
                 'soon' => s.isComingSoon,
                 _ => true,
-              });
+              }).where((s) => matchesSearch(_q, [
+                s.name,
+                s.phone,
+                s.description,
+                areaName[s.areaId],
+                for (final c in s.categoryIds) catName[c],
+              ])).toList();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (pending.isNotEmpty) ...[
               Card(
@@ -74,11 +83,17 @@ class _StoresPageState extends State<StoresPage> {
               ),
               const SizedBox(height: 16),
             ],
+            SearchBox(
+              hint: 'ابحث باسم المتجر أو رقمه أو المنطقة',
+              padding: const EdgeInsets.only(bottom: 10),
+              onChanged: (v) => setState(() => _q = v),
+            ),
             Wrap(spacing: 8, children: [
               for (final (k, label) in [('all', 'الكل'), ('open', 'مفتوحة الآن'), ('pending', 'بانتظار الاعتماد'), ('suspended', 'موقوفة'), ('soon', 'قريبًا')])
                 ChoiceChip(label: Text(label), selected: _filter == k, onSelected: (_) => setState(() => _filter = k)),
             ]),
             const SizedBox(height: 12),
+            if (shown.isEmpty && _q.trim().isNotEmpty) NoSearchResults(_q),
             Wrap(spacing: 14, runSpacing: 14, children: [
               for (final s in shown)
                 _StoreCard(
@@ -349,9 +364,16 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
 
 /// Products of one store, grouped by section. Admin edits prices, names,
 /// availability, and approves products the store proposed.
-class StoreProductsPage extends StatelessWidget {
+class StoreProductsPage extends StatefulWidget {
   const StoreProductsPage({super.key, required this.store});
   final Store store;
+  @override
+  State<StoreProductsPage> createState() => _StoreProductsPageState();
+}
+
+class _StoreProductsPageState extends State<StoreProductsPage> {
+  String _q = '';
+  Store get store => widget.store;
 
   @override
   Widget build(BuildContext context) {
@@ -385,9 +407,18 @@ class StoreProductsPage extends StatelessWidget {
           await b.storeSizes(store.id)
         ),
         builder: (context, d) {
-          final (sections, products, addons, storeSizes) = d;
+          final (sections, allProducts, addons, storeSizes) = d;
+          final searching = _q.trim().isNotEmpty;
+          final products = allProducts.where((p) => matchesSearch(_q, [p.name, p.description])).toList();
           return ListView(padding: const EdgeInsets.all(20), children: [
-            for (final sec in sections) ...[
+            SearchBox(
+              hint: 'ابحث عن منتج',
+              padding: const EdgeInsets.only(bottom: 12),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+            if (searching && products.isEmpty) NoSearchResults(_q),
+            for (final sec in sections)
+              if (!searching || products.any((p) => p.sectionId == sec.id)) ...[
               Row(children: [
                 Text(sec.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                 const Spacer(),
