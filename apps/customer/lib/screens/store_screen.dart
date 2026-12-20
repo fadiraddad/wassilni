@@ -135,11 +135,9 @@ class _ProductTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.fastfood_outlined, color: Brand.grey),
+            GestureDetector(
+              onTap: p.imageUrl == null ? null : () => _showPhoto(context),
+              child: Opacity(opacity: p.isAvailable ? 1 : .5, child: ProductThumb(p.imageUrl, size: 72, radius: 14)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -192,6 +190,24 @@ class _ProductTile extends StatelessWidget {
           ]),
         );
       },
+    );
+  }
+
+  void _showPhoto(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: GestureDetector(
+          onTap: () => Navigator.pop(ctx),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AspectRatio(aspectRatio: 1, child: LayoutBuilder(builder: (_, c) => ProductThumb(product.imageUrl, size: c.maxWidth, radius: 0))),
+            Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -257,6 +273,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
           child: ListView(shrinkWrap: true, children: [
+            if (p.imageUrl != null) ...[
+              Center(child: ProductThumb(p.imageUrl, size: 180, radius: 18)),
+              const SizedBox(height: 12),
+            ],
             Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (p.description != null) Text(p.description!, style: const TextStyle(color: Brand.grey)),
             if (p.hasSizes) ...[
