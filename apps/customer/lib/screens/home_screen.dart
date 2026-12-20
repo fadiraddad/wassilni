@@ -7,6 +7,7 @@ import 'address_screens.dart';
 import 'category_screen.dart';
 import 'notifications_screen.dart';
 import 'parcel_screen.dart';
+import 'search_screen.dart';
 import 'store_screen.dart';
 
 /// The delivery address picked at the top of the home screen.
@@ -68,6 +69,11 @@ class HomeScreen extends StatelessWidget {
             ),
             actions: [
               IconButton(
+                tooltip: 'بحث',
+                icon: const Icon(Icons.search),
+                onPressed: () => openSearch(context),
+              ),
+              IconButton(
                 icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_none)),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
               ),
@@ -88,6 +94,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+          SliverToBoxAdapter(child: _SearchBar(onTap: () => openSearch(context))),
           ValueListenableBuilder2(
             listenable: Listenable.merge([browseGroup, selectedAddress]),
             builder: (context) => SliverMainAxisGroup(
@@ -138,7 +145,7 @@ class HomeScreen extends StatelessWidget {
       SliverToBoxAdapter(child: SectionTitle(food ? 'شو جاي عبالك اليوم؟' : 'شو بدك تشتري اليوم؟')),
       SliverToBoxAdapter(
         child: SizedBox(
-          height: 104,
+          height: _CategoryTile.height(context),
           child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
             for (final c in cats) _CategoryTile(label: c.name, icon: L.icon(c.icon), onTap: () => openCat(c)),
           ]),
@@ -273,14 +280,52 @@ class _ParcelButton extends StatelessWidget {
       );
 }
 
+void openSearch(BuildContext context) =>
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.black.withValues(alpha: 0.08))),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(children: [
+                Icon(Icons.search, color: Brand.grey),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('ابحث عن متجر أو مطعم',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Brand.grey, fontSize: 15)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({required this.label, required this.icon, required this.onTap});
   final String label;
   final IconData icon;
   final VoidCallback onTap;
+  static const _font = 12.5, _lineHeight = 1.25;
+
+  /// Room for the icon and two lines of label at the phone's text size.
+  static double height(BuildContext context) =>
+      12 + 62 + 6 + MediaQuery.textScalerOf(context).scale(_font) * _lineHeight * 2 + 10;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 84,
+        width: 88,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
@@ -294,7 +339,11 @@ class _CategoryTile extends StatelessWidget {
                 child: Icon(icon, color: Brand.orange, size: 30),
               ),
               const SizedBox(height: 6),
-              Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2)),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: _font, fontWeight: FontWeight.w700, height: _lineHeight)),
             ]),
           ),
         ),
