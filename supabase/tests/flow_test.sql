@@ -597,6 +597,34 @@ select public.store_save_holidays(:store1, '{}');
 select public.store_save_hours(:store1, false, '[]');
 reset role;
 
+-- ---------- account settings ----------
+select pg_temp.as_user(:customer);
+update profiles set email = 'me@example.com', notify_offers = false where id = auth.uid();
+select pg_temp.check((select email = 'me@example.com' and not notify_offers from profiles where id = auth.uid()), 'customer saves email and offers choice');
+do $$ begin
+  update profiles set phone = '+970599999999' where id = auth.uid();
+  raise exception 'FAILED: customer changed the phone directly';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  phone changes only through a confirmed code';
+end $$;
+reset role;
+insert into auth.users(id, phone) values ('00000000-0000-0000-0000-000000000088', '970590000088');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000088');
+select pg_temp.check((select phone from profiles where id = auth.uid()) = '+970590000088', 'new account has its phone');
+reset role;
+update auth.users set phone = '972501234588' where id = '00000000-0000-0000-0000-000000000088';
+select pg_temp.as_user('00000000-0000-0000-0000-000000000088');
+select public.sync_my_phone();
+select pg_temp.check((select phone from profiles where id = auth.uid()) = '+972501234588', 'confirmed new number copied to the profile');
+insert into addresses(customer_id, area_id, label, details) values (auth.uid(), (select id from service_areas limit 1), 'البيت', 'x');
+select public.delete_my_account();
+reset role;
+select pg_temp.check((select phone is null and not is_active and deleted_at is not null and full_name = 'حساب محذوف'
+                        from profiles where id = '00000000-0000-0000-0000-000000000088'), 'deleted account is anonymous');
+select pg_temp.check((select count(*) from addresses where customer_id = '00000000-0000-0000-0000-000000000088') = 0, 'deleted account addresses removed');
+select pg_temp.check((select phone is null from auth.users where id = '00000000-0000-0000-0000-000000000088'), 'number freed for a new sign-up');
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),

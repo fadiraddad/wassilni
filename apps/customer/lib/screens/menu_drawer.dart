@@ -7,6 +7,7 @@ import 'home_screen.dart';
 import 'notifications_screen.dart';
 import 'onboarding.dart';
 import 'parcel_screen.dart';
+import 'settings_screen.dart';
 import 'store_list_screen.dart';
 import 'support_screen.dart';
 
@@ -130,6 +131,7 @@ List<Widget> customerMenu(BuildContext context, {bool inDrawer = false}) {
     MenuTile(icon: Icons.notifications_none, label: 'الإشعارات', onTap: () => go(const NotificationsScreen(), login: true)),
     MenuTile(icon: Icons.support_agent, label: 'تواصل معنا', onTap: () => go(const SupportScreen())),
     MenuTile(icon: Icons.description_outlined, label: 'المستندات القانونية', onTap: () => go(const LegalScreen())),
+    MenuTile(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => go(const SettingsScreen(), login: true)),
   ];
 }
 
