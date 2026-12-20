@@ -33,6 +33,7 @@ class _Past extends StatefulWidget {
 
 class _PastState extends State<_Past> with AutomaticKeepAliveClientMixin {
   DateTime? _day;
+  String _q = '';
 
   @override
   bool get wantKeepAlive => true;
@@ -67,11 +68,30 @@ class _PastState extends State<_Past> with AutomaticKeepAliveClientMixin {
           ],
         ]),
       ),
+      SearchBox(
+        hint: 'ابحث برقم الطلب أو المتجر أو الزبون',
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+        onChanged: (v) => setState(() => _q = v),
+      ),
       Expanded(
         child: Live<List<CourierTask>>(
           key: ValueKey(_day),
           load: (b) => b.courierTasks(history: true, day: _day),
-          builder: (context, list) {
+          builder: (context, all) {
+            final list = all
+                .where((t) => matchesSearch(_q, [
+                      '${t.number}',
+                      t.storeName,
+                      t.dropoffName,
+                      t.dropoffPhone,
+                      t.pickupText,
+                      t.dropoffText,
+                      t.pickupArea,
+                      t.dropoffArea,
+                      t.parcelDescription,
+                    ]))
+                .toList();
+            if (all.isNotEmpty && list.isEmpty) return Center(child: NoSearchResults(_q));
             if (list.isEmpty) {
               return Center(
                   child: Text(_day == null ? 'لا يوجد توصيلات سابقة' : 'لا يوجد رحلات في هذا اليوم',

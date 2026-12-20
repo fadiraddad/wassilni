@@ -7,6 +7,7 @@ import 'backend.dart';
 import 'labels.dart';
 import 'models.dart';
 import 'theme.dart';
+import 'search.dart' show matchesSearch;
 
 /// In-memory backend with demo data. Lets anyone try the apps without any
 /// account or server. The same rules as the database are applied here
@@ -1128,8 +1129,7 @@ class DemoBackend extends Backend {
         .where((o) =>
             q.isEmpty ||
             o.number.toString().contains(q) ||
-            (o.storeName ?? '').contains(q) ||
-            (o.customerName ?? '').contains(q))
+            matchesSearch(q, [o.storeName, o.customerName, o.customerPhone, o.recipientName, o.recipientPhone]))
         .map(_withChange)
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));

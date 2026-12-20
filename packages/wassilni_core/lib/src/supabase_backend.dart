@@ -489,7 +489,15 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
         final s = search?.trim() ?? '';
         if (s.isNotEmpty) {
           final n = int.tryParse(s);
-          q = n != null ? q.eq('order_number', n) : q.ilike('customer_name', '%$s%');
+          if (n != null) {
+            q = q.eq('order_number', n);
+          } else {
+            // name or phone of the customer or recipient; drop characters that break the filter
+            final t = s.replaceAll(RegExp(r'[,()*%\\]'), ' ').trim();
+            q = q.or(['customer_name', 'customer_phone', 'recipient_name', 'recipient_phone']
+                .map((c) => '$c.ilike.*$t*')
+                .join(','));
+          }
         }
         final rows = await q.order('created_at', ascending: false).limit(200);
         return rows.map(Order.fromJson).toList();

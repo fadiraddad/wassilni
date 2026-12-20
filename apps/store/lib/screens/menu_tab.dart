@@ -2,21 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 /// The menu is built by the admin; the store only marks items unavailable.
-class MenuTab extends StatelessWidget {
+class MenuTab extends StatefulWidget {
   const MenuTab({super.key, required this.storeId});
   final String storeId;
+  @override
+  State<MenuTab> createState() => _MenuTabState();
+}
+
+class _MenuTabState extends State<MenuTab> {
+  String _q = '';
 
   @override
   Widget build(BuildContext context) {
+    final storeId = widget.storeId;
     return Live<(List<ProductSection>, List<Product>, List<StoreAddon>)>(
       load: (b) async => (await b.sections(storeId), await b.storeMenu(storeId), await b.storeAddons(storeId)),
       builder: (context, data) {
-        final (sections, products, addons) = data;
+        final (sections, allProducts, allAddons) = data;
+        final sectionName = {for (final s in sections) s.id: s.name};
+        final products =
+            allProducts.where((p) => matchesSearch(_q, [p.name, p.description, sectionName[p.sectionId]])).toList();
+        final addons = allAddons.where((a) => matchesSearch(_q, [a.name])).toList();
         final groups = <String?, List<Product>>{};
         for (final p in products) {
           groups.putIfAbsent(p.sectionId, () => []).add(p);
         }
-        final off = products.where((p) => !p.isAvailable).length;
+        final off = allProducts.where((p) => !p.isAvailable).length;
         return ListView(padding: const EdgeInsets.all(14), children: [
           Card(
             color: Brand.orangeSoft,
@@ -27,6 +38,12 @@ class MenuTab extends StatelessWidget {
                   '${off > 0 ? '\nحاليًا $off منتج غير متوفر.' : ''}'),
             ),
           ),
+          SearchBox(
+            hint: 'ابحث عن منتج أو إضافة',
+            padding: const EdgeInsets.only(top: 10),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          if (_q.trim().isNotEmpty && products.isEmpty && addons.isEmpty) NoSearchResults(_q),
           if (addons.isNotEmpty) ...[
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 14, 4, 2),

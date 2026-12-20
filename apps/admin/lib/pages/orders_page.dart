@@ -32,7 +32,7 @@ class _OrdersPageState extends State<OrdersPage> {
         SizedBox(
           width: 280,
           child: TextField(
-            decoration: const InputDecoration(hintText: 'بحث برقم الطلب أو اسم الزبون', prefixIcon: Icon(Icons.search), isDense: true),
+            decoration: const InputDecoration(hintText: 'بحث برقم الطلب أو اسم الزبون أو رقمه', prefixIcon: Icon(Icons.search), isDense: true),
             onChanged: (v) => setState(() => _search = v),
           ),
         ),
