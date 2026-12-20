@@ -21,7 +21,7 @@ void openSearch(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
 
 /// «مطاعم» or «متاجر» tab of the customer app, in the owner's order:
-/// banners, «شو جاي عبالك اليوم؟», suggested (sponsored), a banner, new, near you,
+/// sliding banners, «شو جاي عبالك اليوم؟», suggested (sponsored), new, near you,
 /// one block per section, coming soon.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.group, this.onMenu});
@@ -173,7 +173,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final live = inGroup.where((s) => !s.isComingSoon).toList()
       ..sort((a, b) => (b.isOpen ? 1 : 0).compareTo(a.isOpen ? 1 : 0));
     final soon = inGroup.where((s) => s.isComingSoon).toList();
-    final banners = allBanners.where((b) => b.showsIn(group)).toList();
+    final mine = allBanners.where((b) => b.showsIn(group) && b.isLive).toList();
+    // Until the admin uploads banners, show our own so the sliding pictures are always there.
+    final banners = mine.isNotEmpty
+        ? mine
+        : [
+            const HomeBanner(id: 'd1', imageUrl: 'demo:1', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all'),
+            HomeBanner(
+                id: 'd2',
+                imageUrl: 'demo:2',
+                title: food ? 'جوعان؟ اطلب من مطعمك المفضل وبتوصلك سخنة' : 'كل أغراضك من متاجر البلد لعندك',
+                group: 'all'),
+            const HomeBanner(id: 'd3', imageUrl: 'demo:3', title: 'ابعت طردك مع كابتن وصّللي بدقائق', group: 'all'),
+          ];
     final best = <String, double>{};
     for (final o in offers) {
       if (o.discountPct > (best[o.storeId] ?? 0)) best[o.storeId] = o.discountPct;
@@ -203,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final withOffers = live.where((s) => best.containsKey(s.id)).toList();
 
     return [
-      if (banners.isNotEmpty) SliverToBoxAdapter(child: BannerCarousel(banners: banners, onTap: openBanner)),
+      SliverToBoxAdapter(child: BannerCarousel(banners: banners, onTap: openBanner)),
       SliverToBoxAdapter(
         child: HomeBand(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -242,13 +254,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           ),
         ),
-      if (banners.length > 1)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: AspectRatio(aspectRatio: 16 / 6, child: BannerImage(banner: banners.last, onTap: () => openBanner(banners.last))),
-          ),
-        ),
       if (fresh.isNotEmpty)
         SliverToBoxAdapter(
           child: HomeBand(
@@ -280,6 +285,13 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             }),
           ),
+      // sliding pictures at the bottom too
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: BannerCarousel(banners: banners.reversed.toList(), onTap: openBanner),
+        ),
+      ),
       if (soon.isNotEmpty)
         SliverToBoxAdapter(
           child: HomeBand(
