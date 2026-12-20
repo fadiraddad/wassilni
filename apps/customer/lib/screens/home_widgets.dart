@@ -215,7 +215,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   Widget build(BuildContext context) {
     final list = widget.banners;
     return AspectRatio(
-      aspectRatio: 16 / 10,
+      aspectRatio: 5 / 4, // tall picture, like a poster
       child: Stack(children: [
         PageView.builder(
           controller: _page,

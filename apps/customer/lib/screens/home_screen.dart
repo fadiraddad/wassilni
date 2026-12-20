@@ -254,6 +254,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           ),
         ),
+      // second sliding pictures, right under the suggested stores
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: BannerCarousel(banners: banners.reversed.toList(), onTap: openBanner),
+        ),
+      ),
       if (fresh.isNotEmpty)
         SliverToBoxAdapter(
           child: HomeBand(
@@ -272,26 +279,24 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           ),
         ),
+      // every section shows, even before it has stores
       for (final c in cats)
-        if (live.any((s) => s.inCategory(c.id)))
-          SliverToBoxAdapter(
-            child: Builder(builder: (context) {
-              final list = live.where((s) => s.inCategory(c.id)).toList();
-              return HomeBand(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  HomeSectionTitle(c.name, onSeeAll: list.length > 1 ? () => openCat(c) : null),
-                  if (food) StoreGrid(count: list.length, itemBuilder: (i) => tile(list[i])) else row(list),
-                ]),
-              );
-            }),
-          ),
-      // sliding pictures at the bottom too
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: BannerCarousel(banners: banners.reversed.toList(), onTap: openBanner),
+        SliverToBoxAdapter(
+          child: Builder(builder: (context) {
+            final list = live.where((s) => s.inCategory(c.id)).toList();
+            return HomeBand(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                HomeSectionTitle(c.name, onSeeAll: list.length > 1 ? () => openCat(c) : null),
+                if (list.isEmpty)
+                  _EmptySection(name: c.name, icon: L.icon(c.icon))
+                else if (food)
+                  StoreGrid(count: list.length, itemBuilder: (i) => tile(list[i]))
+                else
+                  row(list),
+              ]),
+            );
+          }),
         ),
-      ),
       if (soon.isNotEmpty)
         SliverToBoxAdapter(
           child: HomeBand(
@@ -301,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           ),
         ),
-      if (live.isEmpty && soon.isEmpty)
+      if (live.isEmpty && soon.isEmpty && cats.isEmpty)
         const SliverToBoxAdapter(
           child: Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ما في متاجر هون بعد', style: TextStyle(color: Brand.grey)))),
         ),
@@ -415,4 +420,24 @@ class StoreRow extends StatelessWidget {
               : Pill(s.statusLabel, color: s.isBusy ? Brand.orange : Brand.danger),
     );
   }
+}
+
+class _EmptySection extends StatelessWidget {
+  const _EmptySection({required this.name, required this.icon});
+  final String name;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Icon(icon, color: Brand.orange, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text('قريبًا محلات $name في ${Brand.name}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      );
 }

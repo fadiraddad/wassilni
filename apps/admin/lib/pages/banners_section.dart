@@ -112,7 +112,7 @@ class BannersSection extends StatelessWidget {
                     if (url != null) set(() => image = url);
                   },
                   child: AspectRatio(
-                    aspectRatio: 2,
+                    aspectRatio: 5 / 4, // same shape the customer app shows
                     child: Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(12)),
@@ -125,6 +125,7 @@ class BannersSection extends StatelessWidget {
                           : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Icon(Icons.add_photo_alternate_outlined, size: 40, color: Brand.orange),
                               Text('اضغط لاختيار صورة'),
+                              Text('أفضل مقاس 1000×800', style: TextStyle(color: Brand.grey, fontSize: 12)),
                             ]),
                     ),
                   ),
