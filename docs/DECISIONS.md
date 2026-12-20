@@ -100,8 +100,8 @@
 - Existing S/M/L/XL/XXL data was converted to the Arabic juice names. Old order lines keep what they had.
 
 ## Store hours, busy and closed (2026-12-20)
-- The store owner sets weekly hours in «مواعيد الدوام»: days off are allowed, closing before opening means the day runs past midnight, and the same time means open all day. With «افتح وسكّر لحاله» on, a job runs every minute (`store_hours_tick`, pg_cron `wassilni-store-hours`). It opens and closes the store when the hours change, so the owner can still open late or close early by hand.
-- The status chip has three states. مفتوح. مشغول for 30 minutes, 1, 2 or 3 hours: no new orders, then it reopens by itself. مغلق: with hours set, it reopens by itself at the next opening (e.g. tomorrow 9:00); without hours it stays closed until opened.
+- The store owner (or the admin, from the clock button on each store card in the dashboard) sets weekly hours in «مواعيد الدوام»: days off are allowed, closing before opening means the day runs past midnight, and the same time means open all day. With «افتح وسكّر لحاله» on, a job runs every minute (`store_hours_tick`, pg_cron `wassilni-store-hours`). It opens and closes the store when the hours change, so the owner can still open late or close early by hand.
+- The status chip (store app header, or the status pill on the admin store card) has three states. مفتوح. مشغول for 30 minutes, 1, 2 or 3 hours: no new orders, then it reopens by itself. مغلق: with hours set, it reopens by itself at the next opening (e.g. tomorrow 9:00); without hours it stays closed until opened.
 - Customers see «مشغول» (orange) or «مغلق», and the store page says when it takes orders again. Times are Palestine local time.
 
 ## Profile photos (2026-12-20)

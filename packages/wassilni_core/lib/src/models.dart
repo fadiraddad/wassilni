@@ -185,6 +185,7 @@ class Store {
   final int completedOrders;
   final DateTime createdAt;
   final String? logoUrl;
+  final bool hoursEnabled; // opens and closes by itself on its weekly hours
   final DateTime? busyUntil; // «مشغول» until then (not taking orders)
   final DateTime? opensAt; // closed now; opens by itself then (from the store's hours)
   // admin-only
@@ -217,6 +218,7 @@ class Store {
     this.completedOrders = 0,
     required this.createdAt,
     this.logoUrl,
+    this.hoursEnabled = false,
     this.busyUntil,
     this.opensAt,
     this.phone,
@@ -229,6 +231,8 @@ class Store {
 
   bool get isBusy => busyUntil != null && busyUntil!.isAfter(DateTime.now());
   String get statusLabel => isOpen ? 'مفتوح' : (isBusy ? 'مشغول' : 'مغلق');
+  /// open | busy | closed
+  String get status => isBusy ? 'busy' : (isOpen ? 'open' : 'closed');
 
   /// When a closed or busy store takes orders again, for customers. Null if unknown.
   String? get reopenText {
@@ -272,8 +276,9 @@ class Store {
         completedOrders: j['completed_orders'] ?? 0,
         createdAt: _dt(j['created_at']) ?? DateTime.now(),
         logoUrl: j['logo_url'],
+        hoursEnabled: j['hours_enabled'] ?? false,
         busyUntil: _dt(j['busy_until']),
-        opensAt: _dt(j['opens_at']),
+        opensAt: _dt(j['opens_at'] ?? j['closed_until']),
         phone: j['phone'],
         addressText: j['address_text'],
         ownerId: j['owner_id'],
@@ -331,6 +336,7 @@ class Store {
         completedOrders: completedOrders ?? this.completedOrders,
         createdAt: createdAt,
         logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
+        hoursEnabled: hoursEnabled,
         busyUntil: clearStatus ? null : (busyUntil ?? this.busyUntil),
         opensAt: clearStatus ? null : (opensAt ?? this.opensAt),
         phone: phone ?? this.phone,

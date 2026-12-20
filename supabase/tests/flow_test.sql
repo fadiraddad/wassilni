@@ -478,6 +478,10 @@ exception when others then
   raise notice 'ok  another owner cannot change the store''s status';
 end $$;
 reset role;
+select pg_temp.as_user(:admin);
+select public.store_set_status(:store1, 'busy', 30);
+reset role;
+select pg_temp.check((select busy_until is not null from stores where id = :store1), 'admin can set a store busy');
 -- back to normal for the rest of the tests
 select pg_temp.as_user(:owner1);
 select public.store_save_hours(:store1, false, '[]');

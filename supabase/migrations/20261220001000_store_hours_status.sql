@@ -65,7 +65,7 @@ create or replace function public.store_set_status(p_store_id uuid, p_status tex
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_until timestamptz;
 begin
-  if not (public.owns_store(p_store_id) or public.is_admin()) then
+  if not (public.owns_store(p_store_id) or public.has_perm('stores')) then
     raise exception 'ليس لديك صلاحية لهذا الإجراء' using errcode = '42501';
   end if;
   if p_status = 'open' then
@@ -96,7 +96,7 @@ create or replace function public.store_save_hours(p_store_id uuid, p_enabled bo
 returns void language plpgsql security definer set search_path = public as $$
 declare h jsonb;
 begin
-  if not (public.owns_store(p_store_id) or public.is_admin()) then
+  if not (public.owns_store(p_store_id) or public.has_perm('stores')) then
     raise exception 'ليس لديك صلاحية لهذا الإجراء' using errcode = '42501';
   end if;
   delete from public.store_hours where store_id = p_store_id;

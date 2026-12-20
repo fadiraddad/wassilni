@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
-import 'hours_screen.dart';
-
 /// The store's account: this period's invoices total and settlements (no commission shown).
 class AccountTab extends StatelessWidget {
   const AccountTab({super.key, required this.store});
@@ -65,7 +63,7 @@ class AccountTab extends StatelessWidget {
             title: const Text('مواعيد الدوام'),
             subtitle: Text(store.hoursEnabled ? 'بيفتح ويسكّر لحاله حسب المواعيد' : 'مش مفعّلة'),
             trailing: const Icon(Icons.chevron_left),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HoursScreen(store: store))),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreHoursScreen(storeId: store.id, hoursEnabled: store.hoursEnabled))),
           ),
           ListTile(
             leading: PhotoCircle(user?.avatarUrl, radius: 18),
