@@ -20,10 +20,11 @@ sql "select n.created_at, p.role, n.title, n.data->>'type' as type,
      from notifications n join profiles p on p.id = n.user_id order by n.created_at desc limit 8" | jq -c '.[]'
 if [[ -n "${PUSH_TEST:-}" ]]; then
   echo "== test: a new-order alert to every store owner with a registered phone"
-  sql "select count(public.notify_user(p.id, 'هناك طلبية من وصّللي', 'تجربة إشعار من وصّللي',
-              jsonb_build_object('type', 'new_order', 'sound', 'new_order'))) as sent_to
-       from profiles p where p.role = 'store_owner'
-         and exists (select 1 from device_tokens t where t.user_id = p.id)" | jq -c .
+  sql "select count(*) as sent_to from (
+         select public.notify_user(p.id, 'هناك طلبية من وصّللي', 'تجربة إشعار من وصّللي',
+                jsonb_build_object('type', 'new_order', 'sound', 'new_order'))
+         from profiles p where p.role = 'store_owner'
+           and exists (select 1 from device_tokens t where t.user_id = p.id)) x" | jq -c .
   sleep 10
 fi
 echo "== push function answers (latest)"
