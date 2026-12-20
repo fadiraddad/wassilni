@@ -130,6 +130,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 16),
                   SegmentedButton<String>(
+                    showSelectedIcon: false,
                     segments: [
                       const ButtonSegment(value: 'delivery', label: Text('توصيل'), icon: Icon(Icons.delivery_dining)),
                       if (store.pickupEnabled)

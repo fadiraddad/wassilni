@@ -394,7 +394,7 @@ class StoreProductsPage extends StatelessWidget {
               Card(
                 child: Column(children: [
                   for (final p in products.where((p) => p.sectionId == sec.id))
-                    ListTile(
+                    AdaptiveTile(
                       title: Text(p.name, style: TextStyle(color: p.isAvailable ? null : Brand.grey)),
                       subtitle: Text([
                         if ((p.description ?? '').isNotEmpty) p.description!,
@@ -597,7 +597,7 @@ class _AddonsDialog extends StatelessWidget {
             if (list.isEmpty)
               const Padding(padding: EdgeInsets.all(16), child: Text('ما في إضافات بعد', textAlign: TextAlign.center)),
             for (final a in list)
-              ListTile(
+              AdaptiveTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(a.name, style: TextStyle(fontWeight: FontWeight.w700, color: a.isAvailable ? null : Brand.grey)),
                 subtitle: Text('+ ${L.money(a.price)}${a.isAvailable ? '' : ' · غير متوفرة'}'),
