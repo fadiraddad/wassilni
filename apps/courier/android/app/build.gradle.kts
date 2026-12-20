@@ -45,6 +45,13 @@ android {
         }
     }
 
+    // Android lint crashes on the Firebase plugin's sources (a lint bug), which
+    // stops release builds; the app code is checked by `flutter analyze` instead.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")

@@ -1,4 +1,4 @@
-# Checks every pull request: database tests and that every app still builds (demo mode).
+# Checks every pull request: database tests, and that every app still builds (web and Android, demo mode).
 name: Checks
 
 on:
@@ -34,3 +34,28 @@ jobs:
             (cd apps/$app && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings && flutter build web --release)
             echo "::endgroup::"
           done
+
+  android:
+    name: Android build (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [store, courier, customer]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build release APK (demo mode, push settings filled with test values)
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64 \
+            --dart-define=FIREBASE_API_KEY=test --dart-define=FIREBASE_PROJECT_ID=test \
+            --dart-define=FIREBASE_SENDER_ID=1 --dart-define=FIREBASE_APP_ID=1:1:android:1

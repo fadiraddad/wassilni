@@ -24,4 +24,13 @@ grep -q '^supabase_url=https://abcdefghijklmnopqrst.supabase.co$' "$WORK/out" ||
 grep -q '^SUPABASE_KEY=eyJanon$' "$WORK/env" || fail "public key in env"
 : >"$WORK/env"; KEYS_ONLY=1 scripts/supabase_setup.sh | grep -q "Database migrations" && fail "KEYS_ONLY skips setup"
 grep -q '^SUPABASE_KEY=eyJanon$' "$WORK/env" || fail "KEYS_ONLY reads key"
+# push notifications: secrets stored, config kept stable across runs
+export FIREBASE_SERVICE_ACCOUNT='{"project_id":"wassilni-x","client_email":"a@b.iam.gserviceaccount.com","private_key":"k"}'
+scripts/supabase_setup.sh >/dev/null
+s1=$(q 'select secret from wassilni_meta.push_config')
+scripts/supabase_setup.sh >/dev/null
+[ -n "$s1" ] && [ "$(q 'select secret from wassilni_meta.push_config')" = "$s1" ] || fail "push secret kept"
+[ "$(q 'select url from wassilni_meta.push_config')" = https://abcdefghijklmnopqrst.supabase.co/functions/v1/push ] || fail "push url"
+jq -e --arg s "$s1" 'map({(.name): .value}) | add | .PUSH_SECRET == $s and (.FIREBASE_SERVICE_ACCOUNT | fromjson | .project_id == "wassilni-x")' \
+  "$WORK/secrets.json" >/dev/null || fail "function secrets"
 echo "SETUP SCRIPT TESTS PASSED"

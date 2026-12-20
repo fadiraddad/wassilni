@@ -11,6 +11,8 @@
 #   TEST_LOGINS            fixed codes for testing without SMS, e.g. "0541234567=246810,0599123456=135790"
 #   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGE_SERVICE_SID   real SMS
 #   SMS_TEMPLATE           text of the SMS; {{ .Code }} is replaced with the code
+#   FIREBASE_SERVICE_ACCOUNT  Firebase service-account JSON: turns on push notifications
+#                          (deploy the «push» Edge Function first, see the workflow)
 # Writes SUPABASE_URL and SUPABASE_KEY to $GITHUB_ENV when it is set.
 # KEYS_ONLY=1 skips the setup and only reads the address and public key.
 set -euo pipefail
@@ -106,6 +108,24 @@ body=$(jq -n --arg sid "$sid" --arg tok "$tok" --arg msid "$msid" --arg tpl "$te
   } + (if $otp == "" then {} else {sms_test_otp: $otp, sms_test_otp_valid_until: $until} end)')
 api PATCH /config/auth "$body" >/dev/null
 echo "   phone sign-in is on"
+
+echo "== Push notifications (Firebase)"
+if [[ -n "${FIREBASE_SERVICE_ACCOUNT:-}" ]]; then
+  jq -e '.project_id and .client_email and .private_key' <<<"$FIREBASE_SERVICE_ACCOUNT" >/dev/null \
+    || { echo "::error::FIREBASE_SERVICE_ACCOUNT is not a Firebase service-account key (JSON file)"; exit 1; }
+  # one shared secret between the database and the function; kept across runs
+  secret=$(sql "select secret as p from wassilni_meta.push_config" | jq -r '.[0].p // empty')
+  [[ -n "$secret" ]] || secret=$(openssl rand -hex 24)
+  [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::add-mask::$secret"
+  api POST /secrets "$(jq -n --arg sa "$FIREBASE_SERVICE_ACCOUNT" --arg s "$secret" \
+    '[{name: "FIREBASE_SERVICE_ACCOUNT", value: $sa}, {name: "PUSH_SECRET", value: $s}]')" >/dev/null
+  sql "insert into wassilni_meta.push_config(url, secret)
+       values ($(sql_lit "https://$REF.supabase.co/functions/v1/push"), $(sql_lit "$secret"))
+       on conflict (id) do update set url = excluded.url, secret = excluded.secret;" >/dev/null
+  echo "   push is on (Firebase project $(jq -r .project_id <<<"$FIREBASE_SERVICE_ACCOUNT"))"
+else
+  echo "   off: add the FIREBASE_SERVICE_ACCOUNT secret to turn it on"
+fi
 
 fi # KEYS_ONLY
 

@@ -16,7 +16,11 @@ class H(BaseHTTPRequestHandler):
         open(WORK + '/auth.json','w').write(json.dumps(body,ensure_ascii=False,indent=1))
         return self._send(200,body)
     def do_POST(self):
-        q=json.loads(self.rfile.read(int(self.headers['Content-Length'])))['query']
+        body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path.endswith('/secrets'):
+            open(WORK + '/secrets.json','w').write(json.dumps(body))
+            return self._send(201,{})
+        q=body['query']
         open(WORK + '/q.sql','w').write(q)
         r=subprocess.run(['sudo','-u','postgres','psql','-v','ON_ERROR_STOP=1','-qAt','-d',DB,'-f',WORK + '/q.sql'],capture_output=True,text=True)
         if r.returncode: return self._send(400,{"message":r.stderr})

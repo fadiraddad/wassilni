@@ -28,6 +28,9 @@ abstract class Backend extends ChangeNotifier {
   Future<void> signOut();
   Future<void> updateMyName(String name);
 
+  /// Saves this phone's push address for the signed-in user (no-op in demo mode).
+  Future<void> saveDeviceToken(String token, {String platform = 'android'}) async {}
+
   // ---------------- shared reads ----------------
   Future<List<Area>> areas({bool includeInactive = false});
   Future<List<DeliveryFee>> deliveryFees();
