@@ -4,17 +4,33 @@ import 'package:wassilni_core/wassilni_core.dart';
 import 'order_sheet.dart';
 
 /// Past orders. By design: no customer name, captain, acceptance or prep time.
-class HistoryTab extends StatelessWidget {
+class HistoryTab extends StatefulWidget {
   const HistoryTab({super.key, required this.storeId});
   final String storeId;
+  @override
+  State<HistoryTab> createState() => _HistoryTabState();
+}
+
+class _HistoryTabState extends State<HistoryTab> {
+  String _q = '';
 
   @override
   Widget build(BuildContext context) {
     return Live<List<Order>>(
-      load: (b) => b.storeOrders(storeId, history: true),
-      builder: (context, list) => list.isEmpty
-          ? const Center(child: Text('لا يوجد طلبات سابقة', style: TextStyle(color: Brand.grey)))
-          : ListView.separated(
+      load: (b) => b.storeOrders(widget.storeId, history: true),
+      builder: (context, all) {
+        if (all.isEmpty) return const Center(child: Text('لا يوجد طلبات سابقة', style: TextStyle(color: Brand.grey)));
+        final list = all.where((o) => matchesSearch(_q, orderSearchFields(o))).toList();
+        return Column(children: [
+          SearchBox(
+            hint: 'ابحث برقم الطلب أو اسم منتج',
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          Expanded(
+            child: list.isEmpty
+                ? NoSearchResults(_q)
+                : ListView.separated(
               padding: const EdgeInsets.all(14),
               itemCount: list.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -39,6 +55,9 @@ class HistoryTab extends StatelessWidget {
                 );
               },
             ),
+          ),
+        ]);
+      },
     );
   }
 }

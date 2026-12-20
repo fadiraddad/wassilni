@@ -94,14 +94,10 @@ class _StoreShellState extends State<_StoreShell> {
     }
   }
 
-  Future<void> _toggleOpen(bool open) async {
-    final ok = open ||
-        await confirm(context, 'إغلاق المتجر الآن؟',
-            body: 'لن تصلك طلبات جديدة حتى تفتحه مرة أخرى. الزبائن يقدرون يتصفحوا ويجهزوا سلتهم.', ok: 'إغلاق');
-    if (!ok || !mounted) return;
-    await runAction(context, () => context.backend.storeSetOpen(store.id, open),
-        success: open ? 'المتجر مفتوح ويستقبل الطلبات' : 'تم إغلاق المتجر');
-  }
+  Future<void> _changeStatus() => changeStoreStatus(context,
+      storeId: store.id, status: store.status, hoursEnabled: store.hoursEnabled);
+
+  static String _when(DateTime t) => storeWhenText(t);
 
   @override
   Widget build(BuildContext context) {
@@ -118,13 +114,46 @@ class _StoreShellState extends State<_StoreShell> {
         titleTextStyle: const TextStyle(fontFamily: Brand.font, fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
         title: Text(store.name),
         actions: [
-          Text(store.isOpen ? 'مفتوح' : 'مغلق',
-              style: TextStyle(color: store.isOpen ? const Color(0xFF7DDC9C) : Colors.white60, fontWeight: FontWeight.w700)),
-          Switch(value: store.isOpen, activeThumbColor: Colors.white, activeTrackColor: Brand.success, onChanged: _toggleOpen),
-          const SizedBox(width: 6),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 10),
+            child: ActionChip(
+              onPressed: _changeStatus,
+              backgroundColor: switch (store.status) {
+                'open' => Brand.success,
+                'busy' => Brand.orange,
+                _ => const Color(0xFF5A5A5A),
+              },
+              side: BorderSide.none,
+              avatar: Icon(
+                  switch (store.status) { 'open' => Icons.storefront, 'busy' => Icons.hourglass_top, _ => Icons.lock_clock },
+                  color: Colors.white,
+                  size: 18),
+              label: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(switch (store.status) { 'open' => 'مفتوح', 'busy' => 'مشغول', _ => 'مغلق' },
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
+              ]),
+            ),
+          ),
         ],
       ),
       body: Column(children: [
+        if (store.isBusy || (!store.isOpen && store.closedUntil != null))
+          Material(
+            color: store.isBusy ? Brand.orangeSoft : const Color(0xFFEDEDED),
+            child: ListTile(
+              dense: true,
+              leading: Icon(store.isBusy ? Icons.hourglass_top : Icons.lock_clock, color: store.isBusy ? Brand.orange : Brand.grey),
+              title: Text(store.isBusy
+                  ? 'مشغول لحد ${L.time(store.busyUntil!)}، وبعدها بيرجع يفتح لحاله'
+                  : 'مغلق. بيرجع يفتح لحاله ${_when(store.closedUntil!)}'),
+              trailing: TextButton(
+                onPressed: () => runAction(context, () => context.backend.storeSetStatus(store.id, 'open'),
+                    success: 'المتجر مفتوح ويستقبل الطلبات'),
+                child: const Text('افتح هلأ'),
+              ),
+            ),
+          ),
         if (store.isSuspended)
           const MaterialBanner(
               content: Text('المتجر موقوف من الإدارة حاليًا. تواصل مع الإدارة.'), actions: [SizedBox()], backgroundColor: Color(0xFFFFE3E0)),

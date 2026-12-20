@@ -42,9 +42,16 @@ class AppUser {
   final String phone;
   final UserRole role;
   final List<String> permissions; // staff only
-  const AppUser({required this.id, required this.name, required this.phone, required this.role, this.permissions = const []});
-  AppUser copyWith({String? name}) =>
-      AppUser(id: id, name: name ?? this.name, phone: phone, role: role, permissions: permissions);
+  final String? avatarUrl; // own profile photo
+  const AppUser(
+      {required this.id, required this.name, required this.phone, required this.role, this.permissions = const [], this.avatarUrl});
+  AppUser copyWith({String? name, String? avatarUrl, bool clearAvatar = false}) => AppUser(
+      id: id,
+      name: name ?? this.name,
+      phone: phone,
+      role: role,
+      permissions: permissions,
+      avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl));
 
   /// Admin team = manager + employees.
   bool get isAdminTeam => role == UserRole.admin || role == UserRole.staff;
@@ -177,6 +184,10 @@ class Store {
   final int ratingCount;
   final int completedOrders;
   final DateTime createdAt;
+  final String? logoUrl;
+  final bool hoursEnabled; // opens and closes by itself on its weekly hours
+  final DateTime? busyUntil; // «مشغول» until then (not taking orders)
+  final DateTime? opensAt; // closed now; opens by itself then (from the store's hours)
   // admin-only
   final String? phone;
   final String? addressText;
@@ -206,6 +217,10 @@ class Store {
     this.ratingCount = 0,
     this.completedOrders = 0,
     required this.createdAt,
+    this.logoUrl,
+    this.hoursEnabled = false,
+    this.busyUntil,
+    this.opensAt,
     this.phone,
     this.addressText,
     this.ownerId,
@@ -213,6 +228,22 @@ class Store {
     this.lat,
     this.lng,
   });
+
+  bool get isBusy => busyUntil != null && busyUntil!.isAfter(DateTime.now());
+  String get statusLabel => isOpen ? 'مفتوح' : (isBusy ? 'مشغول' : 'مغلق');
+  /// open | busy | closed
+  String get status => isBusy ? 'busy' : (isOpen ? 'open' : 'closed');
+
+  /// When a closed or busy store takes orders again, for customers. Null if unknown.
+  String? get reopenText {
+    if (isBusy) return 'المتجر مشغول حاليًا، وبيرجع يستقبل طلبات الساعة ${L.time(busyUntil!)}.';
+    final t = opensAt;
+    if (isOpen || t == null) return null;
+    final now = DateTime.now();
+    final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final day = switch (days) { 0 => 'اليوم', 1 => 'بكرا', _ => L.date(t) };
+    return 'المتجر مغلق حاليًا، وبيفتح $day الساعة ${L.time(t)}.';
+  }
 
   bool get isNew => isNewWithin(30);
   bool isNewWithin(int days) => DateTime.now().difference(createdAt).inDays <= days;
@@ -244,6 +275,10 @@ class Store {
         ratingCount: j['rating_count'] ?? 0,
         completedOrders: j['completed_orders'] ?? 0,
         createdAt: _dt(j['created_at']) ?? DateTime.now(),
+        logoUrl: j['logo_url'],
+        hoursEnabled: j['hours_enabled'] ?? false,
+        busyUntil: _dt(j['busy_until']),
+        opensAt: _dt(j['opens_at'] ?? j['closed_until']),
         phone: j['phone'],
         addressText: j['address_text'],
         ownerId: j['owner_id'],
@@ -273,6 +308,11 @@ class Store {
     double? commissionPct,
     bool clearCommission = false,
     int? completedOrders,
+    DateTime? busyUntil,
+    DateTime? opensAt,
+    bool clearStatus = false,
+    String? logoUrl,
+    bool clearLogo = false,
   }) =>
       Store(
         id: id,
@@ -295,6 +335,10 @@ class Store {
         ratingCount: ratingCount,
         completedOrders: completedOrders ?? this.completedOrders,
         createdAt: createdAt,
+        logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
+        hoursEnabled: hoursEnabled,
+        busyUntil: clearStatus ? null : (busyUntil ?? this.busyUntil),
+        opensAt: clearStatus ? null : (opensAt ?? this.opensAt),
         phone: phone ?? this.phone,
         addressText: addressText ?? this.addressText,
         ownerId: ownerId,
@@ -1211,6 +1255,10 @@ class MyStore {
   final int avgPrepMinutes;
   final double rating;
   final int completedOrders;
+  final String? logoUrl;
+  final bool hoursEnabled; // opens and closes by itself on its weekly hours
+  final DateTime? busyUntil;
+  final DateTime? closedUntil; // closed by hand; reopens by itself then
   const MyStore({
     required this.id,
     required this.name,
@@ -1223,7 +1271,14 @@ class MyStore {
     this.avgPrepMinutes = 20,
     this.rating = 0,
     this.completedOrders = 0,
+    this.logoUrl,
+    this.hoursEnabled = false,
+    this.busyUntil,
+    this.closedUntil,
   });
+  bool get isBusy => busyUntil != null && busyUntil!.isAfter(DateTime.now());
+  /// open | busy | closed
+  String get status => isBusy ? 'busy' : (isOpen ? 'open' : 'closed');
   factory MyStore.fromJson(Map<String, dynamic> j) => MyStore(
         id: j['id'],
         name: j['name'] ?? '',
@@ -1236,6 +1291,10 @@ class MyStore {
         avgPrepMinutes: j['avg_prep_minutes'] ?? 20,
         rating: _d(j['rating_avg']),
         completedOrders: j['completed_orders'] ?? 0,
+        logoUrl: j['logo_url'],
+        hoursEnabled: j['hours_enabled'] ?? false,
+        busyUntil: _dt(j['busy_until']),
+        closedUntil: _dt(j['closed_until']),
       );
   MyStore copyWith({bool? isOpen}) => MyStore(
       id: id,
@@ -1248,7 +1307,23 @@ class MyStore {
       isSuspended: isSuspended,
       avgPrepMinutes: avgPrepMinutes,
       rating: rating,
-      completedOrders: completedOrders);
+      completedOrders: completedOrders,
+      logoUrl: logoUrl,
+      hoursEnabled: hoursEnabled,
+      busyUntil: busyUntil,
+      closedUntil: closedUntil);
+}
+
+/// One day of a store's weekly hours. weekday: 0 = Sunday … 6 = Saturday; times "HH:mm".
+/// Closing earlier than opening = runs past midnight; the same time = open all day.
+class StoreHours {
+  final int weekday;
+  final String opens;
+  final String closes;
+  const StoreHours(this.weekday, this.opens, this.closes);
+  factory StoreHours.fromJson(Map<String, dynamic> j) =>
+      StoreHours(j['weekday'] as int, (j['opens_at'] as String).substring(0, 5), (j['closes_at'] as String).substring(0, 5));
+  Map<String, dynamic> toJson() => {'weekday': weekday, 'opens': opens, 'closes': closes};
 }
 
 class SettlementLine {

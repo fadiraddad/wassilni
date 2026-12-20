@@ -13,7 +13,10 @@ class AccountTab extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(children: [
-            const CircleAvatar(radius: 30, backgroundColor: Brand.orange, child: Icon(Icons.person, color: Colors.white, size: 34)),
+            PhotoCircle(context.backend.currentUser?.avatarUrl,
+                radius: 30,
+                onTap: () => changePhoto(context,
+                    current: context.backend.currentUser?.avatarUrl, save: context.backend.setMyAvatar)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

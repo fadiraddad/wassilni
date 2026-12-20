@@ -88,7 +88,8 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
             name: p['full_name'] ?? '',
             phone: p['phone'] ?? '',
             role: roleFromDb(p['role']),
-            permissions: ((p['permissions'] as List?) ?? const []).cast<String>());
+            permissions: ((p['permissions'] as List?) ?? const []).cast<String>(),
+            avatarUrl: p['avatar_url']);
     _listen();
     notifyListeners();
   }
@@ -151,6 +152,26 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
         _user = _user!.copyWith(name: name);
         notifyListeners();
       });
+
+  @override
+  Future<String> uploadMyPhoto(Uint8List bytes, {String contentType = 'image/jpeg'}) => _run(() async {
+        final ext = switch (contentType) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
+        final path = '$_uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+        final bucket = _db.storage.from('avatars');
+        await bucket.uploadBinary(path, bytes, fileOptions: sb.FileOptions(contentType: contentType, upsert: true));
+        return bucket.getPublicUrl(path);
+      });
+
+  @override
+  Future<void> setMyAvatar(String? url) => _run(() async {
+        await _db.from('profiles').update({'avatar_url': url}).eq('id', _uid);
+        _user = _user!.copyWith(avatarUrl: url, clearAvatar: url == null);
+        notifyListeners();
+      });
+
+  @override
+  Future<void> storeSetLogo(String storeId, String? url) =>
+      _act(() => _db.rpc('store_set_logo', params: {'p_store_id': storeId, 'p_url': url}));
 
   // ---------------- shared ----------------
   @override
@@ -468,7 +489,15 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
         final s = search?.trim() ?? '';
         if (s.isNotEmpty) {
           final n = int.tryParse(s);
-          q = n != null ? q.eq('order_number', n) : q.ilike('customer_name', '%$s%');
+          if (n != null) {
+            q = q.eq('order_number', n);
+          } else {
+            // name or phone of the customer or recipient; drop characters that break the filter
+            final t = s.replaceAll(RegExp(r'[,()*%\\]'), ' ').trim();
+            q = q.or(['customer_name', 'customer_phone', 'recipient_name', 'recipient_phone']
+                .map((c) => '$c.ilike.*$t*')
+                .join(','));
+          }
         }
         final rows = await q.order('created_at', ascending: false).limit(200);
         return rows.map(Order.fromJson).toList();
@@ -935,6 +964,21 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
   @override
   Future<void> storeSetOpen(String storeId, bool open) =>
       _act(() => _db.rpc('store_set_open', params: {'p_store_id': storeId, 'p_open': open}));
+
+  @override
+  Future<DateTime?> storeSetStatus(String storeId, String status, {int? minutes}) => _act(() async {
+        final r = await _db.rpc('store_set_status', params: {'p_store_id': storeId, 'p_status': status, 'p_minutes': minutes});
+        final until = (r as Map?)?['until'] as String?;
+        return until == null ? null : DateTime.parse(until).toLocal();
+      });
+
+  @override
+  Future<List<StoreHours>> storeHours(String storeId) => _run(() async =>
+      (await _db.from('store_hours').select().eq('store_id', storeId).order('weekday')).map(StoreHours.fromJson).toList());
+
+  @override
+  Future<void> saveStoreHours(String storeId, bool enabled, List<StoreHours> hours) => _act(() => _db.rpc('store_save_hours',
+      params: {'p_store_id': storeId, 'p_enabled': enabled, 'p_hours': [for (final h in hours) h.toJson()]}));
 
   @override
   Future<List<Product>> storeMenu(String storeId) => _run(() async => (await _db

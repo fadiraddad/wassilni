@@ -10,7 +10,11 @@ export 'src/models.dart';
 export 'src/order_alarm.dart';
 export 'src/phone.dart';
 export 'src/prefs.dart';
+export 'src/store_hours.dart';
 export 'src/push.dart';
 export 'src/supabase_backend.dart';
 export 'src/theme.dart';
 export 'src/widgets.dart';
+
+// search boxes and Arabic-aware matching
+export 'src/search.dart';
