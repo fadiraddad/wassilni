@@ -173,6 +173,10 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
   Future<void> storeSetLogo(String storeId, String? url) =>
       _act(() => _db.rpc('store_set_logo', params: {'p_store_id': storeId, 'p_url': url}));
 
+  @override
+  Future<void> storeSetCover(String storeId, String? url) =>
+      _act(() => _db.rpc('store_set_cover', params: {'p_store_id': storeId, 'p_url': url}));
+
   // ---------------- shared ----------------
   @override
   Future<List<Area>> areas({bool includeInactive = false}) => _run(() async {
@@ -1000,6 +1004,24 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
   @override
   Future<List<StoreHours>> storeHours(String storeId) => _run(() async =>
       (await _db.from('store_hours').select().eq('store_id', storeId).order('weekday')).map(StoreHours.fromJson).toList());
+
+  static String _day(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Future<List<DateTime>> storeHolidays(String storeId) => _run(() async => [
+        for (final r in await _db.from('store_holidays').select('day').eq('store_id', storeId).order('day'))
+          DateTime.parse(r['day'] as String),
+      ]);
+
+  @override
+  Future<void> saveStoreHolidays(String storeId, List<DateTime> days) => _act(() =>
+      _db.rpc('store_save_holidays', params: {'p_store_id': storeId, 'p_days': [for (final d in days) _day(d)]}));
+
+  @override
+  Future<SalesReport> storeSalesReport(String storeId, DateTime from, DateTime to) => _run(() async => SalesReport.fromJson(
+      Map<String, dynamic>.from(await _db.rpc('store_sales_report',
+          params: {'p_store_id': storeId, 'p_from': _day(from), 'p_to': _day(to)}) as Map)));
 
   @override
   Future<void> saveStoreHours(String storeId, bool enabled, List<StoreHours> hours) => _act(() => _db.rpc('store_save_hours',

@@ -39,6 +39,7 @@ class DemoBackend extends Backend {
   final _storeSizes = <StoreSize>[];
   final _hours = <String, List<StoreHours>>{};
   final _hoursOn = <String>{};
+  final _holidays = <String, List<DateTime>>{};
   final _closedUntil = <String, DateTime>{};
   Timer? _statusTimer;
   final _stores = <Store>[];
@@ -1965,9 +1966,12 @@ class DemoBackend extends Backend {
           rating: s.rating,
           completedOrders: s.completedOrders,
           logoUrl: s.logoUrl,
+          coverUrl: s.coverUrl,
           hoursEnabled: _hoursOn.contains(s.id),
           busyUntil: s.busyUntil,
-          closedUntil: _closedUntil[s.id])
+          closedUntil: _closedUntil[s.id],
+          closesAt: _withClosing(s).closesAt,
+          ratingCount: s.ratingCount)
     ]);
   }
 
@@ -2111,6 +2115,66 @@ class DemoBackend extends Backend {
     }
     notifyListeners();
     return until;
+  }
+
+  @override
+  Future<void> storeSetCover(String storeId, String? url) async {
+    _requireStore(storeId);
+    final i = _stores.indexWhere((s) => s.id == storeId);
+    _stores[i] = _stores[i].copyWith(coverUrl: url, clearCover: url == null);
+    notifyListeners();
+  }
+
+  @override
+  Future<List<DateTime>> storeHolidays(String storeId) async {
+    _requireStore(storeId);
+    final today = DateTime.now();
+    final from = DateTime(today.year, today.month, today.day);
+    return _delay([for (final d in _holidays[storeId] ?? const <DateTime>[]) if (!d.isBefore(from)) d]);
+  }
+
+  @override
+  Future<void> saveStoreHolidays(String storeId, List<DateTime> days) async {
+    _requireStore(storeId);
+    if (days.length > 60) throw AppException('الحد الأقصى 60 يوم عطلة');
+    _holidays[storeId] = {for (final d in days) DateTime(d.year, d.month, d.day)}.toList()..sort();
+    notifyListeners();
+  }
+
+  @override
+  Future<SalesReport> storeSalesReport(String storeId, DateTime from, DateTime to) async {
+    _requireStore(storeId);
+    final a = DateTime(from.year, from.month, from.day);
+    final b = DateTime(to.year, to.month, to.day).add(const Duration(days: 1));
+    bool inRange(DateTime t) => !t.isBefore(a) && t.isBefore(b);
+    final done = _orders
+        .where((o) => o.storeId == storeId && o.kind == 'store_order' && o.status == 'delivered' && inRange(o.deliveredAt ?? o.createdAt))
+        .toList();
+    final days = b.difference(a).inDays;
+    final unit = days <= 1 ? 'hour' : (days <= 63 ? 'day' : 'month');
+    String two(int n) => n.toString().padLeft(2, '0');
+    String key(DateTime t) => switch (unit) {
+          'hour' => two(t.hour),
+          'day' => '${t.year}-${two(t.month)}-${two(t.day)}',
+          _ => '${t.year}-${two(t.month)}',
+        };
+    final buckets = <String, (int, double)>{};
+    double amount(Order o) => o.subtotal - o.discountTotal;
+    for (final o in done) {
+      final k = key(o.deliveredAt ?? o.createdAt);
+      final (n, t) = buckets[k] ?? (0, 0.0);
+      buckets[k] = (n + 1, t + amount(o));
+    }
+    final keys = buckets.keys.toList()..sort();
+    return _delay(SalesReport(
+      unit: unit,
+      orders: done.length,
+      total: done.fold(0.0, (x, o) => x + amount(o)),
+      cash: done.where((o) => o.paymentMethod == 'cash').fold(0.0, (x, o) => x + amount(o)),
+      card: done.where((o) => o.paymentMethod == 'card').fold(0.0, (x, o) => x + amount(o)),
+      rejected: _orders.where((o) => o.storeId == storeId && o.status == 'rejected' && inRange(o.createdAt)).length,
+      buckets: [for (final k in keys) (key: k, orders: buckets[k]!.$1, total: buckets[k]!.$2)],
+    ));
   }
 
   @override

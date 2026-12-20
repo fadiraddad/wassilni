@@ -142,6 +142,16 @@ class _StoreCard extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => StoreHoursScreen(storeId: s.id, hoursEnabled: s.hoursEnabled, storeName: s.name))),
                 ),
                 IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => showStoreEditor(context, s)),
+                PopupMenuButton<String>(
+                  tooltip: 'المزيد',
+                  onSelected: (v) => _storeMore(context, s, v),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'sales', child: ListTile(leading: Icon(Icons.bar_chart), title: Text('المبيعات'))),
+                    PopupMenuItem(value: 'holidays', child: ListTile(leading: Icon(Icons.event_busy), title: Text('أيام العطلة'))),
+                    PopupMenuItem(value: 'logo', child: ListTile(leading: Icon(Icons.storefront), title: Text('شعار المتجر'))),
+                    PopupMenuItem(value: 'cover', child: ListTile(leading: Icon(Icons.panorama_outlined), title: Text('صورة الغلاف'))),
+                  ],
+                ),
               ]),
               const SizedBox(height: 10),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -847,5 +857,54 @@ class _AddonsDialog extends StatelessWidget {
         FilledButton(onPressed: () => Navigator.pop(context), child: const Text('تم')),
       ],
     );
+  }
+}
+
+/// Store card «المزيد»: sales, days off, logo and cover photo.
+Future<void> _storeMore(BuildContext context, Store s, String action) async {
+  final b = context.backend;
+  void push(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  switch (action) {
+    case 'sales':
+      push(SalesReportScreen(storeId: s.id, storeName: s.name));
+    case 'holidays':
+      push(HolidaysScreen(storeId: s.id, hoursEnabled: s.hoursEnabled, storeName: s.name));
+    case 'logo':
+    case 'cover':
+      final logo = action == 'logo';
+      final current = logo ? s.logoUrl : s.coverUrl;
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (current != null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: ProductThumb(current, size: logo ? 96 : 220, radius: 12),
+              ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(logo ? 'اختيار شعار' : 'اختيار صورة غلاف (عريضة)'),
+              onTap: () => Navigator.pop(ctx, 'pick'),
+            ),
+            if (current != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Brand.danger),
+                title: const Text('إزالة الصورة', style: TextStyle(color: Brand.danger)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+          ]),
+        ),
+      );
+      if (choice == null || !context.mounted) return;
+      Future<void> save(String? url) => logo ? b.storeSetLogo(s.id, url) : b.storeSetCover(s.id, url);
+      if (choice == 'remove') {
+        await runAction(context, () => save(null), success: 'انشالت الصورة');
+        return;
+      }
+      final url = await pickAndUpload(context,
+          maxWidth: logo ? 600 : 1400, upload: (bytes, type) => b.uploadHomeImage('stores', bytes, contentType: type));
+      if (url != null && context.mounted) await runAction(context, () => save(url), success: 'تم حفظ الصورة');
   }
 }

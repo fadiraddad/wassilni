@@ -143,65 +143,117 @@ class _StoreHoursScreenState extends State<StoreHoursScreen> {
 
 /// مفتوح / مشغول لمدة / مغلق (بيرجع يفتح لحاله على موعد الفتح الجاي إذا في مواعيد).
 Future<void> changeStoreStatus(BuildContext context,
-  {required String storeId, required String status, required bool hoursEnabled, String? storeName}) async {
+    {required String storeId, required String status, required bool hoursEnabled, String? storeName}) async {
+  Widget option(BuildContext ctx, {required Color dot, required String title, required String sub, required bool selected,
+          VoidCallback? onTap, Widget? extra}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Material(
+          color: selected ? Colors.white : Brand.surface,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: selected ? Brand.black : Colors.transparent, width: 1.4)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                        color: dot, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [BoxShadow(color: dot.withValues(alpha: .4), blurRadius: 4)]),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                ]),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 22, top: 2),
+                  child: Text(sub, style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+                ),
+                ?extra,
+              ]),
+            ),
+          ),
+        ),
+      );
+
   final choice = await showModalBottomSheet<(String, int?)>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(storeName == null ? 'حالة المتجر' : 'حالة $storeName', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        ),
-        ListTile(
-          leading: const Icon(Icons.storefront, color: Brand.success),
-          title: const Text('مفتوح', style: TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: const Text('بيستقبل طلبات'),
-          selected: status == 'open',
-          onTap: () => Navigator.pop(ctx, ('open', null)),
-        ),
-        const Divider(height: 1),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
-          child: Row(children: [
-            Icon(Icons.hourglass_top, color: Brand.orange),
-            SizedBox(width: 12),
-            Text('مشغول (ضغط شغل)', style: TextStyle(fontWeight: FontWeight.w800)),
-          ]),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: Text('ما بتوصلك طلبات جديدة، وبعد المدة بيرجع يفتح لحاله.', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (m, label) in [(30, 'نص ساعة'), (60, 'ساعة'), (120, 'ساعتين'), (180, '3 ساعات')])
-              ActionChip(label: Text(label), onPressed: () => Navigator.pop(ctx, ('busy', m))),
-          ]),
-        ),
-        const Divider(height: 1),
-        ListTile(
-          leading: const Icon(Icons.lock_clock, color: Brand.danger),
-          title: const Text('مغلق', style: TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(hoursEnabled
-              ? 'بيرجع يفتح لحاله على موعد الفتح الجاي'
-              : 'بيضل مسكّر لحد ما تفتحه. حدد مواعيد الدوام عشان يفتح لحاله.'),
-          selected: status == 'closed',
-          onTap: () => Navigator.pop(ctx, ('closed', null)),
-        ),
-        const Divider(height: 1),
-        ListTile(
-          leading: const Icon(Icons.schedule),
-          title: const Text('مواعيد الدوام'),
-          trailing: const Icon(Icons.chevron_left),
-          onTap: () {
-            Navigator.pop(ctx);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => StoreHoursScreen(storeId: storeId, hoursEnabled: hoursEnabled, storeName: storeName)));
-          },
-        ),
-      ]),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Text(storeName == null ? 'حدد حالة العمل' : 'حالة $storeName',
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Text(hoursEnabled ? 'مواعيد الدوام مفعّلة: المتجر بيفتح ويسكّر لحاله' : 'مواعيد الدوام مش مفعّلة',
+                style: const TextStyle(color: Brand.grey)),
+          ),
+          option(ctx,
+              dot: Brand.success,
+              title: 'مفتوح',
+              sub: 'بيستقبل طلبات',
+              selected: status == 'open',
+              onTap: () => Navigator.pop(ctx, ('open', null))),
+          option(ctx,
+              dot: const Color(0xFF8E8CF0),
+              title: 'مشغول',
+              sub: 'ما بتوصلك طلبات جديدة لفترة، وبعدها بيرجع يفتح لحاله. اختار المدة:',
+              selected: status == 'busy',
+              extra: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 18, top: 8),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final (m, label) in [(30, 'نص ساعة'), (60, 'ساعة'), (120, 'ساعتين'), (180, '3 ساعات')])
+                    ActionChip(label: Text(label), onPressed: () => Navigator.pop(ctx, ('busy', m))),
+                ]),
+              )),
+          option(ctx,
+              dot: Brand.danger,
+              title: 'مغلق',
+              sub: hoursEnabled
+                  ? 'ما بتوصلك طلبات، وبيرجع يفتح لحاله على موعد الفتح الجاي'
+                  : 'ما بتوصلك طلبات لحد ما تفتحه. حدد مواعيد الدوام عشان يفتح لحاله.',
+              selected: status == 'closed',
+              onTap: () => Navigator.pop(ctx, ('closed', null))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: const Text('مواعيد الدوام'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => StoreHoursScreen(storeId: storeId, hoursEnabled: hoursEnabled, storeName: storeName)));
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.event_busy),
+                  label: const Text('أيام العطلة'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => HolidaysScreen(storeId: storeId, hoursEnabled: hoursEnabled, storeName: storeName)));
+                  },
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
     ),
   );
   if (choice == null || !context.mounted) return;
@@ -216,6 +268,108 @@ Future<void> changeStoreStatus(BuildContext context,
     _ => until == null ? 'تم إغلاق المتجر' : 'تم الإغلاق. بيرجع يفتح لحاله ${storeWhenText(until!)}',
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+}
+
+/// Days off: the store stays closed all day, then opens on its hours.
+class HolidaysScreen extends StatefulWidget {
+  const HolidaysScreen({super.key, required this.storeId, required this.hoursEnabled, this.storeName});
+  final String storeId;
+  final bool hoursEnabled;
+  final String? storeName;
+  @override
+  State<HolidaysScreen> createState() => _HolidaysScreenState();
+}
+
+class _HolidaysScreenState extends State<HolidaysScreen> {
+  List<DateTime>? _days;
+
+  @override
+  void initState() {
+    super.initState();
+    BackendScope.read(context).storeHolidays(widget.storeId).then((d) {
+      if (mounted) setState(() => _days = d);
+    }, onError: (_) {
+      if (mounted) setState(() => _days = []);
+    });
+  }
+
+  Future<void> _add() async {
+    final now = DateTime.now();
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 365)),
+      helpText: 'اختار يوم العطلة أو من يوم لِيوم',
+      saveText: 'تم',
+    );
+    if (r == null) return;
+    final set = {...?_days};
+    for (var d = r.start; !d.isAfter(r.end); d = d.add(const Duration(days: 1))) {
+      set.add(DateTime(d.year, d.month, d.day));
+    }
+    await _save(set.toList()..sort());
+  }
+
+  Future<void> _save(List<DateTime> days) async {
+    final b = context.backend;
+    if (await runAction(context, () => b.saveStoreHolidays(widget.storeId, days), success: 'تم حفظ أيام العطلة') && mounted) {
+      setState(() => _days = days);
+    }
+  }
+
+  static const _weekdays = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+
+  @override
+  Widget build(BuildContext context) {
+    final days = _days;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.storeName == null ? 'أيام العطلة' : 'أيام العطلة · ${widget.storeName}')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: days == null ? null : _add,
+        icon: const Icon(Icons.add),
+        label: const Text('إضافة عطلة'),
+      ),
+      body: days == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+              Card(
+                color: widget.hoursEnabled ? Brand.orangeSoft : const Color(0xFFFFEDEB),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(widget.hoursEnabled
+                      ? 'بيوم العطلة المتجر بيضل مسكّر طول اليوم، والزبائن بيشوفوا متى بيرجع يفتح.'
+                      : 'أيام العطلة بتشتغل مع «مواعيد الدوام». فعّل المواعيد أول عشان المتجر يسكّر ويفتح لحاله.'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (days.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Column(children: [
+                    Icon(Icons.event_available, size: 56, color: Brand.grey),
+                    SizedBox(height: 8),
+                    Text('ما في أيام عطلة جاية', style: TextStyle(color: Brand.grey)),
+                  ]),
+                )
+              else
+                Card(
+                  child: Column(children: [
+                    for (final d in days)
+                      ListTile(
+                        leading: const CircleAvatar(
+                            backgroundColor: Color(0xFFFFEDEB), child: Icon(Icons.event_busy, color: Brand.danger)),
+                        title: Text('${_weekdays[d.weekday - 1]} ${L.date(d)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        trailing: IconButton(
+                          tooltip: 'حذف',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _save([...days]..remove(d)),
+                        ),
+                      ),
+                  ]),
+                ),
+            ]),
+    );
+  }
 }
 
 /// «اليوم/بكرا/date الساعة 9:00 ص»

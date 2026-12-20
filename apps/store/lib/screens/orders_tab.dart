@@ -3,49 +3,114 @@ import 'package:wassilni_core/wassilni_core.dart';
 
 import 'order_sheet.dart';
 
-/// Active orders: new (accept / reject), preparing, ready.
-class OrdersTab extends StatelessWidget {
+/// Active orders: three counters on top (new, preparing, ready) that filter the list.
+class OrdersTab extends StatefulWidget {
   const OrdersTab({super.key, required this.storeId});
   final String storeId;
+  @override
+  State<OrdersTab> createState() => _OrdersTabState();
+}
+
+class _OrdersTabState extends State<OrdersTab> {
+  String? _filter; // null = all, or new | prep | ready
 
   @override
   Widget build(BuildContext context) {
+    final storeId = widget.storeId;
     return Live<List<Order>>(
       load: (b) => b.storeOrders(storeId),
       builder: (context, list) {
         final fresh = list.where((o) => o.status == 'pending_store').toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         final prep = list.where((o) => o.status == 'preparing').toList();
         final ready = list.where((o) => o.status != 'pending_store' && o.status != 'preparing').toList();
-        if (list.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.inbox_outlined, size: 64, color: Brand.grey),
-                SizedBox(height: 8),
-                Text('ما في طلبات حاليًا', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text('أول ما يوصل طلب جديد بتسمع تنبيه', style: TextStyle(color: Brand.grey)),
+        void tap(String f) => setState(() => _filter = _filter == f ? null : f);
+        final counters = Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+          child: Row(children: [
+            Expanded(
+                child: _Counter('جديد', fresh.length, const Color(0xFFFFF4CC), const Color(0xFFB26A00),
+                    selected: _filter == 'new', onTap: () => tap('new'))),
+            const SizedBox(width: 10),
+            Expanded(
+                child: _Counter('قيد التحضير', prep.length, const Color(0xFFDDF7E6), Brand.success,
+                    selected: _filter == 'prep', onTap: () => tap('prep'))),
+            const SizedBox(width: 10),
+            Expanded(
+                child: _Counter('جاهز', ready.length, const Color(0xFFDDEFFF), Brand.info,
+                    selected: _filter == 'ready', onTap: () => tap('ready'))),
+          ]),
+        );
+        final shown = switch (_filter) { 'new' => fresh.length, 'prep' => prep.length, 'ready' => ready.length, _ => list.length };
+        if (shown == 0) {
+          return ListView(children: [
+            counters,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),
+              child: Column(children: [
+                Container(
+                  width: 130,
+                  height: 130,
+                  decoration: const BoxDecoration(color: Brand.orangeSoft, shape: BoxShape.circle),
+                  child: const Icon(Icons.inbox_outlined, size: 64, color: Brand.orange),
+                ),
+                const SizedBox(height: 14),
+                Text(_filter == null ? 'ما في طلبات... لحد هلأ' : 'ما في طلبات هون',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                const Text('أول ما يوصل طلب جديد بتسمع تنبيه', style: TextStyle(color: Brand.grey)),
               ]),
             ),
-          );
+          ]);
         }
-        return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 90), children: [
-          if (fresh.isNotEmpty) ...[
-            _Header('طلبات جديدة', fresh.length, Brand.orange),
-            for (final o in fresh) _NewOrderCard(order: o),
-          ],
-          if (prep.isNotEmpty) ...[
-            _Header('قيد التجهيز', prep.length, const Color(0xFFB26A00)),
-            for (final o in prep) _ActiveCard(order: o),
-          ],
-          if (ready.isNotEmpty) ...[
-            _Header('جاهزة', ready.length, Brand.success),
-            for (final o in ready) _ActiveCard(order: o),
-          ],
+        return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
+          counters,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (fresh.isNotEmpty && (_filter == null || _filter == 'new')) ...[
+                _Header('طلبات جديدة', fresh.length, Brand.orange),
+                for (final o in fresh) _NewOrderCard(order: o),
+              ],
+              if (prep.isNotEmpty && (_filter == null || _filter == 'prep')) ...[
+                _Header('قيد التجهيز', prep.length, const Color(0xFFB26A00)),
+                for (final o in prep) _ActiveCard(order: o),
+              ],
+              if (ready.isNotEmpty && (_filter == null || _filter == 'ready')) ...[
+                _Header('جاهزة', ready.length, Brand.success),
+                for (final o in ready) _ActiveCard(order: o),
+              ],
+            ]),
+          ),
         ]);
       },
     );
   }
+}
+
+class _Counter extends StatelessWidget {
+  const _Counter(this.label, this.count, this.bg, this.fg, {required this.selected, required this.onTap});
+  final String label;
+  final int count;
+  final Color bg, fg;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? fg : Colors.transparent, width: 2)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(children: [
+              Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
+              Text('$count', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _Header extends StatelessWidget {

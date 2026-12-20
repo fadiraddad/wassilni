@@ -28,92 +28,198 @@ class _MenuTabState extends State<MenuTab> {
           groups.putIfAbsent(p.sectionId, () => []).add(p);
         }
         final off = allProducts.where((p) => !p.isAvailable).length;
-        return ListView(padding: const EdgeInsets.all(14), children: [
-          Card(
-            color: Brand.orangeSoft,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                  'لما يخلص منتج أو حجم أو إضافة، اطفيه من هون وما بيقدر الزبون يطلبه. لتعديل الأسعار أو الصور أو إضافة منتجات تواصل مع الإدارة.'
-                  '${off > 0 ? '\nحاليًا $off منتج غير متوفر.' : ''}'),
+        Widget grid(List<Widget> cards) => GridView.count(
+              crossAxisCount: MediaQuery.sizeOf(context).width > 700 ? 4 : 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: .78,
+              children: cards,
+            );
+        return DefaultTabController(
+          length: 2,
+          child: Column(children: [
+            Container(
+              height: 46,
+              margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              child: TabBar(
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(color: Brand.orange, borderRadius: BorderRadius.circular(9)),
+                labelColor: Colors.white,
+                unselectedLabelColor: Brand.black,
+                labelStyle: const TextStyle(fontFamily: Brand.font, fontWeight: FontWeight.w800),
+                tabs: [Tab(text: 'المنتجات (${allProducts.length})'), Tab(text: 'الإضافات (${allAddons.length})')],
+              ),
             ),
-          ),
-          SearchBox(
-            hint: 'ابحث عن منتج أو إضافة',
-            padding: const EdgeInsets.only(top: 10),
-            onChanged: (v) => setState(() => _q = v),
-          ),
-          if (_q.trim().isNotEmpty && products.isEmpty && addons.isEmpty) NoSearchResults(_q),
-          if (addons.isNotEmpty) ...[
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 14, 4, 2),
-              child: Text('الإضافات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            SearchBox(
+              hint: 'ابحث عن منتج أو إضافة',
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              onChanged: (v) => setState(() => _q = v),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, 6),
-              child: Text('الإضافة المطفية بتختفي عند الزبون من كل المنتجات', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
-            ),
-            Card(
-              child: Column(children: [
-                for (final a in addons)
-                  SwitchListTile(
-                    title: Text(a.name,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            decoration: a.isAvailable ? null : TextDecoration.lineThrough,
-                            color: a.isAvailable ? null : Brand.grey)),
-                    subtitle: Text(a.isAvailable ? '+ ${L.money(a.price)}' : 'غير متوفرة'),
-                    value: a.isAvailable,
-                    onChanged: (v) => runAction(context, () => context.backend.storeSetAddonAvailable(a.id, v),
-                        success: v ? '${a.name} متوفرة' : '${a.name} مخفية عن الزبائن'),
-                  ),
-              ]),
-            ),
-          ],
-          for (final entry in groups.entries) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-              child: Text(sections.where((s) => s.id == entry.key).firstOrNull?.name ?? 'منتجات',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            ),
-            Card(
-              child: Column(children: [
-                for (final p in entry.value) ...[
-                  SwitchListTile(
-                    secondary: ProductThumb(p.imageUrl, size: 44, radius: 10),
-                    title: Text(p.name,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            decoration: p.isAvailable ? null : TextDecoration.lineThrough,
-                            color: p.isAvailable ? null : Brand.grey)),
-                    subtitle: Text(!p.isAvailable
-                        ? 'غير متوفر'
-                        : p.hasSizes
-                            ? 'من ${L.money(p.price)} · اضغط على الحجم لتطفيه'
-                            : L.money(p.price)),
-                    value: p.isAvailable,
-                    onChanged: (v) => runAction(context, () => context.backend.storeSetProductAvailable(p.id, v),
-                        success: v ? '${p.name} متوفر' : '${p.name} غير متوفر الآن'),
-                  ),
-                  if (p.hasSizes && p.isAvailable)
+            Expanded(
+              child: TabBarView(children: [
+                ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 90), children: [
+                  Text(
+                      'اضغط على «متوفر» لتطفي المنتج لما يخلص، وعلى المنتج لتطفي حجم معيّن. الأسعار والصور من الإدارة.'
+                      '${off > 0 ? ' حاليًا $off غير متوفر.' : ''}',
+                      style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+                  if (_q.trim().isNotEmpty && products.isEmpty) NoSearchResults(_q),
+                  for (final entry in groups.entries) ...[
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      child: Wrap(spacing: 6, runSpacing: 6, children: [
-                        for (final z in p.sizes)
-                          FilterChip(
-                            label: Text('${z.code} · ${L.money(z.price)}'),
-                            selected: z.isAvailable,
-                            onSelected: (v) => runAction(context, () => context.backend.storeSetSizeAvailable(z.id, v),
-                                success: v ? 'حجم ${z.code} متوفر' : 'حجم ${z.code} غير متوفر الآن'),
-                          ),
-                      ]),
+                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+                      child: Text(sectionName[entry.key] ?? 'منتجات',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                     ),
-                ],
+                    grid([
+                      for (final p in entry.value)
+                        _ItemCard(
+                          image: p.imageUrl,
+                          icon: Icons.fastfood_outlined,
+                          name: p.name,
+                          price: p.hasSizes ? 'من ${L.money(p.price)}' : L.money(p.price),
+                          note: p.hasSizes ? '${p.sizes.where((z) => z.isAvailable).length} من ${p.sizes.length} أحجام متوفرة' : null,
+                          available: p.isAvailable,
+                          onTap: p.hasSizes ? () => _sizesSheet(context, p) : null,
+                          onToggle: () => runAction(context, () => context.backend.storeSetProductAvailable(p.id, !p.isAvailable),
+                              success: !p.isAvailable ? '${p.name} متوفر' : '${p.name} غير متوفر الآن'),
+                        ),
+                    ]),
+                  ],
+                ]),
+                ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 90), children: [
+                  const Text('الإضافة المطفية بتختفي عند الزبون من كل المنتجات.', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+                  const SizedBox(height: 10),
+                  if (addons.isEmpty)
+                    _q.trim().isNotEmpty
+                        ? NoSearchResults(_q)
+                        : const Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Center(child: Text('ما في إضافات لهالمتجر', style: TextStyle(color: Brand.grey))))
+                  else
+                    grid([
+                      for (final a in addons)
+                        _ItemCard(
+                          icon: Icons.add_circle_outline,
+                          name: a.name,
+                          price: '+ ${L.money(a.price)}',
+                          available: a.isAvailable,
+                          onToggle: () => runAction(context, () => context.backend.storeSetAddonAvailable(a.id, !a.isAvailable),
+                              success: !a.isAvailable ? '${a.name} متوفرة' : '${a.name} مخفية عن الزبائن'),
+                        ),
+                    ]),
+                ]),
               ]),
             ),
-          ],
-        ]);
+          ]),
+        );
       },
+    );
+  }
+
+  void _sizesSheet(BuildContext context, Product p) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: Live<List<Product>>(
+            load: (b) => b.storeMenu(widget.storeId),
+            builder: (ctx, list) {
+              final now = list.where((x) => x.id == p.id).firstOrNull ?? p;
+              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Text('أحجام ${now.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text('اطفي الحجم اللي خلص، والباقي بيضل عند الزبون', style: TextStyle(color: Brand.grey)),
+                ),
+                for (final z in now.sizes)
+                  SwitchListTile(
+                    title: Text(z.code, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(L.money(z.price)),
+                    value: z.isAvailable,
+                    onChanged: (v) => runAction(ctx, () => ctx.backend.storeSetSizeAvailable(z.id, v),
+                        success: v ? 'حجم ${z.code} متوفر' : 'حجم ${z.code} غير متوفر الآن'),
+                  ),
+                const SizedBox(height: 12),
+              ]);
+            },
+          ),
+        ),
+      );
+}
+
+/// A product or add-on square: photo, name, price and a quick «متوفر» switch.
+class _ItemCard extends StatelessWidget {
+  const _ItemCard({
+    this.image,
+    required this.icon,
+    required this.name,
+    required this.price,
+    this.note,
+    required this.available,
+    required this.onToggle,
+    this.onTap,
+  });
+  final String? image;
+  final IconData icon;
+  final String name, price;
+  final String? note;
+  final bool available;
+  final VoidCallback onToggle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Opacity(
+          opacity: available ? 1 : .55,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: image != null
+                      ? LayoutBuilder(
+                          builder: (_, c) => FittedBox(
+                              fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: ProductThumb(image, size: c.maxWidth, radius: 0)))
+                      : Container(color: Brand.orangeSoft, child: Icon(icon, color: Brand.orange, size: 40)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(note ?? price,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Brand.grey, fontSize: 12)),
+              if (note != null) Text(price, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              const SizedBox(height: 6),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  side: BorderSide(color: available ? const Color(0xFFDDEEDD) : const Color(0xFFF5C6C0)),
+                  backgroundColor: available ? const Color(0xFFF3FBF5) : const Color(0xFFFFF1EF),
+                ),
+                onPressed: onToggle,
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.circle, size: 10, color: available ? Brand.success : Brand.danger),
+                  const SizedBox(width: 6),
+                  Text(available ? 'متوفر' : 'غير متوفر',
+                      style: TextStyle(color: available ? Brand.success : Brand.danger, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -18,3 +18,4 @@ export 'src/widgets.dart';
 
 // search boxes and Arabic-aware matching
 export 'src/search.dart';
+export 'src/sales_report.dart';
