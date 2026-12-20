@@ -1,6 +1,6 @@
 -- While a new order waits for the store (status pending_store), the store's
 -- phones get the new-order alert again every p_every_seconds, for at most
--- p_for_minutes, even when the app is closed. Run by pg_cron every 10 seconds (see
+-- p_for_minutes, even when the app is closed. Run by pg_cron (see
 -- scripts/supabase_setup.sh). Reminders go straight to the push function and
 -- are not saved in the inbox, so the store's notification list stays clean.
 
