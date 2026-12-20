@@ -357,7 +357,7 @@ class Product {
         imageUrl: j['image_url'],
         sizes: ([
           for (final z in ((j['product_sizes'] as List?) ?? const [])) ProductSize.fromJson(z as Map<String, dynamic>)
-        ]..sort((a, b) => ProductSize.order(a.code).compareTo(ProductSize.order(b.code)))),
+        ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))),
         addonIds: [for (final a in ((j['product_addons'] as List?) ?? const [])) a['addon_id'] as String],
       );
   Product copyWith({String? name, String? description, double? price, bool? isAvailable, String? approvalStatus,
@@ -382,17 +382,33 @@ class Product {
 /// One size of a product with its own price. Codes: S M L XL XXL.
 class ProductSize {
   final String id;
-  final String code;
+  final String code; // the size's name, from the store's size list (old data: S/M/L/XL/XXL)
   final double price;
   final bool isAvailable;
-  const ProductSize({this.id = '', required this.code, required this.price, this.isAvailable = true});
-  static const codes = ['S', 'M', 'L', 'XL', 'XXL'];
-  static int order(String code) => codes.indexOf(code);
-  factory ProductSize.fromJson(Map<String, dynamic> j) =>
-      ProductSize(id: j['id'] ?? '', code: j['size_code'], price: _d(j['price']), isAvailable: j['is_available'] ?? true);
+  final int sortOrder;
+  const ProductSize({this.id = '', required this.code, required this.price, this.isAvailable = true, this.sortOrder = 0});
+  factory ProductSize.fromJson(Map<String, dynamic> j) => ProductSize(
+      id: j['id'] ?? '',
+      code: j['size_code'],
+      price: _d(j['price']),
+      isAvailable: j['is_available'] ?? true,
+      sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0);
   Map<String, dynamic> toJson() => {'code': code, 'price': price, 'available': isAvailable};
-  ProductSize copyWith({double? price, bool? isAvailable}) =>
-      ProductSize(id: id, code: code, price: price ?? this.price, isAvailable: isAvailable ?? this.isAvailable);
+  ProductSize copyWith({double? price, bool? isAvailable}) => ProductSize(
+      id: id, code: code, price: price ?? this.price, isAvailable: isAvailable ?? this.isAvailable, sortOrder: sortOrder);
+}
+
+/// One entry of a store's own size list (عصائر: صغير/وسط/كبير…, مطاعم: ساندويش/وجبة…).
+class StoreSize {
+  final String id; // empty = not saved yet
+  final String storeId;
+  final String name;
+  final int sortOrder;
+  const StoreSize({this.id = '', required this.storeId, required this.name, this.sortOrder = 0});
+  factory StoreSize.fromJson(Map<String, dynamic> j) => StoreSize(
+      id: j['id'], storeId: j['store_id'] ?? '', name: j['name'] ?? '', sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0);
+  StoreSize copyWith({String? name, int? sortOrder}) =>
+      StoreSize(id: id, storeId: storeId, name: name ?? this.name, sortOrder: sortOrder ?? this.sortOrder);
 }
 
 /// A paid extra the store offers (قشطة، كاشو، عسل…). The admin picks which

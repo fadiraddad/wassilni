@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import 'backend.dart';
+import 'labels.dart';
 import 'models.dart';
 import 'theme.dart';
 
@@ -34,6 +35,7 @@ class DemoBackend extends Backend {
   final _fees = <DeliveryFee>[];
   final _cats = <StoreCategory>[];
   final _addons = <StoreAddon>[];
+  final _storeSizes = <StoreSize>[];
   final _stores = <Store>[];
   final _sections = <ProductSection>[];
   final _products = <Product>[];
@@ -218,12 +220,20 @@ class DemoBackend extends Backend {
       StoreAddon(id: 'ad4', storeId: 's1', name: 'جبنة إضافية', price: 3, sortOrder: 1),
       StoreAddon(id: 'ad5', storeId: 's1', name: 'صوص حار', price: 1, sortOrder: 2),
     ]);
+    for (final (storeId, names) in [
+      ('s2', L.sizeTemplates['عصائر وكوكتيلات']!),
+      ('s1', ['ساندويش', 'وجبة']),
+    ]) {
+      for (final (n, name) in names.indexed) {
+        _storeSizes.add(StoreSize(id: 'ss_${storeId}_$n', storeId: storeId, name: name, sortOrder: n + 1));
+      }
+    }
     for (var i = 0; i < _products.length; i++) {
       final p = _products[i];
       if (p.name == 'فخفخينا') {
         _products[i] = p.copyWith(sizes: [
-          for (final (code, price) in [('S', 10.0), ('M', 13.0), ('L', 16.0), ('XL', 20.0), ('XXL', 25.0)])
-            ProductSize(id: 'sz_${p.id}_$code', code: code, price: price)
+          for (final (n, (code, price)) in [('صغير', 10.0), ('وسط', 13.0), ('كبير', 16.0), ('كبير جدًا', 20.0), ('دبل', 25.0)].indexed)
+            ProductSize(id: 'sz_${p.id}_$code', code: code, price: price, sortOrder: n + 1)
         ], addonIds: ['ad1', 'ad2', 'ad3']);
       } else if (p.name == 'كوكتيل فواكه') {
         _products[i] = p.copyWith(addonIds: ['ad1', 'ad2', 'ad3']);
@@ -1279,9 +1289,15 @@ class DemoBackend extends Backend {
     final i = _products.indexWhere((p) => p.id == productId);
     if (i < 0) throw AppException('المنتج غير موجود');
     if (sizes.any((z) => z.price < 0)) throw AppException('سعر الحجم غير صحيح');
-    final list = [
-      for (final z in sizes) ProductSize(id: 'sz_${productId}_${z.code}', code: z.code, price: z.price, isAvailable: z.isAvailable)
-    ]..sort((a, b) => ProductSize.order(a.code).compareTo(ProductSize.order(b.code)));
+    final storeList = _storeSizes.where((z) => z.storeId == _products[i].storeId).toList();
+    final list = <ProductSize>[];
+    for (final z in sizes) {
+      final ss = storeList.where((x) => x.name == z.code).firstOrNull;
+      if (ss == null) throw AppException('الحجم «${z.code}» مش من أحجام هالمتجر');
+      list.add(ProductSize(
+          id: 'sz_${productId}_${z.code}', code: z.code, price: z.price, isAvailable: z.isAvailable, sortOrder: ss.sortOrder));
+    }
+    list.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     var p = _products[i].copyWith(sizes: list, addonIds: List.of(addonIds));
     if (list.isNotEmpty) p = p.copyWith(price: list.map((z) => z.price).reduce(min));
     _products[i] = p;
@@ -1305,6 +1321,44 @@ class DemoBackend extends Backend {
     }
     notifyListeners();
     return saved;
+  }
+
+  @override
+  Future<List<StoreSize>> storeSizes(String storeId) async =>
+      _delay(_storeSizes.where((z) => z.storeId == storeId).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
+
+  @override
+  Future<void> saveStoreSizes(String storeId, List<StoreSize> sizes) async {
+    _requirePerm('stores');
+    final names = sizes.map((z) => z.name.trim()).toList();
+    if (names.any((n) => n.isEmpty)) throw AppException('اكتب اسم كل حجم');
+    if (names.toSet().length != names.length) throw AppException('في حجم مكرر');
+    final old = {for (final z in _storeSizes.where((z) => z.storeId == storeId)) z.id: z};
+    final saved = [
+      for (final (i, z) in sizes.indexed)
+        StoreSize(id: z.id.isEmpty ? _nid('ss') : z.id, storeId: storeId, name: z.name.trim(), sortOrder: i + 1)
+    ];
+    // products follow: renamed sizes get the new name and order, removed ones disappear
+    final byOldName = <String, StoreSize?>{
+      for (final o in old.values) o.name: saved.where((z) => z.id == o.id).firstOrNull,
+    };
+    for (var i = 0; i < _products.length; i++) {
+      final p = _products[i];
+      if (p.storeId != storeId || p.sizes.isEmpty) continue;
+      final next = [
+        for (final z in p.sizes)
+          if (byOldName.containsKey(z.code) && byOldName[z.code] != null)
+            ProductSize(id: z.id, code: byOldName[z.code]!.name, price: z.price, isAvailable: z.isAvailable,
+                sortOrder: byOldName[z.code]!.sortOrder)
+          else if (!byOldName.containsKey(z.code))
+            z
+      ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      _products[i] = p.copyWith(sizes: next);
+    }
+    _storeSizes
+      ..removeWhere((z) => z.storeId == storeId)
+      ..addAll(saved);
+    notifyListeners();
   }
 
   @override

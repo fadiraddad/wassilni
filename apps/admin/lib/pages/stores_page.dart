@@ -363,6 +363,11 @@ class StoreProductsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('منتجات ${store.name}'), actions: [
         TextButton.icon(
+          icon: const Icon(Icons.straighten),
+          label: const Text('الأحجام'),
+          onPressed: () => showDialog<void>(context: context, builder: (_) => _SizesDialog(store: store)),
+        ),
+        TextButton.icon(
           icon: const Icon(Icons.add_circle_outline),
           label: const Text('الإضافات'),
           onPressed: () => showDialog<void>(context: context, builder: (_) => _AddonsDialog(store: store)),
@@ -377,10 +382,15 @@ class StoreProductsPage extends StatelessWidget {
         ),
         const SizedBox(width: 8),
       ]),
-      body: Live<(List<ProductSection>, List<Product>, List<StoreAddon>)>(
-        load: (b) async => (await b.sections(store.id), await b.adminProducts(storeId: store.id), await b.storeAddons(store.id)),
+      body: Live<(List<ProductSection>, List<Product>, List<StoreAddon>, List<StoreSize>)>(
+        load: (b) async => (
+          await b.sections(store.id),
+          await b.adminProducts(storeId: store.id),
+          await b.storeAddons(store.id),
+          await b.storeSizes(store.id)
+        ),
         builder: (context, d) {
-          final (sections, products, addons) = d;
+          final (sections, products, addons, storeSizes) = d;
           return ListView(padding: const EdgeInsets.all(20), children: [
             for (final sec in sections) ...[
               Row(children: [
@@ -389,7 +399,7 @@ class StoreProductsPage extends StatelessWidget {
                 TextButton.icon(
                   icon: const Icon(Icons.add),
                   label: const Text('منتج'),
-                  onPressed: () => _editProduct(context, null, sec, sections, addons),
+                  onPressed: () => _editProduct(context, null, sec, sections, addons, storeSizes),
                 ),
               ]),
               Card(
@@ -400,7 +410,7 @@ class StoreProductsPage extends StatelessWidget {
                       subtitle: Text([
                         p.hasSizes ? 'من ${L.money(p.price)}' : L.money(p.price),
                         if ((p.description ?? '').isNotEmpty) p.description!,
-                        if (p.hasSizes) 'الأحجام: ${p.sizes.map((z) => '${L.sizeNames[z.code]} ${L.money(z.price)}').join('، ')}',
+                        if (p.hasSizes) 'الأحجام: ${p.sizes.map((z) => '${L.sizeLabel(z.code)} ${L.money(z.price)}').join('، ')}',
                         if (p.addonIds.isNotEmpty)
                           'الإضافات: ${addons.where((a) => p.addonIds.contains(a.id)).map((a) => a.name).join('، ')}',
                       ].join('\n')),
@@ -417,7 +427,7 @@ class StoreProductsPage extends StatelessWidget {
                             onChanged: (v) => runAction(context, () => context.backend.saveProduct(p.copyWith(isAvailable: v))),
                           ),
                         ),
-                        IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _editProduct(context, p, sec, sections, addons)),
+                        IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _editProduct(context, p, sec, sections, addons, storeSizes)),
                       ]),
                     ),
                 ]),
@@ -431,19 +441,25 @@ class StoreProductsPage extends StatelessWidget {
   }
 
   Future<void> _editProduct(
-      BuildContext context, Product? p, ProductSection sec, List<ProductSection> sections, List<StoreAddon> addons) async {
+      BuildContext context, Product? p, ProductSection sec, List<ProductSection> sections, List<StoreAddon> addons,
+      List<StoreSize> storeSizes) async {
+    // the store's own sizes, plus any old size this product still has
+    final codes = [
+      ...storeSizes.map((z) => z.name),
+      ...?p?.sizes.map((z) => z.code).where((c) => !storeSizes.any((z) => z.name == c)),
+    ];
     final name = TextEditingController(text: p?.name);
     final desc = TextEditingController(text: p?.description);
     final price = TextEditingController(text: p?.price.toStringAsFixed(p.price % 1 == 0 ? 0 : 2));
     var sectionId = p?.sectionId ?? sec.id;
     // sizes: code → (on, price field, available)
     String fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
-    final sizeOn = {for (final c in ProductSize.codes) c: p?.sizes.any((z) => z.code == c) ?? false};
+    final sizeOn = {for (final c in codes) c: p?.sizes.any((z) => z.code == c) ?? false};
     final sizePrice = {
-      for (final c in ProductSize.codes)
+      for (final c in codes)
         c: TextEditingController(text: p?.sizes.where((z) => z.code == c).map((z) => fmt(z.price)).firstOrNull ?? '')
     };
-    final sizeAvail = {for (final c in ProductSize.codes) c: p?.sizes.where((z) => z.code == c).firstOrNull?.isAvailable ?? true};
+    final sizeAvail = {for (final c in codes) c: p?.sizes.where((z) => z.code == c).firstOrNull?.isAvailable ?? true};
     final picked = {...?p?.addonIds};
     var imageUrl = p?.imageUrl;
     var uploading = false;
@@ -521,9 +537,12 @@ class StoreProductsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   const Text('الأحجام', style: TextStyle(fontWeight: FontWeight.w800)),
-                  const Text('فعّل الأحجام اللي بيبيعها المتجر واكتب سعر كل حجم. إذا ما فعّلت ولا حجم، المنتج إله سعر واحد.',
-                      style: TextStyle(color: Brand.grey, fontSize: 12.5)),
-                  for (final c in ProductSize.codes)
+                  Text(
+                      codes.isEmpty
+                          ? 'ما في أحجام لهالمتجر بعد. عرّفها من زر «الأحجام» فوق (فيه قوالب جاهزة).'
+                          : 'فعّل الأحجام اللي بيبيعها هالمنتج واكتب سعر كل حجم. إذا ما فعّلت ولا حجم، المنتج إله سعر واحد.',
+                      style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+                  for (final c in codes)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(children: [
@@ -575,7 +594,7 @@ class StoreProductsPage extends StatelessWidget {
     );
     if (ok != true || !context.mounted) return;
     final sizes = <ProductSize>[];
-    for (final c in ProductSize.codes) {
+    for (final c in codes) {
       if (!sizeOn[c]!) continue;
       final v = double.tryParse(sizePrice[c]!.text.trim());
       if (v == null || v < 0) {
@@ -603,6 +622,116 @@ class StoreProductsPage extends StatelessWidget {
       final saved = await b.saveProduct(np);
       await b.saveProductOptions(saved.id, sizes, picked.where((id) => addons.any((a) => a.id == id)).toList());
     }, success: 'تم الحفظ');
+  }
+}
+
+/// The store's own size list (صغير/وسط/كبير… or ساندويش/وجبة…), started from a ready template.
+class _SizesDialog extends StatefulWidget {
+  const _SizesDialog({required this.store});
+  final Store store;
+  @override
+  State<_SizesDialog> createState() => _SizesDialogState();
+}
+
+class _SizesDialogState extends State<_SizesDialog> {
+  List<({String id, TextEditingController name})>? _rows;
+
+  @override
+  void initState() {
+    super.initState();
+    context.backend.storeSizes(widget.store.id).then((list) {
+      if (mounted) setState(() => _rows = [for (final z in list) (id: z.id, name: TextEditingController(text: z.name))]);
+    });
+  }
+
+  void _addNames(List<String> names) => setState(() {
+        final have = _rows!.map((r) => r.name.text.trim()).toSet();
+        for (final n in names) {
+          if (!have.contains(n)) _rows!.add((id: '', name: TextEditingController(text: n)));
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    return AlertDialog(
+      title: const Text('أحجام المتجر'),
+      content: SizedBox(
+        width: 460,
+        child: rows == null
+            ? const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
+            : SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('هاي الأحجام بتطلع بنافذة كل منتج، وبتحط لكل منتج سعر لكل حجم. تغيير الاسم بيتغيّر على كل المنتجات.',
+                      style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final e in L.sizeTemplates.entries)
+                      ActionChip(
+                        avatar: const Icon(Icons.auto_awesome, size: 16),
+                        label: Text(e.key),
+                        tooltip: e.value.join('، '),
+                        onPressed: () => _addNames(e.value),
+                      ),
+                  ]),
+                  const SizedBox(height: 10),
+                  if (rows.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('اختار قالب من فوق أو ضيف حجم.', textAlign: TextAlign.center),
+                    ),
+                  for (var i = 0; i < rows.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(children: [
+                        Expanded(
+                          child: TextField(
+                            controller: rows[i].name,
+                            decoration: InputDecoration(isDense: true, hintText: 'اسم الحجم', prefixText: '${i + 1}. '),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'لفوق',
+                          icon: const Icon(Icons.arrow_upward, size: 20),
+                          onPressed: i == 0 ? null : () => setState(() => rows.insert(i - 1, rows.removeAt(i))),
+                        ),
+                        IconButton(
+                          tooltip: 'حذف',
+                          icon: const Icon(Icons.delete_outline, color: Brand.danger, size: 20),
+                          onPressed: () => setState(() => rows.removeAt(i)),
+                        ),
+                      ]),
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: const Text('إضافة حجم'),
+                      onPressed: () => setState(() => rows.add((id: '', name: TextEditingController()))),
+                    ),
+                  ),
+                ]),
+              ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: rows == null
+              ? null
+              : () async {
+                  final b = context.backend;
+                  final ok = await runAction(
+                      context,
+                      () => b.saveStoreSizes(widget.store.id, [
+                            for (final r in rows) StoreSize(id: r.id, storeId: widget.store.id, name: r.name.text.trim())
+                          ]),
+                      success: 'تم حفظ الأحجام');
+                  if (ok && context.mounted) Navigator.pop(context);
+                },
+          child: const Text('حفظ'),
+        ),
+      ],
+    );
   }
 }
 

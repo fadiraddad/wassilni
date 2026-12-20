@@ -157,10 +157,16 @@ on conflict do nothing;
 
 update public.platform_settings set support_whatsapp = '+970590000000';
 
--- Sizes and add-ons (juice store): فخفخينا in 5 sizes, three add-ons at +2
-insert into public.product_sizes (product_id, size_code, price)
-select p.id, z.code, z.price from public.products p
-cross join (values ('S', 10.0), ('M', 13.0), ('L', 16.0), ('XL', 20.0), ('XXL', 25.0)) z(code, price)
+-- Sizes and add-ons (juice store): its own size list, فخفخينا in 5 sizes, three add-ons at +2
+insert into public.store_sizes (store_id, name, sort_order) values
+  ('50000000-0000-0000-0000-000000000002', 'صغير', 1), ('50000000-0000-0000-0000-000000000002', 'وسط', 2),
+  ('50000000-0000-0000-0000-000000000002', 'كبير', 3), ('50000000-0000-0000-0000-000000000002', 'كبير جدًا', 4),
+  ('50000000-0000-0000-0000-000000000002', 'دبل', 5),
+  ('50000000-0000-0000-0000-000000000001', 'ساندويش', 1), ('50000000-0000-0000-0000-000000000001', 'وجبة', 2)
+on conflict do nothing;
+insert into public.product_sizes (product_id, size_code, price, sort_order)
+select p.id, z.code, z.price, z.ord from public.products p
+cross join (values ('صغير', 10.0, 1), ('وسط', 13.0, 2), ('كبير', 16.0, 3), ('كبير جدًا', 20.0, 4), ('دبل', 25.0, 5)) z(code, price, ord)
 where p.name = 'فخفخينا'
 on conflict do nothing;
 insert into public.store_addons (id, store_id, name, price, sort_order) values
