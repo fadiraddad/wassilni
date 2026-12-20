@@ -5,120 +5,177 @@ import 'package:wassilni_core/wassilni_core.dart';
 
 import 'address_screens.dart';
 import 'category_screen.dart';
-import 'notifications_screen.dart';
+import 'home_widgets.dart';
 import 'parcel_screen.dart';
 import 'search_screen.dart';
+import 'store_list_screen.dart';
 import 'store_screen.dart';
+import 'support_screen.dart';
 
 /// The delivery address picked at the top of the home screen.
 final selectedAddress = ValueNotifier<Address?>(null);
 
-/// «مطاعم» or «متاجر», kept while the app is open.
-final browseGroup = ValueNotifier<String>('food');
+void openSearch(BuildContext context) =>
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+/// «مطاعم» or «متاجر» tab of the customer app, in the owner's order:
+/// banners, «شو جاي عبالك اليوم؟», suggested (sponsored), a banner, new, near you,
+/// one block per section, coming soon.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.group, this.onMenu});
+  final String group; // food | shops
+  final VoidCallback? onMenu;
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _scroll = ScrollController();
+  bool _showTop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final show = _scroll.offset > 600;
+      if (show != _showTop) setState(() => _showTop = show);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Live<(List<Store>, List<Offer>, List<StoreCategory>, List<Address>, List<Area>, List<AppNotification>, PlatformSettings)>(
+    return Live<(List<Store>, List<Offer>, List<StoreCategory>, List<Address>, List<Area>, List<HomeBanner>, PlatformSettings)>(
       load: (b) async => (
         await b.stores(),
         await b.activeOffers(),
         await b.categories(),
         await b.myAddresses(),
         await b.areas(),
-        await b.notifications(),
+        await b.homeBanners(),
         await b.settings(),
       ),
       builder: (context, d) {
-        final (stores, offers, allCats, addresses, areas, notes, settings) = d;
+        final (stores, offers, allCats, addresses, areas, banners, settings) = d;
         if (selectedAddress.value == null && addresses.isNotEmpty) {
           selectedAddress.value = addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first);
         }
-        final unread = notes.where((n) => !n.read).length;
         final cats = allCats.where((c) => c.isActive).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-
-        return CustomScrollView(slivers: [
-          SliverAppBar(
-            pinned: true,
-            toolbarHeight: 64,
-            backgroundColor: Colors.white,
-            title: ValueListenableBuilder<Address?>(
-              valueListenable: selectedAddress,
-              builder: (context, a, _) => InkWell(
-                onTap: () => pickAddress(context),
-                child: Row(children: [
-                  const Icon(Icons.location_on, color: Brand.orange),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('موقع التوصيل', style: TextStyle(fontSize: 12, color: Brand.grey)),
-                      Text(
-                        a == null
-                            ? 'حدد عنوان التوصيل'
-                            : '${a.label} · ${areas.where((x) => x.id == a.areaId).firstOrNull?.name ?? ''}',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ]),
-                  ),
-                  const Icon(Icons.keyboard_arrow_down),
-                ]),
-              ),
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'بحث',
-                icon: const Icon(Icons.search),
-                onPressed: () => openSearch(context),
-              ),
-              IconButton(
-                icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_none)),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-              ),
-            ],
+        return Stack(children: [
+          ValueListenableBuilder<Address?>(
+            valueListenable: selectedAddress,
+            builder: (context, _, __) => CustomScrollView(controller: _scroll, slivers: [
+              _header(context, areas),
+              ..._sections(context, stores, offers, cats, banners, settings),
+              const SliverToBoxAdapter(child: SizedBox(height: 90)),
+            ]),
           ),
-          SliverToBoxAdapter(
-            child: ValueListenableBuilder<String>(
-              valueListenable: browseGroup,
-              builder: (context, group, _) => Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Row(children: [
-                  Expanded(
-                    child: _GroupSwitch(group: group, onChanged: (g) => browseGroup.value = g),
-                  ),
-                  const SizedBox(width: 8),
-                  _ParcelButton(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParcelScreen()))),
-                ]),
-              ),
+          // support (left in Arabic) and back-to-top (right)
+          PositionedDirectional(
+            end: 16,
+            bottom: 16,
+            child: FloatingActionButton(
+              heroTag: 'support-${widget.group}',
+              backgroundColor: Brand.orange,
+              foregroundColor: Colors.white,
+              shape: const CircleBorder(),
+              tooltip: 'الدعم',
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())),
+              child: const Icon(Icons.support_agent, size: 30),
             ),
           ),
-          SliverToBoxAdapter(child: _SearchBar(onTap: () => openSearch(context))),
-          ValueListenableBuilder2(
-            listenable: Listenable.merge([browseGroup, selectedAddress]),
-            builder: (context) => SliverMainAxisGroup(
-              slivers: _sections(context, browseGroup.value, stores, offers, cats, settings),
+          if (_showTop)
+            PositionedDirectional(
+              start: 16,
+              bottom: 20,
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(side: BorderSide(color: Brand.orange, width: 1.5)),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Curves.easeOut),
+                  child: const SizedBox(width: 48, height: 48, child: Icon(Icons.arrow_upward, color: Brand.orange)),
+                ),
+              ),
             ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ]);
       },
     );
   }
 
-  /// The owner's order: restaurants get «شو جاي عبالك اليوم؟» and the sponsored
-  /// row; both groups then get new, near you, one row per section, coming soon.
-  List<Widget> _sections(BuildContext context, String group, List<Store> all, List<Offer> offers,
-      List<StoreCategory> allCats, PlatformSettings settings) {
+  Widget _header(BuildContext context, List<Area> areas) => SliverAppBar(
+        pinned: true,
+        toolbarHeight: 72,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 1,
+        shadowColor: Colors.black26,
+        automaticallyImplyLeading: false,
+        titleSpacing: 4,
+        title: Row(children: [
+          IconButton(icon: const Icon(Icons.menu, size: 28), tooltip: 'القائمة', onPressed: widget.onMenu),
+          Expanded(
+            child: Center(
+              child: ValueListenableBuilder<Address?>(
+                valueListenable: selectedAddress,
+                builder: (context, a, _) => InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () => pickAddress(context),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 260),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: Colors.black.withValues(alpha: .12)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.location_on, color: Brand.orange),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(a == null ? 'حدد موقع التوصيل' : a.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                          if (a != null)
+                            Text(areas.where((x) => x.id == a.areaId).firstOrNull?.name ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5, color: Brand.grey)),
+                        ]),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.keyboard_arrow_down),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(icon: const Icon(Icons.search, size: 28), tooltip: 'بحث', onPressed: () => openSearch(context)),
+        ]),
+      );
+
+  List<Widget> _sections(BuildContext context, List<Store> all, List<Offer> offers, List<StoreCategory> allCats,
+      List<HomeBanner> allBanners, PlatformSettings settings) {
+    final group = widget.group;
+    final food = group == 'food';
     final cats = allCats.where((c) => c.group == group).toList();
     final catGroup = {for (final c in allCats) c.id: c.group};
     final inGroup = all.where((s) => (catGroup[s.categoryId] ?? 'food') == group).toList();
     final live = inGroup.where((s) => !s.isComingSoon).toList()
       ..sort((a, b) => (b.isOpen ? 1 : 0).compareTo(a.isOpen ? 1 : 0));
     final soon = inGroup.where((s) => s.isComingSoon).toList();
-    final food = group == 'food';
-    final groupOffers = offers.where((o) => live.any((s) => s.id == o.storeId)).toList();
+    final banners = allBanners.where((b) => b.showsIn(group)).toList();
+    final best = <String, double>{};
+    for (final o in offers) {
+      if (o.discountPct > (best[o.storeId] ?? 0)) best[o.storeId] = o.discountPct;
+    }
 
     void open(Store s) => s.isComingSoon
         ? ScaffoldMessenger.of(context).showSnackBar(
@@ -126,67 +183,110 @@ class HomeScreen extends StatelessWidget {
         : Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(storeId: s.id)));
     void openCat(StoreCategory c) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryScreen(category: c)));
+    void openList(String title, List<Store> list) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => StoreListScreen(title: title, stores: list, offers: best)));
+    void openBanner(HomeBanner b) {
+      final s = all.where((x) => x.id == b.storeId).firstOrNull;
+      if (s != null) open(s);
+    }
 
-    Widget row(List<Store> list, {bool big = false, bool sponsored = false}) => SliverToBoxAdapter(
-          child: SizedBox(
-            height: big ? 170 : 150,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-              for (final s in list) StoreCard(store: s, big: big, sponsored: sponsored, onTap: () => open(s)),
-            ]),
-          ),
-        );
+    Widget tile(Store s, {double? width}) =>
+        StoreTile(store: s, width: width, discountPct: best[s.id] ?? 0, newDays: settings.newStoreDays, onTap: () => open(s));
+    Widget row(List<Store> list) => StoreRowList(children: [for (final s in list) tile(s, width: 200)]);
 
     final featured = live.where((s) => s.isFeatured).toList();
     final fresh = live.where((s) => s.isNewWithin(settings.newStoreDays)).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final near = _nearYou(live);
+    final withOffers = live.where((s) => best.containsKey(s.id)).toList();
 
     return [
-      SliverToBoxAdapter(child: SectionTitle(food ? 'شو جاي عبالك اليوم؟' : 'شو بدك تشتري اليوم؟')),
+      if (banners.isNotEmpty) SliverToBoxAdapter(child: BannerCarousel(banners: banners, onTap: openBanner)),
       SliverToBoxAdapter(
-        child: SizedBox(
-          height: _CategoryTile.height(context),
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-            for (final c in cats) _CategoryTile(label: c.name, icon: L.icon(c.icon), onTap: () => openCat(c)),
+        child: HomeBand(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            HomeSectionTitle(food ? 'شو جاي عبالك اليوم؟ 🤔' : 'شو بدك تشتري اليوم؟ 🛍️'),
+            SizedBox(
+              height: CategoryTile.height(context),
+              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+                if (withOffers.isNotEmpty)
+                  CategoryTile(
+                      label: 'عروض وخصومات', icon: Icons.percent, onTap: () => openList('عروض وخصومات', withOffers)),
+                CategoryTile(
+                  label: 'توصيل طرد',
+                  icon: Icons.inventory_2_outlined,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParcelScreen())),
+                ),
+                for (final c in cats)
+                  CategoryTile(label: c.name, imageUrl: c.imageUrl, icon: L.icon(c.icon), onTap: () => openCat(c)),
+              ]),
+            ),
           ]),
         ),
       ),
-      if (food && featured.isNotEmpty) ...[
-        const SliverToBoxAdapter(
-            child: SectionTitle('مطاعم مقترحة', trailing: Pill('ممول', color: Brand.grey, icon: Icons.campaign_outlined))),
-        row(featured, big: true, sponsored: true),
-      ],
-      if (groupOffers.isNotEmpty) ...[
-        const SliverToBoxAdapter(child: SectionTitle('عروض لا تفوّت!')),
+      if (featured.isNotEmpty)
         SliverToBoxAdapter(
-          child: SizedBox(
-            height: 130,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-              for (final o in groupOffers)
-                _OfferCard(offer: o, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(storeId: o.storeId)))),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            padding: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 10)],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeSectionTitle(food ? 'مطاعم مقترحة' : 'متاجر مقترحة', subtitle: 'مموّل'),
+              row(featured),
             ]),
           ),
         ),
-      ],
-      if (fresh.isNotEmpty) ...[
-        SliverToBoxAdapter(child: SectionTitle('جديد في ${Brand.name}', subtitle: 'فرصتك لتجربة أماكن جديدة')),
-        row(fresh),
-      ],
-      if (near.isNotEmpty) ...[
-        const SliverToBoxAdapter(child: SectionTitle('قريب منك')),
-        row(near),
-      ],
-      for (final c in cats)
-        if (live.any((s) => s.inCategory(c.id))) ...[
-          SliverToBoxAdapter(
-            child: SectionTitle(c.name, trailing: TextButton(onPressed: () => openCat(c), child: const Text('عرض الكل'))),
+      if (banners.length > 1)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: AspectRatio(aspectRatio: 16 / 6, child: BannerImage(banner: banners.last, onTap: () => openBanner(banners.last))),
           ),
-          row(live.where((s) => s.inCategory(c.id)).toList()),
-        ],
-      if (soon.isNotEmpty) ...[
-        SliverToBoxAdapter(child: SectionTitle('قريبًا في ${Brand.name}', subtitle: 'متاجر بتنضم لنا قريبًا')),
-        row(soon),
-      ],
+        ),
+      if (fresh.isNotEmpty)
+        SliverToBoxAdapter(
+          child: HomeBand(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeSectionTitle('جديد في ${Brand.name}'),
+              row(fresh),
+            ]),
+          ),
+        ),
+      if (near.isNotEmpty)
+        SliverToBoxAdapter(
+          child: HomeBand(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const HomeSectionTitle('قريب منك'),
+              row(near),
+            ]),
+          ),
+        ),
+      for (final c in cats)
+        if (live.any((s) => s.inCategory(c.id)))
+          SliverToBoxAdapter(
+            child: Builder(builder: (context) {
+              final list = live.where((s) => s.inCategory(c.id)).toList();
+              return HomeBand(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  HomeSectionTitle(c.name, onSeeAll: list.length > 1 ? () => openCat(c) : null),
+                  if (food) StoreGrid(count: list.length, itemBuilder: (i) => tile(list[i])) else row(list),
+                ]),
+              );
+            }),
+          ),
+      if (soon.isNotEmpty)
+        SliverToBoxAdapter(
+          child: HomeBand(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeSectionTitle('قريبًا في ${Brand.name}'),
+              row(soon),
+            ]),
+          ),
+        ),
       if (live.isEmpty && soon.isEmpty)
         const SliverToBoxAdapter(
           child: Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ما في متاجر هون بعد', style: TextStyle(color: Brand.grey)))),
@@ -217,171 +317,6 @@ double _km(double lat1, double lng1, double lat2, double lng2) {
   final dLat = (lat2 - lat1) * pi / 180, dLng = (lng2 - lng1) * pi / 180;
   final h = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * pi / 180) * cos(lat2 * pi / 180) * sin(dLng / 2) * sin(dLng / 2);
   return 2 * r * asin(sqrt(h));
-}
-
-/// Rebuilds its child when [listenable] changes.
-class ValueListenableBuilder2 extends StatelessWidget {
-  const ValueListenableBuilder2({super.key, required this.listenable, required this.builder});
-  final Listenable listenable;
-  final WidgetBuilder builder;
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(listenable: listenable, builder: (context, _) => builder(context));
-}
-
-class _GroupSwitch extends StatelessWidget {
-  const _GroupSwitch({required this.group, required this.onChanged});
-  final String group;
-  final ValueChanged<String> onChanged;
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(16)),
-        child: Row(children: [
-          for (final (key, label, icon) in [('food', 'مطاعم', Icons.restaurant), ('shops', 'متاجر', Icons.storefront)])
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(key),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: group == key ? Brand.orange : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(icon, size: 20, color: group == key ? Colors.white : Brand.black),
-                    const SizedBox(width: 6),
-                    Text(label,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 16, color: group == key ? Colors.white : Brand.black)),
-                  ]),
-                ),
-              ),
-            ),
-        ]),
-      );
-}
-
-class _ParcelButton extends StatelessWidget {
-  const _ParcelButton({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(16)),
-          child: const Column(children: [
-            Icon(Icons.inventory_2_outlined, color: Brand.orange, size: 20),
-            Text('طرد', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-          ]),
-        ),
-      );
-}
-
-void openSearch(BuildContext context) =>
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
-
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        child: Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.black.withValues(alpha: 0.08))),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              child: Row(children: [
-                Icon(Icons.search, color: Brand.grey),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text('ابحث عن متجر أو مطعم',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Brand.grey, fontSize: 15)),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      );
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.label, required this.icon, required this.onTap});
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  static const _font = 12.5, _lineHeight = 1.25;
-
-  /// Room for the icon and two lines of label at the phone's text size.
-  static double height(BuildContext context) =>
-      12 + 62 + 6 + MediaQuery.textScalerOf(context).scale(_font) * _lineHeight * 2 + 10;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 88,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-            child: Column(children: [
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(18)),
-                child: Icon(icon, color: Brand.orange, size: 30),
-              ),
-              const SizedBox(height: 6),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: _font, fontWeight: FontWeight.w700, height: _lineHeight)),
-            ]),
-          ),
-        ),
-      );
-}
-
-class _OfferCard extends StatelessWidget {
-  const _OfferCard({required this.offer, required this.onTap});
-  final Offer offer;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            width: 290,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Brand.black, borderRadius: BorderRadius.circular(18)),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(offer.storeName ?? '', style: const TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
-                  Text(offer.title, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-                  Text('حتى ${L.date(offer.endsAt)}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                ]),
-              ),
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: Brand.orange,
-                child: Text('${offer.discountPct.toStringAsFixed(0)}%',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-              ),
-            ]),
-          ),
-        ),
-      );
 }
 
 /// Store as a card (home screen). [big] = featured stores.

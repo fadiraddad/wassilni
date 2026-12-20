@@ -129,6 +129,7 @@ class StoreCategory {
   final String slug;
   final String name;
   final String? icon; // a name from L.icons
+  final String? imageUrl; // photo on the home tile (icon is the fallback)
   final String group;
   final int sortOrder;
   final bool isActive;
@@ -137,6 +138,7 @@ class StoreCategory {
     required this.slug,
     required this.name,
     this.icon,
+    this.imageUrl,
     this.group = 'food',
     this.sortOrder = 0,
     this.isActive = true,
@@ -146,17 +148,21 @@ class StoreCategory {
         slug: j['slug'],
         name: j['name'],
         icon: j['icon'],
+        imageUrl: j['image_url'],
         group: j['group_key'] ?? 'food',
         sortOrder: j['sort_order'] ?? 0,
         isActive: j['is_active'] ?? true,
       );
   Map<String, dynamic> toJson() =>
-      {'slug': slug, 'name': name, 'icon': icon, 'group_key': group, 'sort_order': sortOrder, 'is_active': isActive};
-  StoreCategory copyWith({String? name, String? icon, String? group, int? sortOrder, bool? isActive}) => StoreCategory(
+      {'slug': slug, 'name': name, 'icon': icon, 'image_url': imageUrl, 'group_key': group, 'sort_order': sortOrder, 'is_active': isActive};
+  StoreCategory copyWith(
+          {String? name, String? icon, String? imageUrl, bool clearImage = false, String? group, int? sortOrder, bool? isActive}) =>
+      StoreCategory(
         id: id,
         slug: slug,
         name: name ?? this.name,
         icon: icon ?? this.icon,
+        imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
         group: group ?? this.group,
         sortOrder: sortOrder ?? this.sortOrder,
         isActive: isActive ?? this.isActive,
@@ -188,6 +194,7 @@ class Store {
   final bool hoursEnabled; // opens and closes by itself on its weekly hours
   final DateTime? busyUntil; // «مشغول» until then (not taking orders)
   final DateTime? opensAt; // closed now; opens by itself then (from the store's hours)
+  final DateTime? closesAt; // open now; closes by itself then (null: no hours, or open all day)
   // admin-only
   final String? phone;
   final String? addressText;
@@ -221,6 +228,7 @@ class Store {
     this.hoursEnabled = false,
     this.busyUntil,
     this.opensAt,
+    this.closesAt,
     this.phone,
     this.addressText,
     this.ownerId,
@@ -243,6 +251,26 @@ class Store {
     final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
     final day = switch (days) { 0 => 'اليوم', 1 => 'بكرا', _ => L.date(t) };
     return 'المتجر مغلق حاليًا، وبيفتح $day الساعة ${L.time(t)}.';
+  }
+
+  /// Closes within the hour (store card shows «يغلق قريبًا»).
+  bool get closingSoon => isOpen && closesAt != null && closesAt!.difference(DateTime.now()).inMinutes <= 60;
+
+  /// Short line for store cards: «مفتوح حتى 22:00», «يغلق قريبًا الساعة 15:00»,
+  /// «مشغول حتى 14:30», «مغلق · بيفتح بكرا 09:00».
+  ({String label, String? detail, String status}) get hoursLine {
+    if (isComingSoon) return (label: 'قريبًا', detail: null, status: 'soon');
+    if (isBusy) return (label: 'مشغول', detail: 'حتى ${L.time(busyUntil!)}', status: 'busy');
+    if (isOpen) {
+      if (closingSoon) return (label: 'يغلق قريبًا', detail: 'الساعة ${L.time(closesAt!)}', status: 'soon');
+      return (label: 'مفتوح', detail: closesAt == null ? null : 'حتى ${L.time(closesAt!)}', status: 'open');
+    }
+    final t = opensAt;
+    if (t == null) return (label: 'مغلق', detail: null, status: 'closed');
+    final now = DateTime.now();
+    final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final day = switch (days) { 0 => '', 1 => 'بكرا ', _ => '${L.date(t)} ' };
+    return (label: 'مغلق', detail: 'بيفتح $day${L.time(t)}', status: 'closed');
   }
 
   bool get isNew => isNewWithin(30);
@@ -279,6 +307,7 @@ class Store {
         hoursEnabled: j['hours_enabled'] ?? false,
         busyUntil: _dt(j['busy_until']),
         opensAt: _dt(j['opens_at'] ?? j['closed_until']),
+        closesAt: _dt(j['closes_at']),
         phone: j['phone'],
         addressText: j['address_text'],
         ownerId: j['owner_id'],
@@ -310,6 +339,7 @@ class Store {
     int? completedOrders,
     DateTime? busyUntil,
     DateTime? opensAt,
+    DateTime? closesAt,
     bool clearStatus = false,
     String? logoUrl,
     bool clearLogo = false,
@@ -339,12 +369,77 @@ class Store {
         hoursEnabled: hoursEnabled,
         busyUntil: clearStatus ? null : (busyUntil ?? this.busyUntil),
         opensAt: clearStatus ? null : (opensAt ?? this.opensAt),
+        closesAt: clearStatus ? null : (closesAt ?? this.closesAt),
         phone: phone ?? this.phone,
         addressText: addressText ?? this.addressText,
         ownerId: ownerId,
         commissionPct: clearCommission ? null : (commissionPct ?? this.commissionPct),
         lat: lat,
         lng: lng,
+      );
+}
+
+/// An ad banner on the customer home (sliding at the top, and between sections).
+class HomeBanner {
+  final String id;
+  final String imageUrl;
+  final String? title;
+  final String? storeId; // tapping opens this store
+  final String group; // food | shops | all
+  final int sortOrder;
+  final bool isActive;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  const HomeBanner({
+    required this.id,
+    required this.imageUrl,
+    this.title,
+    this.storeId,
+    this.group = 'food',
+    this.sortOrder = 0,
+    this.isActive = true,
+    this.startsAt,
+    this.endsAt,
+  });
+  bool showsIn(String g) => group == 'all' || group == g;
+  bool get isLive {
+    final now = DateTime.now();
+    return isActive && (startsAt == null || !startsAt!.isAfter(now)) && (endsAt == null || endsAt!.isAfter(now));
+  }
+
+  factory HomeBanner.fromJson(Map<String, dynamic> j) => HomeBanner(
+        id: j['id'],
+        imageUrl: j['image_url'],
+        title: j['title'],
+        storeId: j['store_id'],
+        group: j['group_key'] ?? 'food',
+        sortOrder: j['sort_order'] ?? 0,
+        isActive: j['is_active'] ?? true,
+        startsAt: _dt(j['starts_at']),
+        endsAt: _dt(j['ends_at']),
+      );
+  Map<String, dynamic> toJson() => {
+        'image_url': imageUrl,
+        'title': title,
+        'store_id': storeId,
+        'group_key': group,
+        'sort_order': sortOrder,
+        'is_active': isActive,
+        'starts_at': startsAt?.toUtc().toIso8601String(),
+        'ends_at': endsAt?.toUtc().toIso8601String(),
+      };
+  HomeBanner copyWith(
+          {String? imageUrl, String? title, String? storeId, bool clearStore = false, String? group, int? sortOrder, bool? isActive}) =>
+      HomeBanner(
+        id: id,
+        imageUrl: imageUrl ?? this.imageUrl,
+        title: title ?? this.title,
+        storeId: clearStore ? null : (storeId ?? this.storeId),
+        group: group ?? this.group,
+        sortOrder: sortOrder ?? this.sortOrder,
+        isActive: isActive ?? this.isActive,
+        startsAt: startsAt,
+        endsAt: endsAt,
       );
 }
 
@@ -1025,6 +1120,8 @@ class PlatformSettings {
   String modifiedOrderTimeoutAction; // cancel | keep_original
   int freeOffersPer30Days;
   int newStoreDays; // «جديد في وصّللي»
+  String workingHours; // «ساعات العمل» in the customer menu, e.g. 08:00 - 02:00
+  String termsText; // terms and privacy shown to customers
 
   PlatformSettings({
     this.platformName = Brand.name,
@@ -1051,6 +1148,8 @@ class PlatformSettings {
     this.modifiedOrderTimeoutAction = 'cancel',
     this.freeOffersPer30Days = 1,
     this.newStoreDays = 30,
+    this.workingHours = '08:00 - 02:00',
+    this.termsText = '',
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
@@ -1078,6 +1177,8 @@ class PlatformSettings {
         modifiedOrderTimeoutAction: j['modified_order_timeout_action'] ?? 'cancel',
         freeOffersPer30Days: j['free_offers_per_30_days'] ?? 1,
         newStoreDays: j['new_store_days'] ?? 30,
+        workingHours: j['working_hours'] ?? '08:00 - 02:00',
+        termsText: j['terms_text'] ?? '',
       );
 
   Map<String, dynamic> toJson() => {
@@ -1105,6 +1206,8 @@ class PlatformSettings {
         'modified_order_timeout_action': modifiedOrderTimeoutAction,
         'free_offers_per_30_days': freeOffersPer30Days,
         'new_store_days': newStoreDays,
+        'working_hours': workingHours,
+        'terms_text': termsText,
       };
 
   PlatformSettings copy() => PlatformSettings.fromJson(toJson());

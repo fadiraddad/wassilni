@@ -35,6 +35,8 @@ class _FormState extends State<_Form> {
   late final _holdMin = TextEditingController(text: '${s.modifiedOrderTimeoutMinutes}');
   late final _freeOffers = TextEditingController(text: '${s.freeOffersPer30Days}');
   late final _newDays = TextEditingController(text: '${s.newStoreDays}');
+  late final _hours = TextEditingController(text: s.workingHours);
+  late final _terms = TextEditingController(text: s.termsText);
 
   static String _n(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : '$v';
 
@@ -44,6 +46,8 @@ class _FormState extends State<_Form> {
       ..slogan = _slogan.text.trim()
       ..supportWhatsapp = _whatsapp.text.trim()
       ..supportMessage = _support.text.trim()
+      ..workingHours = _hours.text.trim()
+      ..termsText = _terms.text.trim()
       ..storeCommissionPct = double.tryParse(_commission.text) ?? s.storeCommissionPct
       ..courierPlatformPctOwn = double.tryParse(_own.text) ?? s.courierPlatformPctOwn
       ..courierPlatformPctCompany = double.tryParse(_company.text) ?? s.courierPlatformPctCompany
@@ -91,6 +95,20 @@ class _FormState extends State<_Form> {
             _field(_slogan, 'الشعار'),
             _field(_whatsapp, 'رقم واتساب الإدارة', helper: 'يظهر للزبائن في «المساعدة والدعم»، ويتغير بدون تحديث التطبيق'),
             _field(_support, 'رسالة الدعم'),
+            _field(_hours, 'ساعات عمل التوصيل',
+                helper: 'بتطلع للزبون بالقائمة الجانبية، مثال: 08:00 - 02:00. اتركها فاضية لإخفائها'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TextField(
+                controller: _terms,
+                minLines: 4,
+                maxLines: 12,
+                decoration: const InputDecoration(
+                    labelText: 'الشروط والأحكام وسياسة الخصوصية',
+                    helperText: 'بتطلع للزبون بـ«المستندات القانونية»',
+                    alignLabelWithHint: true),
+              ),
+            ),
           ]),
           _group('العمولات والنسب', [
             _field(_commission, 'عمولة المتاجر الافتراضية %', number: true, helper: 'تُحسب على قيمة المنتجات بعد الخصم، ولا تُحسب على التوصيل'),

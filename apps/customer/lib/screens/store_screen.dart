@@ -25,6 +25,29 @@ class StoreScreen extends StatelessWidget {
                   expandedHeight: 210,
                   backgroundColor: Colors.white,
                   flexibleSpace: FlexibleSpaceBar(background: _Header(store: store)),
+                  actions: [
+                    ListenableBuilder(
+                      listenable: favorites,
+                      builder: (context, _) {
+                        final fav = favorites.has(store.id);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: IconButton.filled(
+                            style: IconButton.styleFrom(backgroundColor: Colors.white),
+                            tooltip: fav ? 'شيل من المفضلة' : 'ضيف للمفضلة',
+                            icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? Brand.danger : Brand.black),
+                            onPressed: () {
+                              favorites.toggle(store.id);
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(SnackBar(
+                                    content: Text(fav ? 'انشال من المحلات المفضلة' : 'انضاف للمحلات المفضلة ❤️')));
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                   bottom: sections.length > 1
                       ? TabBar(
                           isScrollable: true,

@@ -49,8 +49,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 padding: const EdgeInsets.all(12),
                 child: Text(
                   _group == 'food'
-                      ? 'ترتيب صفحة المطاعم عند الزبون: شو جاي عبالك اليوم؟ ← مطاعم مقترحة (ممول) ← جديد ← قريب منك ← الأقسام بالترتيب تحت ← قريبًا'
-                      : 'ترتيب صفحة المتاجر عند الزبون: شو بدك تشتري اليوم؟ ← جديد ← قريب منك ← الأقسام بالترتيب تحت ← قريبًا',
+                      ? 'ترتيب صفحة المطاعم عند الزبون: البانرات ← مربعات الأقسام بصورها ← مقترحة (ممول) ← بانر ← جديد ← قريب منك ← الأقسام بالترتيب تحت ← قريبًا'
+                      : 'ترتيب صفحة المتاجر عند الزبون: البانرات ← مربعات الأقسام بصورها ← مقترحة (ممول) ← بانر ← جديد ← قريب منك ← الأقسام بالترتيب تحت ← قريبًا',
                   style: const TextStyle(color: Brand.grey),
                 ),
               ),
@@ -76,10 +76,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.drag_indicator, color: Brand.grey),
                           const SizedBox(width: 8),
-                          CircleAvatar(
-                            backgroundColor: c.isActive ? Brand.orangeSoft : Brand.surface,
-                            child: Icon(L.icon(c.icon), color: c.isActive ? Brand.orange : Brand.grey),
-                          ),
+                          c.imageUrl != null
+                              ? ProductThumb(c.imageUrl, size: 40, radius: 20)
+                              : CircleAvatar(
+                                  backgroundColor: c.isActive ? Brand.orangeSoft : Brand.surface,
+                                  child: Icon(L.icon(c.icon), color: c.isActive ? Brand.orange : Brand.grey),
+                                ),
                         ]),
                       ),
                       title: Text(c.name,
@@ -123,6 +125,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     final name = TextEditingController(text: c?.name);
     var icon = c?.icon ?? 'storefront';
     var group = c?.group ?? _group;
+    String? image = c?.imageUrl;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -143,6 +146,35 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   selected: {group},
                   onSelectionChanged: (v) => set(() => group = v.first),
                 ),
+                const SizedBox(height: 12),
+                const Text('صورة القسم', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Row(children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      final b = ctx.backend;
+                      final url = await pickAndUpload(ctx,
+                          maxWidth: 500, upload: (bytes, type) => b.uploadHomeImage('sections', bytes, contentType: type));
+                      if (url != null) set(() => image = url);
+                    },
+                    child: image != null
+                        ? ProductThumb(image, size: 72, radius: 12)
+                        : Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(12)),
+                            child: const Icon(Icons.add_photo_alternate_outlined, color: Brand.orange),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(image == null ? 'اضغط لإضافة صورة. بدون صورة بتطلع الأيقونة.' : 'اضغط على الصورة لتغييرها',
+                        style: const TextStyle(color: Brand.grey)),
+                  ),
+                  if (image != null)
+                    TextButton(onPressed: () => set(() => image = null), child: const Text('إزالة')),
+                ]),
                 const SizedBox(height: 12),
                 const Text('الأيقونة', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
@@ -180,9 +212,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
             name: name.text,
             icon: icon,
             group: group,
+            imageUrl: image,
             sortOrder: 9000, // new sections go to the end
           )
-        : c.copyWith(name: name.text, icon: icon, group: group);
+        : c.copyWith(name: name.text, icon: icon, group: group, imageUrl: image, clearImage: image == null);
     await runAction(context, () => context.backend.saveCategory(saved), success: 'تم الحفظ');
   }
 }

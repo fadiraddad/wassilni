@@ -536,6 +536,40 @@ exception when others then
 end $$;
 reset role;
 
+-- ---------- home layout: banners, section photos, open until ----------
+select pg_temp.as_user(:owner1);
+select public.store_save_hours(:store1, true,
+  '[{"weekday":0,"opens":"09:00","closes":"23:00"},{"weekday":4,"opens":"18:00","closes":"02:00"},
+    {"weekday":6,"opens":"00:00","closes":"00:00"}]');
+reset role;
+select pg_temp.check(public.store_closes_at(:store1, '2026-12-20 10:00+02') = '2026-12-20 23:00+02', 'open until 23:00 today');
+select pg_temp.check(public.store_closes_at(:store1, '2026-12-24 20:00+02') = '2026-12-25 02:00+02', 'late hours close after midnight');
+select pg_temp.check(public.store_closes_at(:store1, '2026-12-25 01:00+02') = '2026-12-25 02:00+02', 'still in last night''s hours');
+select pg_temp.check(public.store_closes_at(:store1, '2026-12-20 23:30+02') is null, 'no closing time outside the hours');
+select pg_temp.check(public.store_closes_at(:store1, '2026-12-26 12:00+02') is null, 'open all day has no closing time');
+select pg_temp.as_user(:owner1);
+select public.store_save_hours(:store1, false, '[]');
+reset role;
+select pg_temp.as_user(:admin);
+update store_categories set image_url = 'https://x.supabase.co/storage/v1/object/public/home-images/sections/a.jpg'
+  where slug = 'restaurants';
+insert into home_banners(image_url, title, store_id, sort_order) values
+  ('https://x.supabase.co/storage/v1/object/public/home-images/banners/a.jpg', 'عرض', :store1, 1);
+insert into home_banners(image_url, title, is_active) values
+  ('https://x.supabase.co/storage/v1/object/public/home-images/banners/b.jpg', 'مخفي', false);
+reset role;
+select pg_temp.as_user(:customer);
+select pg_temp.check((select count(*) from home_banners) = 1, 'customers see only active banners');
+select pg_temp.check((select image_url is not null from store_categories where slug = 'restaurants'), 'customers see the section photo');
+do $$ begin
+  insert into home_banners(image_url) values ('https://evil.example/x.jpg');
+  raise exception 'FAILED: a customer added a banner';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  customers cannot add banners';
+end $$;
+reset role;
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),

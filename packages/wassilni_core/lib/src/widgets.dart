@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -374,4 +376,17 @@ Future<void> changePhoto(BuildContext context, {required String? current, requir
     final type = switch (x.mimeType) { 'image/png' => 'image/png', 'image/webp' => 'image/webp', _ => 'image/jpeg' };
     await save(await b.uploadMyPhoto(bytes, contentType: type));
   }, success: 'تم تحديث الصورة');
+}
+
+/// Picks a photo from the device and uploads it with [upload]. Returns its address, or null.
+Future<String?> pickAndUpload(BuildContext context,
+    {required Future<String> Function(Uint8List bytes, String contentType) upload, double maxWidth = 1200}) async {
+  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: maxWidth, imageQuality: 82);
+  if (x == null || !context.mounted) return null;
+  String? url;
+  await runAction(context, () async {
+    final type = switch (x.mimeType) { 'image/png' => 'image/png', 'image/webp' => 'image/webp', _ => 'image/jpeg' };
+    url = await upload(await x.readAsBytes(), type);
+  });
+  return url;
 }
