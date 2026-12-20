@@ -60,7 +60,7 @@ jobs:
         run: |
           if [ "$HAS_FIREBASE" != true ]; then echo "No FIREBASE_SERVICE_ACCOUNT secret yet: push notifications stay off."; exit 0; fi
           REF=$(printf '%s' "$PROJECT" | sed -E 's#^https?://##; s#^supabase\.com/dashboard/project/##; s#\.supabase\.co.*$##; s#[/?].*$##')
-          supabase functions deploy push --project-ref "$REF" --no-verify-jwt --use-api
+          supabase functions deploy push --project-ref "$REF" --no-verify-jwt --use-api --yes
       - id: setup
         if: steps.check.outputs.ready == 'true'
         env:
