@@ -257,7 +257,7 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
                 TextField(
                         controller: commission,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'عمولة خاصة %', helperText: 'فارغ = النسبة العامة')),
+                        decoration: const InputDecoration(labelText: 'عمولة خاصة %', helperText: 'اتركها فاضية لتنطبق العمولة العامة للمنصة', helperMaxLines: 2)),
               ]),
               const SizedBox(height: 12),
               const Align(
