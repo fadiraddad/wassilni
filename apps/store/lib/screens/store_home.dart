@@ -7,6 +7,7 @@ import 'history_tab.dart';
 import 'menu_tab.dart';
 import 'orders_tab.dart';
 import 'request_courier_screen.dart';
+import 'support_button.dart';
 
 /// Main screen of the store app: the store's open/closed switch and 4 tabs.
 class StoreHome extends StatelessWidget {
@@ -99,6 +100,13 @@ class _StoreShellState extends State<_StoreShell> {
 
   static String _when(DateTime t) => storeWhenText(t);
 
+  /// «حتى 22:00» under the status chip.
+  String? get _statusDetail => switch (store.status) {
+        'open' => store.closesAt == null ? null : 'حتى ${L.time(store.closesAt!)}',
+        'busy' => 'لحد ${L.time(store.busyUntil!)}',
+        _ => store.closedUntil == null ? null : 'بيفتح ${L.time(store.closedUntil!)}',
+      };
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -129,8 +137,12 @@ class _StoreShellState extends State<_StoreShell> {
                   color: Colors.white,
                   size: 18),
               label: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(switch (store.status) { 'open' => 'مفتوح', 'busy' => 'مشغول', _ => 'مغلق' },
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(switch (store.status) { 'open' => 'مفتوح', 'busy' => 'مشغول', _ => 'مغلق' },
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, height: 1.1)),
+                  if (_statusDetail != null)
+                    Text(_statusDetail!, style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.1)),
+                ]),
                 const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
               ]),
             ),
@@ -205,7 +217,12 @@ class _StoreShellState extends State<_StoreShell> {
               ]),
             ),
           ),
-        Expanded(child: IndexedStack(index: _tab, children: pages)),
+        Expanded(
+          child: Stack(children: [
+            Positioned.fill(child: IndexedStack(index: _tab, children: pages)),
+            const PositionedDirectional(start: 12, bottom: 20, child: StoreSupportButton()),
+          ]),
+        ),
       ]),
       floatingActionButton: _tab == 0
           ? FloatingActionButton.extended(
@@ -221,10 +238,10 @@ class _StoreShellState extends State<_StoreShell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'السجل'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات الحالية'),
+          NavigationDestination(icon: Icon(Icons.history), label: 'الطلبات السابقة'),
           NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'المنتجات'),
-          NavigationDestination(icon: Icon(Icons.store_outlined), selectedIcon: Icon(Icons.store), label: 'حسابي'),
+          NavigationDestination(icon: Icon(Icons.store_outlined), selectedIcon: Icon(Icons.store), label: 'صفحة المتجر'),
         ],
       ),
     );

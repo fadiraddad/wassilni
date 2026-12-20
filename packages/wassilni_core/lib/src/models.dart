@@ -191,6 +191,7 @@ class Store {
   final int completedOrders;
   final DateTime createdAt;
   final String? logoUrl;
+  final String? coverUrl; // wide photo at the top of the store page
   final bool hoursEnabled; // opens and closes by itself on its weekly hours
   final DateTime? busyUntil; // «مشغول» until then (not taking orders)
   final DateTime? opensAt; // closed now; opens by itself then (from the store's hours)
@@ -225,6 +226,7 @@ class Store {
     this.completedOrders = 0,
     required this.createdAt,
     this.logoUrl,
+    this.coverUrl,
     this.hoursEnabled = false,
     this.busyUntil,
     this.opensAt,
@@ -304,6 +306,7 @@ class Store {
         completedOrders: j['completed_orders'] ?? 0,
         createdAt: _dt(j['created_at']) ?? DateTime.now(),
         logoUrl: j['logo_url'],
+        coverUrl: j['cover_url'],
         hoursEnabled: j['hours_enabled'] ?? false,
         busyUntil: _dt(j['busy_until']),
         opensAt: _dt(j['opens_at'] ?? j['closed_until']),
@@ -343,6 +346,8 @@ class Store {
     bool clearStatus = false,
     String? logoUrl,
     bool clearLogo = false,
+    String? coverUrl,
+    bool clearCover = false,
   }) =>
       Store(
         id: id,
@@ -366,6 +371,7 @@ class Store {
         completedOrders: completedOrders ?? this.completedOrders,
         createdAt: createdAt,
         logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
+        coverUrl: clearCover ? null : (coverUrl ?? this.coverUrl),
         hoursEnabled: hoursEnabled,
         busyUntil: clearStatus ? null : (busyUntil ?? this.busyUntil),
         opensAt: clearStatus ? null : (opensAt ?? this.opensAt),
@@ -1359,9 +1365,12 @@ class MyStore {
   final double rating;
   final int completedOrders;
   final String? logoUrl;
+  final String? coverUrl;
   final bool hoursEnabled; // opens and closes by itself on its weekly hours
   final DateTime? busyUntil;
   final DateTime? closedUntil; // closed by hand; reopens by itself then
+  final DateTime? closesAt; // open now; closes by itself then
+  final int ratingCount;
   const MyStore({
     required this.id,
     required this.name,
@@ -1375,9 +1384,12 @@ class MyStore {
     this.rating = 0,
     this.completedOrders = 0,
     this.logoUrl,
+    this.coverUrl,
     this.hoursEnabled = false,
     this.busyUntil,
     this.closedUntil,
+    this.closesAt,
+    this.ratingCount = 0,
   });
   bool get isBusy => busyUntil != null && busyUntil!.isAfter(DateTime.now());
   /// open | busy | closed
@@ -1395,9 +1407,12 @@ class MyStore {
         rating: _d(j['rating_avg']),
         completedOrders: j['completed_orders'] ?? 0,
         logoUrl: j['logo_url'],
+        coverUrl: j['cover_url'],
         hoursEnabled: j['hours_enabled'] ?? false,
         busyUntil: _dt(j['busy_until']),
         closedUntil: _dt(j['closed_until']),
+        closesAt: _dt(j['closes_at']),
+        ratingCount: j['rating_count'] ?? 0,
       );
   MyStore copyWith({bool? isOpen}) => MyStore(
       id: id,
@@ -1412,9 +1427,37 @@ class MyStore {
       rating: rating,
       completedOrders: completedOrders,
       logoUrl: logoUrl,
+      coverUrl: coverUrl,
       hoursEnabled: hoursEnabled,
       busyUntil: busyUntil,
-      closedUntil: closedUntil);
+      closedUntil: closedUntil,
+      closesAt: closesAt,
+      ratingCount: ratingCount);
+}
+
+/// Store sales between two dates (delivered orders, products after discounts).
+class SalesReport {
+  final String unit; // hour | day | month
+  final int orders;
+  final double total;
+  final double cash;
+  final double card;
+  final int rejected;
+  final List<({String key, int orders, double total})> buckets;
+  const SalesReport(
+      {this.unit = 'day', this.orders = 0, this.total = 0, this.cash = 0, this.card = 0, this.rejected = 0, this.buckets = const []});
+  factory SalesReport.fromJson(Map<String, dynamic> j) => SalesReport(
+        unit: j['unit'] ?? 'day',
+        orders: (j['orders'] as num?)?.toInt() ?? 0,
+        total: _d(j['total']),
+        cash: _d(j['cash']),
+        card: _d(j['card']),
+        rejected: (j['rejected'] as num?)?.toInt() ?? 0,
+        buckets: [
+          for (final b in (j['buckets'] as List? ?? const []))
+            (key: '${b['k']}', orders: (b['orders'] as num?)?.toInt() ?? 0, total: _d(b['total'])),
+        ],
+      );
 }
 
 /// One day of a store's weekly hours. weekday: 0 = Sunday … 6 = Saturday; times "HH:mm".
