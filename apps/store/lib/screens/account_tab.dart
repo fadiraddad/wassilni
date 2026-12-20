@@ -12,7 +12,11 @@ class AccountTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(14), children: [
       Card(
         child: ListTile(
-          leading: const CircleAvatar(backgroundColor: Brand.orange, child: Icon(Icons.storefront, color: Colors.white)),
+          leading: PhotoCircle(store.logoUrl,
+              radius: 24,
+              icon: Icons.storefront,
+              onTap: () => changePhoto(context,
+                  current: store.logoUrl, save: (url) => context.backend.storeSetLogo(store.id, url))),
           title: Text(store.name, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text([store.areaName, store.addressText].whereType<String>().join(' · ')),
           trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -51,6 +55,25 @@ class AccountTab extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       const _AlarmVolumeCard(),
+      const SizedBox(height: 8),
+      Card(
+        child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.schedule),
+            title: const Text('مواعيد الدوام'),
+            subtitle: Text(store.hoursEnabled ? 'بيفتح ويسكّر لحاله حسب المواعيد' : 'مش مفعّلة'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreHoursScreen(storeId: store.id, hoursEnabled: store.hoursEnabled))),
+          ),
+          ListTile(
+            leading: PhotoCircle(user?.avatarUrl, radius: 18),
+            title: const Text('صورتي الشخصية'),
+            subtitle: Text(user?.name ?? ''),
+            trailing: const Icon(Icons.photo_camera_outlined),
+            onTap: () => changePhoto(context, current: user?.avatarUrl, save: context.backend.setMyAvatar),
+          ),
+        ]),
+      ),
       const SizedBox(height: 8),
       const SupportCard(),
       const SizedBox(height: 8),

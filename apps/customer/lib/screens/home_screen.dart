@@ -359,11 +359,15 @@ class StoreCard extends StatelessWidget {
                 width: double.infinity,
                 color: Brand.orangeSoft,
                 child: Stack(children: [
-                  Center(child: Icon(L.categoryIcon(s.categorySlug), size: big ? 44 : 34, color: Brand.orange)),
+                  if (s.logoUrl != null)
+                    Positioned.fill(child: LayoutBuilder(builder: (_, c) => ProductThumb(s.logoUrl, size: c.maxWidth, radius: 0)))
+                  else
+                    Center(child: Icon(L.categoryIcon(s.categorySlug), size: big ? 44 : 34, color: Brand.orange)),
                   if (s.isComingSoon)
                     const PositionedDirectional(top: 6, start: 6, child: Pill('قريبًا', color: Brand.orange, icon: Icons.schedule))
                   else if (!s.isOpen)
-                    const PositionedDirectional(top: 6, start: 6, child: Pill('مغلق', color: Brand.danger)),
+                    PositionedDirectional(
+                        top: 6, start: 6, child: Pill(s.statusLabel, color: s.isBusy ? Brand.orange : Brand.danger)),
                   if (sponsored) const PositionedDirectional(top: 6, end: 6, child: Pill('ممول')),
                 ]),
               ),
@@ -401,12 +405,7 @@ class StoreRow extends StatelessWidget {
           ? ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('${s.name} قريبًا في ${Brand.name}، بنخبرك أول ما يفتح')))
           : Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(storeId: s.id))),
-      leading: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(14)),
-        child: Icon(L.categoryIcon(s.categorySlug), color: Brand.orange),
-      ),
+      leading: ProductThumb(s.logoUrl, size: 52, radius: 14, icon: L.categoryIcon(s.categorySlug)),
       title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800)),
       subtitle: Text(s.isComingSoon
           ? '${s.description ?? ''} · $areaName'
@@ -415,7 +414,7 @@ class StoreRow extends StatelessWidget {
           ? const Pill('قريبًا', color: Brand.orange)
           : s.isOpen
               ? null
-              : const Pill('مغلق', color: Brand.danger),
+              : Pill(s.statusLabel, color: s.isBusy ? Brand.orange : Brand.danger),
     );
   }
 }

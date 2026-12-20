@@ -120,6 +120,12 @@ class _StoreCard extends StatelessWidget {
                     Text('$categoryName · $areaName', style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
                   ]),
                 ),
+                IconButton(
+                  tooltip: 'مواعيد الدوام',
+                  icon: Icon(Icons.schedule, color: s.hoursEnabled ? Brand.orange : null),
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => StoreHoursScreen(storeId: s.id, hoursEnabled: s.hoursEnabled, storeName: s.name))),
+                ),
                 IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => showStoreEditor(context, s)),
               ]),
               const SizedBox(height: 10),
@@ -127,7 +133,13 @@ class _StoreCard extends StatelessWidget {
                 if (!s.isApproved) const Pill('بانتظار الاعتماد', color: Brand.orange),
                 if (s.isSuspended) const Pill('موقوف', color: Brand.danger),
                 if (s.isApproved && !s.isSuspended)
-                  Pill(s.isOpen ? 'مفتوح' : 'مغلق', color: s.isOpen ? Brand.success : Brand.grey),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => changeStoreStatus(context,
+                        storeId: s.id, status: s.status, hoursEnabled: s.hoursEnabled, storeName: s.name),
+                    child: Pill('${s.statusLabel} ▾',
+                        color: s.isOpen ? Brand.success : (s.isBusy ? Brand.orange : Brand.grey)),
+                  ),
                 if (s.isFeatured) const Pill('ممول', color: Brand.orange, icon: Icons.campaign_outlined),
                 if (s.isComingSoon) const Pill('قريبًا', color: Brand.info, icon: Icons.schedule),
                 Pill('⭐ ${s.rating.toStringAsFixed(1)}', color: Brand.black),

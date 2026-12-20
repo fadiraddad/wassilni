@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'backend.dart';
 import 'labels.dart';
@@ -262,18 +263,21 @@ Future<bool> confirm(BuildContext context, String title, {String? body, String o
 /// A product's photo, rounded, with a plain placeholder when it has none.
 /// Handles both web addresses and the demo's in-memory `data:` addresses.
 class ProductThumb extends StatelessWidget {
-  const ProductThumb(this.url, {super.key, this.size = 56, this.radius = 12});
+  const ProductThumb(this.url,
+      {super.key, this.size = 56, this.radius = 12, this.icon = Icons.fastfood_outlined, this.background = Brand.orangeSoft});
   final String? url;
   final double size;
   final double radius;
+  final IconData icon;
+  final Color background;
 
   @override
   Widget build(BuildContext context) {
     final u = url;
     Widget placeholder() => Container(
-          color: Brand.orangeSoft,
+          color: background,
           alignment: Alignment.center,
-          child: Icon(Icons.fastfood_outlined, color: Brand.orange, size: size * .45),
+          child: Icon(icon, color: Brand.orange, size: size * .45),
         );
     Widget img;
     if (u == null || u.isEmpty) {
@@ -286,4 +290,88 @@ class ProductThumb extends StatelessWidget {
     }
     return ClipRRect(borderRadius: BorderRadius.circular(radius), child: SizedBox(width: size, height: size, child: img));
   }
+}
+
+
+/// A round photo (profile or store logo) with a fallback icon, from a web or `data:` address.
+class PhotoCircle extends StatelessWidget {
+  const PhotoCircle(this.url, {super.key, this.radius = 28, this.icon = Icons.person, this.onTap});
+  final String? url;
+  final double radius;
+  final IconData icon;
+  final VoidCallback? onTap; // shows a small camera badge when set
+
+  @override
+  Widget build(BuildContext context) {
+    final u = url;
+    ImageProvider? img;
+    if (u != null && u.isNotEmpty) {
+      img = u.startsWith('data:') ? MemoryImage(UriData.parse(u).contentAsBytes()) : NetworkImage(u);
+    }
+    final circle = CircleAvatar(
+      radius: radius,
+      backgroundColor: Brand.orange,
+      foregroundImage: img,
+      child: Icon(icon, color: Colors.white, size: radius),
+    );
+    if (onTap == null) return circle;
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(clipBehavior: Clip.none, children: [
+        circle,
+        PositionedDirectional(
+          bottom: -2,
+          end: -2,
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFEDEDED))),
+            child: const Icon(Icons.photo_camera, size: 14, color: Brand.orange),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Lets the person pick a photo from the phone, shrinks it, uploads it to their own folder
+/// and saves it with [save]. Offers «إزالة الصورة» when there is one.
+Future<void> changePhoto(BuildContext context, {required String? current, required Future<void> Function(String? url) save}) async {
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const Icon(Icons.photo_library_outlined),
+          title: const Text('اختيار صورة من الجهاز'),
+          onTap: () => Navigator.pop(ctx, 'gallery'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.photo_camera_outlined),
+          title: const Text('تصوير بالكاميرا'),
+          onTap: () => Navigator.pop(ctx, 'camera'),
+        ),
+        if (current != null)
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Brand.danger),
+            title: const Text('إزالة الصورة', style: TextStyle(color: Brand.danger)),
+            onTap: () => Navigator.pop(ctx, 'remove'),
+          ),
+      ]),
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+  if (choice == 'remove') {
+    await runAction(context, () => save(null), success: 'تمت إزالة الصورة');
+    return;
+  }
+  final x = await ImagePicker().pickImage(
+      source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 600, maxHeight: 600, imageQuality: 80);
+  if (x == null || !context.mounted) return;
+  final b = context.backend;
+  await runAction(context, () async {
+    final bytes = await x.readAsBytes();
+    final type = switch (x.mimeType) { 'image/png' => 'image/png', 'image/webp' => 'image/webp', _ => 'image/jpeg' };
+    await save(await b.uploadMyPhoto(bytes, contentType: type));
+  }, success: 'تم تحديث الصورة');
 }

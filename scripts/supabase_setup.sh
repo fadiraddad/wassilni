@@ -67,6 +67,9 @@ fi
 # (10 minutes at most). cron.schedule with the same name updates the job.
 sql "select cron.schedule('wassilni-order-reminders', '10 seconds', 'select public.remind_pending_orders(10, 10)');" >/dev/null \
   || echo "::warning::Could not schedule the new-order reminders (pg_cron)."
+# store opening hours, busy and closed-until: every minute
+sql "select cron.schedule('wassilni-store-hours', '* * * * *', 'select public.store_hours_tick()');" >/dev/null \
+  || echo "::warning::Could not schedule the store hours job (pg_cron)."
 sql "select jobname, schedule from cron.job order by 1" 2>/dev/null | jq -r '.[] | "   cron: \(.jobname) \(.schedule)"' || true
 
 if [[ -n "${ADMIN_PHONE:-}" ]]; then
