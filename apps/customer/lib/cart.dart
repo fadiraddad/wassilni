@@ -40,6 +40,13 @@ class Carts extends ChangeNotifier {
               ),
               l['qty'],
               notes: l['notes'],
+              size: l['size'] == null
+                  ? null
+                  : ProductSize(id: l['size_id'] ?? '', code: l['size'], price: (l['size_price'] as num).toDouble()),
+              addons: [
+                for (final a in (l['addons'] as List? ?? const []))
+                  StoreAddon(id: a['id'], storeId: e.key, name: a['name'], price: (a['price'] as num).toDouble())
+              ],
             ),
         ];
       }
@@ -64,6 +71,10 @@ class Carts extends ChangeNotifier {
                   'discount': l.product.discountPct,
                   'qty': l.quantity,
                   'notes': l.notes,
+                  if (l.size != null) ...{'size': l.size!.code, 'size_id': l.size!.id, 'size_price': l.size!.price},
+                  'addons': [
+                    for (final a in l.addons) {'id': a.id, 'name': a.name, 'price': a.price}
+                  ],
                 }
             ],
           }
@@ -80,38 +91,41 @@ class Carts extends ChangeNotifier {
   int qtyOf(String storeId, String productId) =>
       lines(storeId).where((l) => l.product.id == productId).fold(0, (a, l) => a + l.quantity);
 
-  double subtotal(String storeId) => lines(storeId).fold(0.0, (a, l) => a + l.product.price * l.quantity);
-  double discount(String storeId) =>
-      lines(storeId).fold(0.0, (a, l) => a + l.product.price * l.quantity * l.product.discountPct / 100);
+  double subtotal(String storeId) => lines(storeId).fold(0.0, (a, l) => a + l.unitPrice * l.quantity);
+  double discount(String storeId) => lines(storeId).fold(0.0, (a, l) => a + l.discountPerUnit * l.quantity);
 
-  void add(Store store, Product p) {
+  /// Adds [qty] of a product with its chosen size and add-ons. The same
+  /// choice again just raises the quantity of that line.
+  void add(Store store, Product p, {ProductSize? size, List<StoreAddon> addons = const [], int qty = 1}) {
     _storeNames[store.id] = store.name;
     final list = _carts.putIfAbsent(store.id, () => []);
-    final i = list.indexWhere((l) => l.product.id == p.id);
+    final line = CartLine(p, qty, size: size, addons: addons);
+    final i = list.indexWhere((l) => l.key == line.key);
     if (i >= 0) {
-      list[i].quantity++;
+      list[i].quantity += qty;
     } else {
-      list.add(CartLine(p, 1));
+      list.add(line);
     }
     _save();
   }
 
-  void setQty(String storeId, String productId, int qty) {
+  /// [key] is a [CartLine.key] (or a product id for products without options).
+  void setQty(String storeId, String key, int qty) {
     final list = _carts[storeId];
     if (list == null) return;
     if (qty <= 0) {
-      list.removeWhere((l) => l.product.id == productId);
+      list.removeWhere((l) => l.key == key || l.key == '$key|');
     } else {
       for (final l in list) {
-        if (l.product.id == productId) l.quantity = qty;
+        if (l.key == key || l.key == '$key|') l.quantity = qty;
       }
     }
     _save();
   }
 
-  void setNotes(String storeId, String productId, String? notes) {
+  void setNotes(String storeId, String key, String? notes) {
     for (final l in lines(storeId)) {
-      if (l.product.id == productId) l.notes = notes;
+      if (l.key == key) l.notes = notes;
     }
     _save();
   }
@@ -123,7 +137,7 @@ class Carts extends ChangeNotifier {
 
   /// Compares the saved cart with the store's current menu. Returns messages
   /// for the customer (price changed / not available) and updates the cart.
-  List<String> refresh(String storeId, List<Product> current) {
+  List<String> refresh(String storeId, List<Product> current, [List<StoreAddon> addons = const []]) {
     final msgs = <String>[];
     final list = _carts[storeId];
     if (list == null) return msgs;
@@ -132,15 +146,34 @@ class Carts extends ChangeNotifier {
       if (p == null) {
         msgs.add('«${l.product.name}» لم يعد موجودًا وتم حذفه من السلة');
         list.remove(l);
-      } else if (!p.isAvailable) {
-        msgs.add('«${p.name}» غير متوفر حاليًا');
-      } else if (p.finalPrice != l.product.finalPrice) {
-        msgs.add('تغيّر سعر «${p.name}» من ${L.money(l.product.finalPrice)} إلى ${L.money(p.finalPrice)}');
+        continue;
       }
-      if (p != null) {
-        final i = list.indexOf(l);
-        if (i >= 0) list[i] = CartLine(p, l.quantity, notes: l.notes);
+      if (!p.isAvailable) msgs.add('«${p.name}» غير متوفر حاليًا');
+      ProductSize? size;
+      if (p.hasSizes) {
+        size = p.sizes.where((z) => z.code == l.size?.code).firstOrNull;
+        if (size == null) {
+          msgs.add('اختر حجم «${p.name}» من جديد');
+          list.remove(l);
+          continue;
+        }
+        if (!size.isAvailable) msgs.add('حجم ${L.sizeLabel(size.code)} من «${p.name}» غير متوفر حاليًا');
       }
+      final kept = <StoreAddon>[];
+      for (final a in l.addons) {
+        final cur = addons.where((x) => x.id == a.id && p.addonIds.contains(x.id)).firstOrNull;
+        if (cur == null || !cur.isAvailable) {
+          msgs.add('الإضافة «${a.name}» غير متوفرة حاليًا وانشالت من «${p.name}»');
+        } else {
+          kept.add(cur);
+        }
+      }
+      final fresh = CartLine(p, l.quantity, notes: l.notes, size: size, addons: addons.isEmpty ? l.addons : kept);
+      if (fresh.unitFinal != l.unitFinal) {
+        msgs.add('تغيّر سعر «${fresh.title}» من ${L.money(l.unitFinal)} إلى ${L.money(fresh.unitFinal)}');
+      }
+      final i = list.indexOf(l);
+      if (i >= 0) list[i] = fresh;
     }
     _save();
     return msgs;

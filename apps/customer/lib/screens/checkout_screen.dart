@@ -37,7 +37,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (_checked) return;
     _checked = true;
     final current = await b.products(widget.storeId);
-    final msgs = carts.refresh(widget.storeId, current);
+    final addons = await b.storeAddons(widget.storeId);
+    final msgs = carts.refresh(widget.storeId, current, addons);
     if (mounted && msgs.isNotEmpty) setState(() => _warnings = msgs);
   }
 
@@ -115,10 +116,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: Column(children: [
                       for (final l in lines)
                         ListTile(
-                          title: Text(l.product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text('السعر: ${L.money(l.product.finalPrice)}'),
+                          title: Text(l.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text([
+                            if (l.addonsText != null) l.addonsText!,
+                            'السعر: ${L.money(l.unitFinal)}',
+                          ].join('\n')),
+                          isThreeLine: l.addonsText != null,
                           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            QtyStepper(qty: l.quantity, onChanged: (v) => carts.setQty(store.id, l.product.id, v)),
+                            QtyStepper(qty: l.quantity, onChanged: (v) => carts.setQty(store.id, l.key, v)),
                           ]),
                         ),
                     ]),

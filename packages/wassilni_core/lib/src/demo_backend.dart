@@ -31,6 +31,7 @@ class DemoBackend extends Backend {
   final _areas = <Area>[];
   final _fees = <DeliveryFee>[];
   final _cats = <StoreCategory>[];
+  final _addons = <StoreAddon>[];
   final _stores = <Store>[];
   final _sections = <ProductSection>[];
   final _products = <Product>[];
@@ -186,7 +187,11 @@ class DemoBackend extends Backend {
     ]);
     menu('s1', 'مقبلات', [('بطاطا مقلية', 'صحن وسط', 8), ('حمص', 'صحن حمص بالطحينة', 10)]);
     menu('s2', 'عصائر', [('عصير مانجا', 'طازج 500 مل', 10), ('عصير برتقال', 'طازج 500 مل', 9), ('ليمون ونعنع', 'بارد 500 مل', 8)]);
-    menu('s2', 'كوكتيلات', [('كوكتيل فواكه', 'فواكه موسمية مع قشطة', 15), ('أفوكادو بالعسل', 'مع مكسرات', 18)]);
+    menu('s2', 'كوكتيلات', [
+      ('فخفخينا', 'فواكه مشكلة مع قشطة وعسل', 10),
+      ('كوكتيل فواكه', 'فواكه موسمية مع قشطة', 15),
+      ('أفوكادو بالعسل', 'مع مكسرات', 18),
+    ]);
     menu('s3', 'ألبان وأجبان', [('حليب طازج 1 لتر', null, 7), ('لبنة 500 غرام', null, 12), ('جبنة بيضاء', 'نص كيلو', 20)]);
     menu('s3', 'خبز ومعجنات', [('ربطة خبز', null, 5)]);
     menu('s3', 'مشروبات', [('مياه معدنية 6 قناني', null, 10), ('كولا 1.5 لتر', null, 7)]);
@@ -203,6 +208,27 @@ class DemoBackend extends Backend {
     menu('s12', 'فواكه', [('موز 1 كيلو', null, 8), ('تفاح 1 كيلو', null, 9)]);
     menu('s13', 'قهوة', [('قهوة عربية مع هيل', 'ربع كيلو', 18)]);
     menu('s13', 'مكسرات', [('مكسرات مشكلة', 'نص كيلو', 35)]);
+    // sizes and add-ons (juice store)
+    _addons.addAll(const [
+      StoreAddon(id: 'ad1', storeId: 's2', name: 'قشطة', price: 2, sortOrder: 1),
+      StoreAddon(id: 'ad2', storeId: 's2', name: 'كاشو', price: 2, sortOrder: 2),
+      StoreAddon(id: 'ad3', storeId: 's2', name: 'عسل', price: 2, sortOrder: 3),
+      StoreAddon(id: 'ad4', storeId: 's1', name: 'جبنة إضافية', price: 3, sortOrder: 1),
+      StoreAddon(id: 'ad5', storeId: 's1', name: 'صوص حار', price: 1, sortOrder: 2),
+    ]);
+    for (var i = 0; i < _products.length; i++) {
+      final p = _products[i];
+      if (p.name == 'فخفخينا') {
+        _products[i] = p.copyWith(sizes: [
+          for (final (code, price) in [('S', 10.0), ('M', 13.0), ('L', 16.0), ('XL', 20.0), ('XXL', 25.0)])
+            ProductSize(id: 'sz_${p.id}_$code', code: code, price: price)
+        ], addonIds: ['ad1', 'ad2', 'ad3']);
+      } else if (p.name == 'كوكتيل فواكه') {
+        _products[i] = p.copyWith(addonIds: ['ad1', 'ad2', 'ad3']);
+      } else if (p.storeId == 's1' && p.name.contains('برغر')) {
+        _products[i] = p.copyWith(addonIds: ['ad4', 'ad5']);
+      }
+    }
     _products.add(Product(
         id: _nid('p'),
         storeId: 's1',
@@ -578,18 +604,35 @@ class DemoBackend extends Backend {
           orElse: () => throw AppException('منتج غير موجود في هذا المتجر'));
       if (p.storeId != storeId || p.approvalStatus != 'approved') throw AppException('منتج غير موجود في هذا المتجر');
       if (!p.isAvailable) throw AppException('المنتج «${p.name}» غير متوفر حاليًا');
+      var base = p.price;
+      ProductSize? size;
+      if (p.hasSizes) {
+        size = p.sizes.where((z) => z.code == l.size?.code).firstOrNull;
+        if (size == null) throw AppException('اختر حجم «${p.name}»');
+        if (!size.isAvailable) throw AppException('حجم ${size.code} من «${p.name}» غير متوفر حاليًا');
+        base = size.price;
+      }
+      final adds = <StoreAddon>[];
+      for (final a in l.addons) {
+        final cur = _addons.where((x) => x.id == a.id && p.addonIds.contains(x.id)).firstOrNull;
+        if (cur == null) throw AppException('إضافة غير موجودة لهذا المنتج');
+        if (!cur.isAvailable) throw AppException('الإضافة «${cur.name}» غير متوفرة حاليًا');
+        if (!adds.any((x) => x.id == cur.id)) adds.add(cur);
+      }
+      final addSum = adds.fold(0.0, (a, x) => a + x.price);
       final d = _discountFor(p);
-      final line = p.price * l.quantity;
-      sub += line;
-      disc += _r2(line * d / 100);
+      sub += (base + addSum) * l.quantity;
+      disc += _r2(base * l.quantity * d / 100);
       items.add(OrderItem(
           productId: p.id,
           name: p.name,
-          unitPrice: p.price,
+          unitPrice: base + addSum,
           discountPct: d,
           quantity: l.quantity,
-          lineTotal: _r2(line * (1 - d / 100)),
-          notes: l.notes));
+          lineTotal: _r2(base * l.quantity * (1 - d / 100) + addSum * l.quantity),
+          notes: l.notes,
+          sizeCode: size?.code,
+          addons: [for (final a in adds) (name: a.name, price: a.price)]));
     }
     final pct = store.commissionPct ?? _settings.storeCommissionPct;
     final now = DateTime.now();
@@ -1225,6 +1268,56 @@ class DemoBackend extends Backend {
   }
 
   @override
+  Future<List<StoreAddon>> storeAddons(String storeId) async =>
+      _delay(_addons.where((a) => a.storeId == storeId).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
+
+  @override
+  Future<void> saveProductOptions(String productId, List<ProductSize> sizes, List<String> addonIds) async {
+    _requirePerm('stores');
+    final i = _products.indexWhere((p) => p.id == productId);
+    if (i < 0) throw AppException('المنتج غير موجود');
+    if (sizes.any((z) => z.price < 0)) throw AppException('سعر الحجم غير صحيح');
+    final list = [
+      for (final z in sizes) ProductSize(id: 'sz_${productId}_${z.code}', code: z.code, price: z.price, isAvailable: z.isAvailable)
+    ]..sort((a, b) => ProductSize.order(a.code).compareTo(ProductSize.order(b.code)));
+    var p = _products[i].copyWith(sizes: list, addonIds: List.of(addonIds));
+    if (list.isNotEmpty) p = p.copyWith(price: list.map((z) => z.price).reduce(min));
+    _products[i] = p;
+    notifyListeners();
+  }
+
+  @override
+  Future<StoreAddon> saveAddon(StoreAddon a) async {
+    _requirePerm('stores');
+    if (a.name.trim().isEmpty) throw AppException('اكتب اسم الإضافة');
+    if (a.price < 0) throw AppException('السعر غير صحيح');
+    final i = _addons.indexWhere((x) => x.id == a.id);
+    final saved = i < 0
+        ? StoreAddon(id: _nid('ad'), storeId: a.storeId, name: a.name.trim(), price: a.price, isAvailable: a.isAvailable,
+            sortOrder: _addons.where((x) => x.storeId == a.storeId).length + 1)
+        : a.copyWith(name: a.name.trim());
+    if (i < 0) {
+      _addons.add(saved);
+    } else {
+      _addons[i] = saved;
+    }
+    notifyListeners();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteAddon(String addonId) async {
+    _requirePerm('stores');
+    _addons.removeWhere((a) => a.id == addonId);
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].addonIds.contains(addonId)) {
+        _products[i] = _products[i].copyWith(addonIds: _products[i].addonIds.where((x) => x != addonId).toList());
+      }
+    }
+    notifyListeners();
+  }
+
+  @override
   Future<Product> saveProduct(Product product) async {
     _requireAdmin();
     if (product.name.trim().isEmpty) throw AppException('اسم المنتج مطلوب');
@@ -1818,6 +1911,26 @@ class DemoBackend extends Backend {
   Future<List<Product>> storeMenu(String storeId) async {
     _requireStore(storeId);
     return _delay(_products.where((p) => p.storeId == storeId && p.approvalStatus == 'approved').toList());
+  }
+
+  @override
+  Future<void> storeSetSizeAvailable(String sizeId, bool available) async {
+    final i = _products.indexWhere((p) => p.sizes.any((z) => z.id == sizeId));
+    if (i < 0) throw AppException('الحجم غير موجود');
+    if (!(_user?.isAdminTeam ?? false)) _requireStore(_products[i].storeId);
+    _products[i] = _products[i].copyWith(sizes: [
+      for (final z in _products[i].sizes) z.id == sizeId ? z.copyWith(isAvailable: available) : z
+    ]);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> storeSetAddonAvailable(String addonId, bool available) async {
+    final i = _addons.indexWhere((a) => a.id == addonId);
+    if (i < 0) throw AppException('الإضافة غير موجودة');
+    if (!(_user?.isAdminTeam ?? false)) _requireStore(_addons[i].storeId);
+    _addons[i] = _addons[i].copyWith(isAvailable: available);
+    notifyListeners();
   }
 
   @override

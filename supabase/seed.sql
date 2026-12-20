@@ -119,6 +119,7 @@ with items(store_id, cat, name, description, price) as (values
   ('50000000-0000-0000-0000-000000000002'::uuid, 'عصائر', 'عصير برتقال', 'طازج 500 مل', 9.0),
   ('50000000-0000-0000-0000-000000000002'::uuid, 'عصائر', 'ليمون ونعنع', 'بارد 500 مل', 8.0),
   ('50000000-0000-0000-0000-000000000002'::uuid, 'كوكتيلات', 'كوكتيل فواكه', 'فواكه موسمية مع قشطة', 15.0),
+  ('50000000-0000-0000-0000-000000000002'::uuid, 'كوكتيلات', 'فخفخينا', 'فواكه مشكلة مع قشطة وعسل', 10.0),
   ('50000000-0000-0000-0000-000000000002'::uuid, 'كوكتيلات', 'أفوكادو بالعسل', 'مع مكسرات', 18.0),
   ('50000000-0000-0000-0000-000000000003'::uuid, 'ألبان وأجبان', 'حليب طازج 1 لتر', null, 7.0),
   ('50000000-0000-0000-0000-000000000003'::uuid, 'ألبان وأجبان', 'لبنة 500 غرام', null, 12.0),
@@ -155,3 +156,19 @@ insert into public.courier_profiles (user_id, vehicle_type, vehicle_owner, vehic
 on conflict do nothing;
 
 update public.platform_settings set support_whatsapp = '+970590000000';
+
+-- Sizes and add-ons (juice store): فخفخينا in 5 sizes, three add-ons at +2
+insert into public.product_sizes (product_id, size_code, price)
+select p.id, z.code, z.price from public.products p
+cross join (values ('S', 10.0), ('M', 13.0), ('L', 16.0), ('XL', 20.0), ('XXL', 25.0)) z(code, price)
+where p.name = 'فخفخينا'
+on conflict do nothing;
+insert into public.store_addons (id, store_id, name, price, sort_order) values
+  ('ad0d0000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', 'قشطة', 2, 1),
+  ('ad0d0000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000002', 'كاشو', 2, 2),
+  ('ad0d0000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000002', 'عسل', 2, 3)
+on conflict do nothing;
+insert into public.product_addons (product_id, addon_id)
+select p.id, a.id from public.products p cross join public.store_addons a
+where p.name in ('فخفخينا', 'كوكتيل فواكه') and a.store_id = '50000000-0000-0000-0000-000000000002'
+on conflict do nothing;

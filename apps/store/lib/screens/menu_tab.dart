@@ -8,10 +8,10 @@ class MenuTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Live<(List<ProductSection>, List<Product>)>(
-      load: (b) async => (await b.sections(storeId), await b.storeMenu(storeId)),
+    return Live<(List<ProductSection>, List<Product>, List<StoreAddon>)>(
+      load: (b) async => (await b.sections(storeId), await b.storeMenu(storeId), await b.storeAddons(storeId)),
       builder: (context, data) {
-        final (sections, products) = data;
+        final (sections, products, addons) = data;
         final groups = <String?, List<Product>>{};
         for (final p in products) {
           groups.putIfAbsent(p.sectionId, () => []).add(p);
@@ -23,10 +23,36 @@ class MenuTab extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                  'لما يخلص منتج، اطفيه من هون وما بيقدر الزبون يطلبه. لتعديل الأسعار أو الصور أو إضافة منتجات تواصل مع الإدارة.'
+                  'لما يخلص منتج أو حجم أو إضافة، اطفيه من هون وما بيقدر الزبون يطلبه. لتعديل الأسعار أو الصور أو إضافة منتجات تواصل مع الإدارة.'
                   '${off > 0 ? '\nحاليًا $off منتج غير متوفر.' : ''}'),
             ),
           ),
+          if (addons.isNotEmpty) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 14, 4, 2),
+              child: Text('الإضافات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Text('الإضافة المطفية بتختفي عند الزبون من كل المنتجات', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+            ),
+            Card(
+              child: Column(children: [
+                for (final a in addons)
+                  SwitchListTile(
+                    title: Text(a.name,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            decoration: a.isAvailable ? null : TextDecoration.lineThrough,
+                            color: a.isAvailable ? null : Brand.grey)),
+                    subtitle: Text(a.isAvailable ? '+ ${L.money(a.price)}' : 'غير متوفرة'),
+                    value: a.isAvailable,
+                    onChanged: (v) => runAction(context, () => context.backend.storeSetAddonAvailable(a.id, v),
+                        success: v ? '${a.name} متوفرة' : '${a.name} مخفية عن الزبائن'),
+                  ),
+              ]),
+            ),
+          ],
           for (final entry in groups.entries) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
@@ -35,18 +61,36 @@ class MenuTab extends StatelessWidget {
             ),
             Card(
               child: Column(children: [
-                for (final p in entry.value)
+                for (final p in entry.value) ...[
                   SwitchListTile(
                     title: Text(p.name,
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             decoration: p.isAvailable ? null : TextDecoration.lineThrough,
                             color: p.isAvailable ? null : Brand.grey)),
-                    subtitle: Text(p.isAvailable ? L.money(p.price) : 'غير متوفر'),
+                    subtitle: Text(!p.isAvailable
+                        ? 'غير متوفر'
+                        : p.hasSizes
+                            ? 'من ${L.money(p.price)} · اضغط على الحجم لتطفيه'
+                            : L.money(p.price)),
                     value: p.isAvailable,
                     onChanged: (v) => runAction(context, () => context.backend.storeSetProductAvailable(p.id, v),
                         success: v ? '${p.name} متوفر' : '${p.name} غير متوفر الآن'),
                   ),
+                  if (p.hasSizes && p.isAvailable)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      child: Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final z in p.sizes)
+                          FilterChip(
+                            label: Text('${z.code} · ${L.money(z.price)}'),
+                            selected: z.isAvailable,
+                            onSelected: (v) => runAction(context, () => context.backend.storeSetSizeAvailable(z.id, v),
+                                success: v ? 'حجم ${z.code} متوفر' : 'حجم ${z.code} غير متوفر الآن'),
+                          ),
+                      ]),
+                    ),
+                ],
               ]),
             ),
           ],

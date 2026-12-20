@@ -1,5 +1,6 @@
 // Data models shared by all Wassilni apps. Field names follow the database.
 
+import 'labels.dart';
 import 'theme.dart';
 
 DateTime? _dt(dynamic v) => v == null ? null : DateTime.parse(v as String).toLocal();
@@ -324,6 +325,8 @@ class Product {
   final String approvalStatus; // pending | approved | rejected
   final double discountPct;
   final String? imageUrl;
+  final List<ProductSize> sizes; // empty = one price
+  final List<String> addonIds; // store add-ons offered with this product
   const Product({
     required this.id,
     required this.storeId,
@@ -335,7 +338,11 @@ class Product {
     this.approvalStatus = 'approved',
     this.discountPct = 0,
     this.imageUrl,
+    this.sizes = const [],
+    this.addonIds = const [],
   });
+  bool get hasSizes => sizes.isNotEmpty;
+  bool get hasOptions => sizes.isNotEmpty || addonIds.isNotEmpty;
   double get finalPrice => double.parse((price * (1 - discountPct / 100)).toStringAsFixed(2));
   factory Product.fromJson(Map<String, dynamic> j, {double discount = 0}) => Product(
         id: j['id'],
@@ -348,9 +355,13 @@ class Product {
         approvalStatus: j['approval_status'] ?? 'approved',
         discountPct: discount,
         imageUrl: j['image_url'],
+        sizes: ([
+          for (final z in ((j['product_sizes'] as List?) ?? const [])) ProductSize.fromJson(z as Map<String, dynamic>)
+        ]..sort((a, b) => ProductSize.order(a.code).compareTo(ProductSize.order(b.code)))),
+        addonIds: [for (final a in ((j['product_addons'] as List?) ?? const [])) a['addon_id'] as String],
       );
   Product copyWith({String? name, String? description, double? price, bool? isAvailable, String? approvalStatus,
-          double? discountPct, String? sectionId}) =>
+          double? discountPct, String? sectionId, List<ProductSize>? sizes, List<String>? addonIds}) =>
       Product(
         id: id,
         storeId: storeId,
@@ -362,7 +373,54 @@ class Product {
         approvalStatus: approvalStatus ?? this.approvalStatus,
         discountPct: discountPct ?? this.discountPct,
         imageUrl: imageUrl,
+        sizes: sizes ?? this.sizes,
+        addonIds: addonIds ?? this.addonIds,
       );
+}
+
+/// One size of a product with its own price. Codes: S M L XL XXL.
+class ProductSize {
+  final String id;
+  final String code;
+  final double price;
+  final bool isAvailable;
+  const ProductSize({this.id = '', required this.code, required this.price, this.isAvailable = true});
+  static const codes = ['S', 'M', 'L', 'XL', 'XXL'];
+  static int order(String code) => codes.indexOf(code);
+  factory ProductSize.fromJson(Map<String, dynamic> j) =>
+      ProductSize(id: j['id'] ?? '', code: j['size_code'], price: _d(j['price']), isAvailable: j['is_available'] ?? true);
+  Map<String, dynamic> toJson() => {'code': code, 'price': price, 'available': isAvailable};
+  ProductSize copyWith({double? price, bool? isAvailable}) =>
+      ProductSize(id: id, code: code, price: price ?? this.price, isAvailable: isAvailable ?? this.isAvailable);
+}
+
+/// A paid extra the store offers (قشطة، كاشو، عسل…). The admin picks which
+/// products show it; the store can mark it unavailable.
+class StoreAddon {
+  final String id;
+  final String storeId;
+  final String name;
+  final double price;
+  final bool isAvailable;
+  final int sortOrder;
+  const StoreAddon(
+      {required this.id, required this.storeId, required this.name, required this.price, this.isAvailable = true, this.sortOrder = 0});
+  factory StoreAddon.fromJson(Map<String, dynamic> j) => StoreAddon(
+      id: j['id'],
+      storeId: j['store_id'] ?? '',
+      name: j['name'] ?? '',
+      price: _d(j['price']),
+      isAvailable: j['is_available'] ?? true,
+      sortOrder: j['sort_order'] ?? 0);
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'store_id': storeId, 'name': name, 'price': price, 'is_available': isAvailable, 'sort_order': sortOrder};
+  StoreAddon copyWith({String? name, double? price, bool? isAvailable}) => StoreAddon(
+      id: id,
+      storeId: storeId,
+      name: name ?? this.name,
+      price: price ?? this.price,
+      isAvailable: isAvailable ?? this.isAvailable,
+      sortOrder: sortOrder);
 }
 
 class Offer {
@@ -451,11 +509,13 @@ class Address {
 class OrderItem {
   final String? productId;
   final String name;
-  final double unitPrice;
+  final double unitPrice; // size price + add-ons, before discount
   final double discountPct;
   final int quantity;
   final double lineTotal;
   final String? notes;
+  final String? sizeCode;
+  final List<({String name, double price})> addons;
   const OrderItem(
       {this.productId,
       required this.name,
@@ -463,7 +523,9 @@ class OrderItem {
       this.discountPct = 0,
       required this.quantity,
       required this.lineTotal,
-      this.notes});
+      this.notes,
+      this.sizeCode,
+      this.addons = const []});
   factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
       productId: j['product_id'],
       name: j['product_name'],
@@ -471,7 +533,20 @@ class OrderItem {
       discountPct: _d(j['discount_pct']),
       quantity: j['quantity'],
       lineTotal: _d(j['line_total']),
-      notes: j['notes']);
+      notes: j['notes'],
+      sizeCode: j['size_code'],
+      addons: [
+        for (final a in ((j['addons'] as List?) ?? const [])) (name: (a['name'] ?? '') as String, price: _d(a['price']))
+      ]);
+
+  /// "فخفخينا · كبير L"
+  String get title => sizeCode == null ? name : '$name · ${L.sizeLabel(sizeCode!)}';
+
+  /// "+ قشطة، عسل" or null
+  String? get addonsText => addons.isEmpty ? null : '+ ${addons.map((a) => a.name).join('، ')}';
+
+  /// "فخفخينا · كبير L + قشطة، عسل"
+  String get fullText => addonsText == null ? title : '$title $addonsText';
 }
 
 class StatusEvent {
@@ -1066,7 +1141,19 @@ class CartLine {
   final Product product;
   int quantity;
   String? notes;
-  CartLine(this.product, this.quantity, {this.notes});
+  final ProductSize? size;
+  final List<StoreAddon> addons;
+  CartLine(this.product, this.quantity, {this.notes, this.size, this.addons = const []});
+
+  /// Same product with another size or other add-ons is another line.
+  String get key => [product.id, size?.code ?? '', ...(addons.map((a) => a.id).toList()..sort())].join('|');
+  double get basePrice => size?.price ?? product.price;
+  double get addonsPrice => addons.fold(0.0, (a, x) => a + x.price);
+  double get unitPrice => basePrice + addonsPrice; // before discount
+  double get discountPerUnit => basePrice * product.discountPct / 100; // offers discount the product, not add-ons
+  double get unitFinal => double.parse((unitPrice - discountPerUnit).toStringAsFixed(2));
+  String get title => size == null ? product.name : '${product.name} · ${L.sizeLabel(size!.code)}';
+  String? get addonsText => addons.isEmpty ? null : '+ ${addons.map((a) => a.name).join('، ')}';
 }
 
 /// Where a parcel is picked up / dropped off.

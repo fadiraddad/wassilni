@@ -318,6 +318,74 @@ select pg_temp.check((select period_start = '2026-12-01' and period_end = '2026-
 select pg_temp.check((select courier_settlement_cycle = 'monthly' and store_settlement_cycle = 'monthly'
                       and courier_platform_pct_own = 12 from platform_settings), 'defaults: monthly settlements, captain 12%');
 
+-- ---------- sizes and add-ons ----------
+select pg_temp.as_user(null);
+select pg_temp.check((select count(*) from product_sizes z join products p on p.id = z.product_id where p.name = 'فخفخينا') = 5
+                     and (select count(*) from store_addons where store_id = :store2) = 3, 'guest sees sizes and add-ons');
+reset role;
+select pg_temp.as_user(:customer);
+insert into t select 'o_size', (public.place_order(:store2,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 2, 'size', 'L',
+    'addon_ids', jsonb_build_array('ad0d0000-0000-0000-0000-000000000001', 'ad0d0000-0000-0000-0000-000000000003'))),
+  'pickup', null, 'أحمد', '+970590000002')).id;
+select pg_temp.check((select unit_price = 20 and quantity = 2 and line_total = 40 and size_code = 'L'
+                             and jsonb_array_length(addons) = 2 and addons->0->>'name' = 'قشطة'
+                      from order_items where order_id = (select id from t where k = 'o_size')),
+                     'size L (16) + قشطة + عسل (2+2) = 20 × 2 = 40, kept on the order line');
+select pg_temp.check((select subtotal = 40 from orders where id = (select id from t where k = 'o_size')), 'order subtotal includes add-ons');
+do $$ begin
+  perform public.place_order('50000000-0000-0000-0000-000000000002',
+    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1)),
+    'pickup', null, 'أحمد', '+970590000002');
+  raise exception 'FAILED: ordered without a size';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  a size must be chosen';
+end $$;
+reset role;
+select pg_temp.as_user(:owner1);
+do $$ begin
+  perform public.store_set_addon_available('ad0d0000-0000-0000-0000-000000000001', false);
+  raise exception 'FAILED: another store hid the add-on';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  only its own store can hide an add-on';
+end $$;
+reset role;
+select pg_temp.as_user(:owner2);
+select public.store_set_addon_available('ad0d0000-0000-0000-0000-000000000001', false);
+select public.store_set_size_available((select z.id from product_sizes z join products p on p.id = z.product_id
+                                         where p.name = 'فخفخينا' and z.size_code = 'XXL'), false);
+reset role;
+select pg_temp.as_user(:customer);
+do $$ begin
+  perform public.place_order('50000000-0000-0000-0000-000000000002',
+    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'M',
+      'addon_ids', jsonb_build_array('ad0d0000-0000-0000-0000-000000000001'))),
+    'pickup', null, 'أحمد', '+970590000002');
+  raise exception 'FAILED: ordered an unavailable add-on';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  unavailable add-on cannot be ordered';
+end $$;
+do $$ begin
+  perform public.place_order('50000000-0000-0000-0000-000000000002',
+    jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'XXL')),
+    'pickup', null, 'أحمد', '+970590000002');
+  raise exception 'FAILED: ordered an unavailable size';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  unavailable size cannot be ordered';
+end $$;
+reset role;
+select pg_temp.as_user(:admin);
+select public.admin_save_product_options((select id from products where name = 'عصير مانجا'),
+  '[{"code": "M", "price": 12}, {"code": "L", "price": 15}]', array['ad0d0000-0000-0000-0000-000000000002'::uuid]);
+select pg_temp.check((select price = 12 from products where name = 'عصير مانجا')
+                     and (select count(*) from product_addons pa join products p on p.id = pa.product_id where p.name = 'عصير مانجا') = 1,
+                     'admin sets sizes and add-ons; menu price = smallest size');
+reset role;
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),

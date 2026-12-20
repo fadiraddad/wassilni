@@ -350,6 +350,11 @@ class StoreProductsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('منتجات ${store.name}'), actions: [
         TextButton.icon(
+          icon: const Icon(Icons.add_circle_outline),
+          label: const Text('الإضافات'),
+          onPressed: () => showDialog<void>(context: context, builder: (_) => _AddonsDialog(store: store)),
+        ),
+        TextButton.icon(
           icon: const Icon(Icons.create_new_folder_outlined),
           label: const Text('قسم جديد'),
           onPressed: () async {
@@ -359,10 +364,10 @@ class StoreProductsPage extends StatelessWidget {
         ),
         const SizedBox(width: 8),
       ]),
-      body: Live<(List<ProductSection>, List<Product>)>(
-        load: (b) async => (await b.sections(store.id), await b.adminProducts(storeId: store.id)),
+      body: Live<(List<ProductSection>, List<Product>, List<StoreAddon>)>(
+        load: (b) async => (await b.sections(store.id), await b.adminProducts(storeId: store.id), await b.storeAddons(store.id)),
         builder: (context, d) {
-          final (sections, products) = d;
+          final (sections, products, addons) = d;
           return ListView(padding: const EdgeInsets.all(20), children: [
             for (final sec in sections) ...[
               Row(children: [
@@ -371,7 +376,7 @@ class StoreProductsPage extends StatelessWidget {
                 TextButton.icon(
                   icon: const Icon(Icons.add),
                   label: const Text('منتج'),
-                  onPressed: () => _editProduct(context, null, sec, sections),
+                  onPressed: () => _editProduct(context, null, sec, sections, addons),
                 ),
               ]),
               Card(
@@ -379,8 +384,14 @@ class StoreProductsPage extends StatelessWidget {
                   for (final p in products.where((p) => p.sectionId == sec.id))
                     ListTile(
                       title: Text(p.name, style: TextStyle(color: p.isAvailable ? null : Brand.grey)),
-                      subtitle: Text(p.description ?? ''),
-                      leading: Text(L.money(p.price), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text([
+                        if ((p.description ?? '').isNotEmpty) p.description!,
+                        if (p.hasSizes) 'الأحجام: ${p.sizes.map((z) => '${L.sizeNames[z.code]} ${L.money(z.price)}').join('، ')}',
+                        if (p.addonIds.isNotEmpty)
+                          'الإضافات: ${addons.where((a) => p.addonIds.contains(a.id)).map((a) => a.name).join('، ')}',
+                      ].join('\n')),
+                      leading: Text(p.hasSizes ? 'من ${L.money(p.price)}' : L.money(p.price),
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
                       trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                         if (p.approvalStatus == 'pending') const Pill('بانتظار الموافقة', color: Brand.orange),
                         if (p.approvalStatus == 'rejected') const Pill('مرفوض', color: Brand.danger),
@@ -391,7 +402,7 @@ class StoreProductsPage extends StatelessWidget {
                             onChanged: (v) => runAction(context, () => context.backend.saveProduct(p.copyWith(isAvailable: v))),
                           ),
                         ),
-                        IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _editProduct(context, p, sec, sections)),
+                        IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _editProduct(context, p, sec, sections, addons)),
                       ]),
                     ),
                 ]),
@@ -404,45 +415,197 @@ class StoreProductsPage extends StatelessWidget {
     );
   }
 
-  Future<void> _editProduct(BuildContext context, Product? p, ProductSection sec, List<ProductSection> sections) async {
+  Future<void> _editProduct(
+      BuildContext context, Product? p, ProductSection sec, List<ProductSection> sections, List<StoreAddon> addons) async {
     final name = TextEditingController(text: p?.name);
     final desc = TextEditingController(text: p?.description);
     final price = TextEditingController(text: p?.price.toStringAsFixed(p.price % 1 == 0 ? 0 : 2));
     var sectionId = p?.sectionId ?? sec.id;
+    // sizes: code → (on, price field, available)
+    String fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
+    final sizeOn = {for (final c in ProductSize.codes) c: p?.sizes.any((z) => z.code == c) ?? false};
+    final sizePrice = {
+      for (final c in ProductSize.codes)
+        c: TextEditingController(text: p?.sizes.where((z) => z.code == c).map((z) => fmt(z.price)).firstOrNull ?? '')
+    };
+    final sizeAvail = {for (final c in ProductSize.codes) c: p?.sizes.where((z) => z.code == c).firstOrNull?.isAvailable ?? true};
+    final picked = {...?p?.addonIds};
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(p == null ? 'منتج جديد' : 'تعديل المنتج'),
-          content: SizedBox(
-            width: 420,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
-              const SizedBox(height: 8),
-              TextField(controller: desc, decoration: const InputDecoration(labelText: 'الوصف')),
-              const SizedBox(height: 8),
-              TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر (₪)')),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: sectionId,
-                decoration: const InputDecoration(labelText: 'القسم'),
-                items: [for (final s in sections) DropdownMenuItem(value: s.id, child: Text(s.name))],
-                onChanged: (v) => set(() => sectionId = v!),
+        builder: (ctx, set) {
+          final anySize = sizeOn.values.any((v) => v);
+          return AlertDialog(
+            title: Text(p == null ? 'منتج جديد' : 'تعديل المنتج'),
+            content: SizedBox(
+              width: 480,
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
+                  const SizedBox(height: 8),
+                  TextField(controller: desc, decoration: const InputDecoration(labelText: 'الوصف')),
+                  const SizedBox(height: 8),
+                  if (!anySize) ...[
+                    TextField(
+                        controller: price,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'السعر (₪)')),
+                    const SizedBox(height: 8),
+                  ],
+                  DropdownButtonFormField<String>(
+                    initialValue: sectionId,
+                    decoration: const InputDecoration(labelText: 'القسم'),
+                    items: [for (final s in sections) DropdownMenuItem(value: s.id, child: Text(s.name))],
+                    onChanged: (v) => set(() => sectionId = v!),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('الأحجام', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const Text('فعّل الأحجام اللي بيبيعها المتجر واكتب سعر كل حجم. إذا ما فعّلت ولا حجم، المنتج إله سعر واحد.',
+                      style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+                  for (final c in ProductSize.codes)
+                    Row(children: [
+                      Checkbox(value: sizeOn[c], onChanged: (v) => set(() => sizeOn[c] = v ?? false)),
+                      SizedBox(width: 110, child: Text(L.sizeLabel(c), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Expanded(
+                        child: TextField(
+                          controller: sizePrice[c],
+                          enabled: sizeOn[c],
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'السعر (₪)', isDense: true),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: 'متوفر',
+                        child: Switch(
+                            value: sizeAvail[c]!,
+                            onChanged: sizeOn[c]! ? (v) => set(() => sizeAvail[c] = v) : null),
+                      ),
+                    ]),
+                  const SizedBox(height: 10),
+                  const Text('الإضافات', style: TextStyle(fontWeight: FontWeight.w800)),
+                  if (addons.isEmpty)
+                    const Text('ما في إضافات لهالمتجر بعد. ضيفها من زر «الإضافات» فوق.',
+                        style: TextStyle(color: Brand.grey, fontSize: 12.5))
+                  else
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final a in addons)
+                        FilterChip(
+                          label: Text('${a.name} +${L.money(a.price)}'),
+                          selected: picked.contains(a.id),
+                          onSelected: (v) => set(() => v ? picked.add(a.id) : picked.remove(a.id)),
+                        ),
+                    ]),
+                ]),
               ),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ ونشر')),
-          ],
-        ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ ونشر')),
+            ],
+          );
+        },
       ),
     );
     if (ok != true || !context.mounted) return;
-    final v = double.tryParse(price.text);
-    if (v == null || name.text.trim().isEmpty) return;
+    final sizes = <ProductSize>[];
+    for (final c in ProductSize.codes) {
+      if (!sizeOn[c]!) continue;
+      final v = double.tryParse(sizePrice[c]!.text.trim());
+      if (v == null || v < 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('اكتب سعر حجم ${L.sizeLabel(c)}')));
+        return;
+      }
+      sizes.add(ProductSize(code: c, price: v, isAvailable: sizeAvail[c]!));
+    }
+    final v = sizes.isNotEmpty ? sizes.map((z) => z.price).reduce((a, b) => a < b ? a : b) : double.tryParse(price.text);
+    if (v == null || name.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسم المنتج وسعره')));
+      return;
+    }
     final np = (p ?? Product(id: 'new-${DateTime.now().microsecondsSinceEpoch}', storeId: store.id, name: '', price: 0))
         .copyWith(name: name.text.trim(), description: desc.text.trim(), price: v, sectionId: sectionId, approvalStatus: 'approved');
-    await runAction(context, () => context.backend.saveProduct(np), success: 'تم الحفظ');
+    final b = context.backend;
+    await runAction(context, () async {
+      final saved = await b.saveProduct(np);
+      await b.saveProductOptions(saved.id, sizes, picked.where((id) => addons.any((a) => a.id == id)).toList());
+    }, success: 'تم الحفظ');
+  }
+}
+
+/// The store's add-ons (قشطة، كاشو، عسل…): name, extra price, available.
+class _AddonsDialog extends StatelessWidget {
+  const _AddonsDialog({required this.store});
+  final Store store;
+
+  Future<void> _edit(BuildContext context, StoreAddon? a) async {
+    final name = TextEditingController(text: a?.name);
+    final price = TextEditingController(text: a == null ? '' : a.price.toStringAsFixed(a.price % 1 == 0 ? 0 : 2));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(a == null ? 'إضافة جديدة' : 'تعديل «${a.name}»'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم', hintText: 'مثال: قشطة')),
+          const SizedBox(height: 8),
+          TextField(
+              controller: price,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'السعر الإضافي (₪)', hintText: '2')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final v = double.tryParse(price.text.trim()) ?? 0;
+    final next = (a ?? StoreAddon(id: '', storeId: store.id, name: '', price: 0)).copyWith(name: name.text, price: v);
+    await runAction(context, () => context.backend.saveAddon(next), success: 'تم الحفظ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('إضافات ${store.name}'),
+      content: SizedBox(
+        width: 460,
+        child: Live<List<StoreAddon>>(
+          load: (b) => b.storeAddons(store.id),
+          builder: (context, list) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('بعد ما تضيفها هون، اختار من تعديل كل منتج شو الإضافات اللي بتظهر معه. الإضافة المطفية بتختفي عند الزبون.',
+                style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            if (list.isEmpty)
+              const Padding(padding: EdgeInsets.all(16), child: Text('ما في إضافات بعد', textAlign: TextAlign.center)),
+            for (final a in list)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(a.name, style: TextStyle(fontWeight: FontWeight.w700, color: a.isAvailable ? null : Brand.grey)),
+                subtitle: Text('+ ${L.money(a.price)}${a.isAvailable ? '' : ' · غير متوفرة'}'),
+                trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Switch(
+                      value: a.isAvailable,
+                      onChanged: (v) => runAction(context, () => context.backend.saveAddon(a.copyWith(isAvailable: v)))),
+                  IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context, a)),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Brand.danger),
+                    onPressed: () async {
+                      final sure = await confirm(context, 'حذف «${a.name}»؟',
+                          body: 'بتنشال من كل المنتجات. الطلبات القديمة بتضل محفوظة فيها.', ok: 'حذف', danger: true);
+                      if (sure && context.mounted) await runAction(context, () => context.backend.deleteAddon(a.id));
+                    },
+                  ),
+                ]),
+              ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton.icon(icon: const Icon(Icons.add), label: const Text('إضافة جديدة'), onPressed: () => _edit(context, null)),
+        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('تم')),
+      ],
+    );
   }
 }

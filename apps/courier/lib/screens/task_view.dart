@@ -132,7 +132,7 @@ class TaskView extends StatelessWidget {
             ]),
           if (t.items.isNotEmpty) ...[
             const SizedBox(height: 6),
-            for (final i in t.items) Text('• ${i.quantity}× ${i.name}'),
+            for (final i in t.items) Text('• ${i.quantity}× ${i.fullText}'),
           ],
           if (t.isParcel) ...[
             if (t.parcelDescription != null) Text('الغرض: ${t.parcelDescription}'),
