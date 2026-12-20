@@ -52,10 +52,10 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Build APK (demo mode, push settings filled with test values)
+      - name: Build release APK (demo mode, push settings filled with test values)
         working-directory: apps/${{ matrix.app }}
         run: |
           flutter pub get
-          flutter build apk --debug --target-platform android-arm64 \
+          flutter build apk --release --target-platform android-arm64 \
             --dart-define=FIREBASE_API_KEY=test --dart-define=FIREBASE_PROJECT_ID=test \
             --dart-define=FIREBASE_SENDER_ID=1 --dart-define=FIREBASE_APP_ID=1:1:android:1
