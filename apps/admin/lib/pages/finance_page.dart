@@ -53,12 +53,17 @@ class _FinancePageState extends State<FinancePage> {
         builder: (context, r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('من ${L.date(from)} إلى ${L.date(to)}', style: const TextStyle(color: Brand.grey)),
           const SizedBox(height: 10),
-          Wrap(spacing: 14, runSpacing: 14, children: [
-            StatCard('إيراد المنصة', L.money(r.platformTotal), Icons.account_balance, dark: true),
-            StatCard('عمولات المتاجر', L.money(r.commissions), Icons.storefront_outlined),
-            StatCard('حصة التوصيل', L.money(r.deliveryShare), Icons.two_wheeler),
-            StatCard('الإعلانات', L.money(r.ads), Icons.campaign_outlined),
-          ]),
+          LayoutBuilder(builder: (context, c) {
+            final compact = c.maxWidth < 600;
+            final w = compact ? (c.maxWidth - 10) / 2 : 230.0;
+            return Wrap(spacing: compact ? 10 : 14, runSpacing: compact ? 10 : 14, children: [
+              StatCard('إيراد المنصة', L.money(r.platformTotal), Icons.account_balance,
+                  dark: true, compact: compact, width: compact ? c.maxWidth : w),
+              StatCard('عمولات المتاجر', L.money(r.commissions), Icons.storefront_outlined, compact: compact, width: w),
+              StatCard('حصة التوصيل', L.money(r.deliveryShare), Icons.two_wheeler, compact: compact, width: w),
+              StatCard('الإعلانات', L.money(r.ads), Icons.campaign_outlined, compact: compact, width: compact ? c.maxWidth : w),
+            ]);
+          }),
           const SizedBox(height: 24),
           _PartyTable(
             title: 'كشف المتاجر',

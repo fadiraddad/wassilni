@@ -19,17 +19,31 @@ class HomePage extends StatelessWidget {
           title: 'لوحة التحكم',
           subtitle: 'ملخص العمل اليومي',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Wrap(spacing: 14, runSpacing: 14, children: [
-              StatCard('الطلبات الجديدة', '${s.newOrders}', Icons.fiber_new_outlined, onTap: () => nav.go(Section.orders)),
-              StatCard('طلبات قيد التنفيذ', '${s.activeOrders}', Icons.timelapse, onTap: () => nav.go(Section.orders)),
-              StatCard('المتاجر المفتوحة', '${s.openStores}', Icons.storefront_outlined, onTap: () => nav.go(Section.stores)),
-              StatCard('الكباتن المتاحون', '${s.freeCouriers} / ${s.onlineCouriers}', Icons.two_wheeler,
-                  hint: 'متاح / متصل', onTap: () => nav.go(Section.couriers)),
-              StatCard('المبيعات اليوم', L.money(s.todaySales), Icons.payments_outlined,
-                  hint: '${s.todayDelivered} طلب مكتمل من ${s.todayOrders}', dark: true, onTap: () => nav.go(Section.finance)),
-              StatCard('إيراد المنصة اليوم', L.money(s.todayPlatformRevenue), Icons.trending_up,
-                  hint: 'عمولات + حصة التوصيل', onTap: () => nav.go(Section.finance)),
-            ]),
+            // A tidy grid: 2 per row on a phone, 3 on a tablet, 6 on a wide screen. The sales card spans a full row on a phone.
+            LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth < 600 ? 2 : (c.maxWidth < 1100 ? 3 : 6);
+              final gap = cols == 2 ? 10.0 : 14.0;
+              final w = (c.maxWidth - gap * (cols - 1)) / cols;
+              final compact = cols == 2;
+              StatCard card(String l, String v, IconData i, Section to, {String? hint, bool dark = false, bool wide = false}) =>
+                  StatCard(l, v, i,
+                      hint: hint,
+                      dark: dark,
+                      compact: compact,
+                      width: wide && compact ? c.maxWidth : w,
+                      onTap: () => nav.go(to));
+              return Wrap(spacing: gap, runSpacing: gap, children: [
+                card('المبيعات اليوم', L.money(s.todaySales), Icons.payments_outlined, Section.finance,
+                    hint: '${s.todayDelivered} طلب مكتمل من ${s.todayOrders}', dark: true, wide: true),
+                card('الطلبات الجديدة', '${s.newOrders}', Icons.fiber_new_outlined, Section.orders),
+                card('قيد التنفيذ', '${s.activeOrders}', Icons.timelapse, Section.orders),
+                card('المتاجر المفتوحة', '${s.openStores}', Icons.storefront_outlined, Section.stores),
+                card('الكباتن المتاحون', '${s.freeCouriers} / ${s.onlineCouriers}', Icons.two_wheeler, Section.couriers,
+                    hint: 'متاح / متصل'),
+                card('إيراد المنصة اليوم', L.money(s.todayPlatformRevenue), Icons.trending_up, Section.finance,
+                    hint: 'عمولات + حصة التوصيل', wide: true),
+              ]);
+            }),
             const SizedBox(height: 24),
             LayoutBuilder(builder: (context, c) {
               final alertsCard = _Panel(
@@ -100,7 +114,10 @@ class HomePage extends StatelessWidget {
 }
 
 class StatCard extends StatelessWidget {
-  const StatCard(this.label, this.value, this.icon, {super.key, this.hint, this.dark = false, this.onTap});
+  const StatCard(this.label, this.value, this.icon,
+      {super.key, this.hint, this.dark = false, this.onTap, this.width = 230, this.compact = false});
+  final double width;
+  final bool compact;
   final String label;
   final String value;
   final IconData icon;
@@ -112,7 +129,7 @@ class StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : Brand.black;
     return SizedBox(
-      width: 230,
+      width: width,
       child: Material(
         color: dark ? Brand.black : Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -120,7 +137,7 @@ class StatCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(compact ? 14 : 18),
             decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16), border: Border.all(color: dark ? Brand.black : const Color(0xFFEDEDED))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -129,8 +146,13 @@ class StatCard extends StatelessWidget {
                 Icon(icon, color: Brand.orange),
               ]),
               const SizedBox(height: 8),
-              Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: fg)),
-              if (hint != null) Text(hint!, style: TextStyle(fontSize: 12, color: dark ? Colors.white54 : Brand.grey)),
+              Text(value, style: TextStyle(fontSize: compact ? 24 : 28, fontWeight: FontWeight.w800, color: fg)),
+              // Every card keeps the hint line so cards in one row line up.
+              if (hint != null || compact)
+                Text(hint ?? ' ',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: dark ? Colors.white54 : Brand.grey)),
             ]),
           ),
         ),
