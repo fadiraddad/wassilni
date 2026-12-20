@@ -120,6 +120,7 @@ class _FormState extends State<_Form> {
             Row(children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: s.storeSettlementCycle,
                   decoration: const InputDecoration(labelText: 'تسوية المتاجر'),
                   items: const [
@@ -132,6 +133,7 @@ class _FormState extends State<_Form> {
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: s.courierSettlementCycle,
                   decoration: const InputDecoration(labelText: 'تسوية الكباتن'),
                   items: const [

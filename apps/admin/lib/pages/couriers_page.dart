@@ -53,6 +53,7 @@ class CouriersPage extends StatelessWidget {
                 Row(children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: vehicle,
                       decoration: const InputDecoration(labelText: 'المركبة'),
                       items: const [
@@ -65,6 +66,7 @@ class CouriersPage extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: owner,
                       decoration: const InputDecoration(labelText: 'ملكية المركبة'),
                       items: const [
@@ -218,6 +220,7 @@ class _CourierCard extends StatelessWidget {
           title: Text('تعديل ${c.name}'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: owner,
               decoration: const InputDecoration(labelText: 'ملكية المركبة'),
               items: const [
