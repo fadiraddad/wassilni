@@ -495,6 +495,14 @@ insert into wassilni_meta.push_config(url, secret) values ('http://127.0.0.1:9/p
 select public.notify_user(:cap1::uuid, 'تجربة', 'تجربة إشعار', '{}');
 select pg_temp.check((select count(*) from notifications where user_id = :cap1::uuid and title = 'تجربة') = 1,
                      'a notification is saved even when the push cannot be sent');
+-- a new order still waiting for the store rings again (not saved in the inbox)
+select pg_temp.as_user(:owner1);
+select public.register_device_token('test-token-bbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'android');
+reset role;
+update orders set status = 'pending_store', created_at = now() - interval '1 minute'
+  where id = (select id from orders where store_id = :store1 order by created_at limit 1);
+select pg_temp.check(public.remind_pending_orders(20, 10) >= 1, 'waiting order: store reminded again');
+select pg_temp.check(public.remind_pending_orders(20, 10) = 0, 'no second reminder before the interval');
 delete from wassilni_meta.push_config;
 
 \o

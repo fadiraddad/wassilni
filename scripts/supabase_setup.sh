@@ -63,6 +63,12 @@ if ! sql "select count(*) as n from cron.job where jobname = 'wassilni-dispatch'
        select cron.schedule('wassilni-daily-wages', '15 22 * * *', 'select public.credit_daily_wages()');" >/dev/null \
     || echo "::warning::Could not schedule pg_cron. Enable it in Database → Extensions, then run this again."
 fi
+# new orders waiting for the store: ring the store's phones again every 30 seconds (10 minutes at most)
+if ! sql "select count(*) as n from cron.job where jobname = 'wassilni-order-reminders'" 2>/dev/null | jq -e '.[0].n > 0' >/dev/null; then
+  echo "   → scheduling new-order reminders (pg_cron)"
+  sql "select cron.schedule('wassilni-order-reminders', '30 seconds', 'select public.remind_pending_orders(30, 10)');" >/dev/null \
+    || echo "::warning::Could not schedule the new-order reminders (pg_cron)."
+fi
 sql "select jobname, schedule from cron.job order by 1" 2>/dev/null | jq -r '.[] | "   cron: \(.jobname) \(.schedule)"' || true
 
 if [[ -n "${ADMIN_PHONE:-}" ]]; then
