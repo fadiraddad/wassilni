@@ -94,7 +94,21 @@ async function handle(req: Request): Promise<Response> {
   const data: Record<string, string> = n.id ? { notification_id: n.id } : {};
   for (const [k, v] of Object.entries(n.data ?? {})) data[k] = typeof v === "string" ? v : JSON.stringify(v);
   const sound = data.sound ?? "";
-  const title = TITLES[data.type ?? ""] ?? n.title;
+  let title = TITLES[data.type ?? ""] ?? n.title;
+  let body = n.body;
+  if (data.type === "dispatch_offer" && data.order_id) {
+    // «في مهمة توصيل جديدة» + where to pick it up
+    title = "في مهمة توصيل جديدة";
+    try {
+      const o = (await db(`orders?id=eq.${encodeURIComponent(data.order_id)}&select=kind,stores(name,service_areas(name))`))?.[0];
+      const store = o?.stores?.name;
+      const area = o?.stores?.service_areas?.name;
+      const from = store ? `من ${store}${area ? ` - ${area}` : ""}` : o?.kind === "personal_parcel" ? "طرد شخصي" : "";
+      if (from) body = `${from} · ${n.body}`;
+    } catch (e) {
+      console.error("store name", e);
+    }
+  }
   const channel = CHANNELS[sound] ?? "general";
 
   const access = await googleToken(sa);
@@ -106,7 +120,7 @@ async function handle(req: Request): Promise<Response> {
       body: JSON.stringify({
         message: {
           token,
-          notification: { title, body: n.body },
+          notification: { title, body },
           data,
           android: {
             priority: "HIGH",
