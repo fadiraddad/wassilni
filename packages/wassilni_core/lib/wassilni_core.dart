@@ -5,6 +5,7 @@ export 'src/app_kit.dart';
 export 'src/backend.dart';
 export 'src/demo_backend.dart';
 export 'src/labels.dart';
+export 'src/live_map.dart';
 export 'src/models.dart';
 export 'src/order_alarm.dart';
 export 'src/phone.dart';

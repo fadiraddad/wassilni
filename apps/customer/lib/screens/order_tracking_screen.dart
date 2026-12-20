@@ -1,10 +1,45 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import 'support_screen.dart';
 
-class OrderTrackingScreen extends StatelessWidget {
+/// «تتبع الطلب». Refreshes every 5 seconds while open, so the captain moves on
+/// the map and the status never lags behind.
+class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.orderId, this.justPlaced = false});
+  final String orderId;
+  final bool justPlaced;
+
+  @override
+  State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
+}
+
+class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _TrackingBody(orderId: widget.orderId, justPlaced: widget.justPlaced);
+}
+
+class _TrackingBody extends StatelessWidget {
+  // ignore: prefer_const_constructors_in_immutables
+  _TrackingBody({required this.orderId, this.justPlaced = false}); // not const: a new instance reloads
   final String orderId;
   final bool justPlaced;
 
@@ -41,6 +76,23 @@ class OrderTrackingScreen extends StatelessWidget {
             ]),
             Text('طلب رقم #${o.number} · ${L.dateTime(o.createdAt)}', style: const TextStyle(color: Brand.grey)),
             const SizedBox(height: 12),
+
+            // Live map: captain, pickup and delivery place
+            if (!o.isFinished && o.fulfillment != 'pickup' &&
+                (LiveMap.point(courier) != null || LiveMap.point(t['dropoff']) != null)) ...[
+              LiveMap(
+                captain: LiveMap.point(courier),
+                pickup: LiveMap.point(t['pickup']),
+                dropoff: LiveMap.point(t['dropoff']),
+              ),
+              if (courier != null && LiveMap.point(courier) == null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text('موقع الكابتن بيظهر على الخريطة أول ما يشغّل الموقع على تلفونه',
+                      style: TextStyle(color: Brand.grey, fontSize: 12)),
+                ),
+              const SizedBox(height: 12),
+            ],
 
             // Admin proposed a change → customer decides
             if (o.pendingChange != null)
