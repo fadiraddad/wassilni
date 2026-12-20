@@ -136,3 +136,9 @@
 - «صفحة المتجر»: cover photo (`stores.cover_url`, via `store_set_cover`; customers see it at the top of the store page), logo, rating and today's hours, sales, hours, days off, the period's account, alarm volume, photo, logout.
 - A small support button on every tab: WhatsApp the admin or send a note (arrives in «الشكاوى والدعم»).
 - Customer app opening animation: logo on white, a light-orange wave, then brand orange with the slogan, sliding away into the app (tap to skip).
+
+## Customer settings (2026-12-20)
+- «الإعدادات» (from the side menu and «صفحتي»): تغيير رقم الهاتف (SMS code to the new number, then `sync_my_phone`), تغيير الاسم / البريد الإلكتروني (`profiles.email`, optional), لغة التطبيق (Arabic now; Hebrew and English marked «قريبًا»), الإشعارات (order updates always on; offers switch `profiles.notify_offers`), حذف الحساب.
+- Deleting an account (`delete_my_account`, customers only, no open orders): name, phone, email, photo, addresses and device tokens are removed, the profile is marked deleted and the number is freed so it can sign up again. Past orders stay without the name for the stores' and platform accounts.
+- Saving payment cards waits for Obada to choose a payment gateway (Lahza, PayPlus/Tranzila or Bank of Palestine). Card numbers are never stored by us; the gateway keeps them.
+- Saved cards («بطاقاتي»): designed and switched off. The screen (card list, default card, delete, add card with Luhn and expiry checks), the settings and menu entries and a «قريبًا» line at checkout show only in the demo (`savedCardsEnabled` in `saved_cards_screen.dart`). The real app keeps card payment on delivery (POS). To switch on: open a payment gateway account, send the card number to the gateway's SDK and keep only its token, last 4 digits and expiry; we never store card numbers or CVV.

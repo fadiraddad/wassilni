@@ -27,6 +27,13 @@ abstract class Backend extends ChangeNotifier {
   Future<void> verifyOtp(String phone, String code, {String? fullName});
   Future<void> signOut();
   Future<void> updateMyName(String name);
+  /// Name, email (empty clears it) and the offers notifications switch.
+  Future<void> updateMyProfile({String? name, String? email, bool? notifyOffers});
+  /// Sends a code to the new number; [confirmPhoneChange] finishes the change.
+  Future<void> startPhoneChange(String phone);
+  Future<void> confirmPhoneChange(String phone, String code);
+  /// Customer only: removes personal details and frees the number, then signs out.
+  Future<void> deleteMyAccount();
 
   /// Uploads a photo into the signed-in person's own folder and returns its address.
   Future<String> uploadMyPhoto(Uint8List bytes, {String contentType = 'image/jpeg'});

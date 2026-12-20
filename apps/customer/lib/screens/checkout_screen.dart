@@ -5,6 +5,7 @@ import '../main.dart';
 import 'address_screens.dart';
 import 'home_screen.dart';
 import 'order_tracking_screen.dart';
+import 'saved_cards_screen.dart';
 import 'store_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -202,6 +203,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             value: 'card', title: Text('بطاقة (Visa) عند الاستلام'), secondary: Icon(Icons.credit_card)),
                     ]),
                   ),
+                  if (savedCardsEnabled(context))
+                    ListTile(
+                      enabled: false,
+                      leading: const Icon(Icons.credit_score_outlined),
+                      title: Text(defaultCardId.value == null
+                          ? 'الدفع أونلاين ببطاقة محفوظة'
+                          : 'الدفع أونلاين بالبطاقة •••• ${savedCards.value.firstWhere((c) => c.id == defaultCardId.value).last4}'),
+                      subtitle: const Text('قريبًا'),
+                    ),
                   const SizedBox(height: 8),
                   Card(
                     child: Padding(

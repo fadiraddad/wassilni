@@ -43,15 +43,34 @@ class AppUser {
   final UserRole role;
   final List<String> permissions; // staff only
   final String? avatarUrl; // own profile photo
+  final String? email;
+  final bool notifyOffers; // offers and discounts notifications
   const AppUser(
-      {required this.id, required this.name, required this.phone, required this.role, this.permissions = const [], this.avatarUrl});
-  AppUser copyWith({String? name, String? avatarUrl, bool clearAvatar = false}) => AppUser(
-      id: id,
-      name: name ?? this.name,
-      phone: phone,
-      role: role,
-      permissions: permissions,
-      avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl));
+      {required this.id,
+      required this.name,
+      required this.phone,
+      required this.role,
+      this.permissions = const [],
+      this.avatarUrl,
+      this.email,
+      this.notifyOffers = true});
+  AppUser copyWith(
+          {String? name,
+          String? phone,
+          String? avatarUrl,
+          bool clearAvatar = false,
+          String? email,
+          bool clearEmail = false,
+          bool? notifyOffers}) =>
+      AppUser(
+          id: id,
+          name: name ?? this.name,
+          phone: phone ?? this.phone,
+          role: role,
+          permissions: permissions,
+          avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
+          email: clearEmail ? null : (email ?? this.email),
+          notifyOffers: notifyOffers ?? this.notifyOffers);
 
   /// Admin team = manager + employees.
   bool get isAdminTeam => role == UserRole.admin || role == UserRole.staff;
