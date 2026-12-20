@@ -122,6 +122,14 @@ abstract class Backend extends ChangeNotifier {
 
   /// Uploads a product photo (already resized by the picker) and returns its public address.
   Future<String> uploadProductImage(String storeId, Uint8List bytes, {String contentType = 'image/jpeg'});
+
+  /// Home banners. Customers get the live ones; the admin gets all.
+  Future<List<HomeBanner>> homeBanners();
+  Future<HomeBanner> saveBanner(HomeBanner banner); // empty id = new
+  Future<void> deleteBanner(String id);
+
+  /// Banner or section photo (folder: banners | sections). Returns its public address.
+  Future<String> uploadHomeImage(String folder, Uint8List bytes, {String contentType = 'image/jpeg'});
   Future<StoreAddon> saveAddon(StoreAddon addon);
   Future<void> deleteAddon(String addonId);
 

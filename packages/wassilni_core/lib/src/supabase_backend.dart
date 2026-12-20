@@ -652,6 +652,30 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       });
 
   @override
+  Future<List<HomeBanner>> homeBanners() => _run(() async =>
+      (await _db.from('home_banners').select().order('sort_order').order('created_at')).map(HomeBanner.fromJson).toList());
+
+  @override
+  Future<HomeBanner> saveBanner(HomeBanner b) => _act(() async {
+        final row = b.id.isEmpty
+            ? await _db.from('home_banners').insert(b.toJson()).select().single()
+            : await _db.from('home_banners').update(b.toJson()).eq('id', b.id).select().single();
+        return HomeBanner.fromJson(row);
+      });
+
+  @override
+  Future<void> deleteBanner(String id) => _act(() => _db.from('home_banners').delete().eq('id', id));
+
+  @override
+  Future<String> uploadHomeImage(String folder, Uint8List bytes, {String contentType = 'image/jpeg'}) => _run(() async {
+        final ext = switch (contentType) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
+        final path = '$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';
+        final bucket = _db.storage.from('home-images');
+        await bucket.uploadBinary(path, bytes, fileOptions: sb.FileOptions(contentType: contentType, upsert: true));
+        return bucket.getPublicUrl(path);
+      });
+
+  @override
   Future<List<StoreAddon>> storeAddons(String storeId) => _run(() async =>
       (await _db.from('store_addons').select().eq('store_id', storeId).order('sort_order').order('created_at'))
           .map(StoreAddon.fromJson)

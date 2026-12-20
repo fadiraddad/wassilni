@@ -107,3 +107,13 @@
 ## Profile photos (2026-12-20)
 - Customers, captains and store owners set or change their own photo from their account, from the gallery or the camera (resized to ≤600px). The store owner also sets the store logo, which customers see on store cards and the store page.
 - Files go to a public bucket `avatars/<user id>/…`. Each person can only write their own folder. The logo is set through `store_set_logo` (owner or admin).
+
+## Customer app layout (2026-12-20)
+- Obada asked to follow the section order and shapes of a ready delivery app's customer screens. We copy layout and features only, never another brand's name, logo or artwork: the app keeps وصّللي colours and logo.
+- Bottom bar: مطاعم · متاجر · سلتي · طلباتي · صفحتي. Header: ☰ side menu, the delivery address in the middle, 🔍 search.
+- Home order: sliding banners → section tiles (with photos, plus «عروض وخصومات» and «توصيل طرد») → مقترحة (مموّل) → a second banner → جديد → قريب منك → each section (two-column grid with «عرض الكل» and «اعرض المزيد») → قريبًا. Floating support and back-to-top buttons.
+- Store card: round logo, name, address, ⭐ rating with count or «جديد! ✨» / «لا يوجد تقييم», discount badge, and «مفتوح حتى 22:00» / «يغلق قريبًا» (within 60 minutes) / «مغلق». `public_stores.closes_at` comes from the weekly hours (Palestine time).
+- Banners (`home_banners`) and section photos (`store_categories.image_url`) are managed from the admin («العروض والإعلانات» and «أقسام التصفح»), stored in the public bucket `home-images`. Each banner can open a store, show on the food page, shops page or both, and end on a date.
+- Side menu and «صفحتي»: gradient header with photo, name and phone; «ساعات العمل» (admin setting `working_hours`), عناويني, المحلات المفضلة, إرسال طرد, الإشعارات, تواصل معنا, المستندات القانونية (admin setting `terms_text`), version. Favourite stores are kept on the phone (❤️ on the store page).
+- Empty cart and empty orders show an illustration with a button back to browsing. طلباتي has two tabs: الحالية and سجل الطلبات.
+- Deferred, to discuss later: language choice, per-store delivery discounts, saved cards, coupons, invite a friend (listed in TODO.md with suggestions). The first-launch flow (permissions, terms consent, phone with «أكمل لاحقًا», OTP timer) is the next step.

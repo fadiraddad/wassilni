@@ -3,6 +3,8 @@ import 'package:wassilni_core/wassilni_core.dart';
 
 import '../main.dart';
 import 'checkout_screen.dart';
+import 'home_shell.dart';
+import 'home_widgets.dart';
 
 class CartsScreen extends StatelessWidget {
   const CartsScreen({super.key});
@@ -16,13 +18,12 @@ class CartsScreen extends StatelessWidget {
         builder: (context, _) {
           final ids = carts.storeIds;
           if (ids.isEmpty) {
-            return const Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.shopping_bag_outlined, size: 64, color: Brand.grey),
-                SizedBox(height: 8),
-                Text('سلتك فاضية'),
-                Text('كل متجر إله سلة لحاله', style: TextStyle(color: Brand.grey)),
-              ]),
+            return EmptyIllustration(
+              icon: Icons.shopping_basket_outlined,
+              title: 'سلتك فاضية',
+              hint: 'ضيف أكل أو أغراض من أي متجر وبتلاقيها هون',
+              action: 'تصفّح ${Brand.name}',
+              onAction: () => HomeShell.goTo(context, HomeShell.food),
             );
           }
           return ListView(padding: const EdgeInsets.all(16), children: [

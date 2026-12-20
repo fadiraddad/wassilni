@@ -45,6 +45,11 @@ class DemoBackend extends Backend {
   final _sections = <ProductSection>[];
   final _products = <Product>[];
   final _offers = <Offer>[];
+  final _banners = <HomeBanner>[
+    const HomeBanner(id: 'bn1', imageUrl: 'demo:1', title: 'وجبة البركة العائلية بـ 60 ₪', storeId: 's1', sortOrder: 1),
+    const HomeBanner(id: 'bn2', imageUrl: 'demo:2', title: 'عصير طبيعي كل يوم · خصم 20%', storeId: 's3', sortOrder: 2),
+    const HomeBanner(id: 'bn3', imageUrl: 'demo:3', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all', sortOrder: 3),
+  ];
   final _addresses = <Address>[];
   final _orders = <Order>[];
   final _alerts = <AdminAlert>[];
@@ -565,7 +570,59 @@ class DemoBackend extends Backend {
           !s.isSuspended &&
           !_archived.contains(s.id) &&
           (categorySlug == null || s.inCategory('c_$categorySlug') || _cats.any((c) => c.slug == categorySlug && s.inCategory(c.id))))
+      .map(_withClosing)
       .toList());
+
+  /// «مفتوح حتى …» on demo cards: today's closing time from the hours, or a made-up one.
+  Store _withClosing(Store s) {
+    if (!s.isOpen || s.isBusy) return s;
+    final now = DateTime.now();
+    if (_hoursOn.contains(s.id)) {
+      final h = (_hours[s.id] ?? const <StoreHours>[]).where((x) => x.weekday == now.weekday % 7).firstOrNull;
+      if (h == null || h.opens == h.closes) return s;
+      final p = h.closes.split(':').map(int.parse).toList();
+      var t = DateTime(now.year, now.month, now.day, p[0], p[1]);
+      if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
+      return s.copyWith(closesAt: t);
+    }
+    final i = _stores.indexOf(s);
+    final t = DateTime(now.year, now.month, now.day, now.hour).add(Duration(minutes: 30 + 90 * (i % 5)));
+    return s.copyWith(closesAt: t);
+  }
+
+  @override
+  Future<List<HomeBanner>> homeBanners() async {
+    final all = [..._banners]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return _delay((_user?.isAdminTeam ?? false) ? all : all.where((b) => b.isLive).toList());
+  }
+
+  @override
+  Future<HomeBanner> saveBanner(HomeBanner b) async {
+    _requirePerm('offers');
+    if (b.imageUrl.isEmpty) throw AppException('اختار صورة للبنر');
+    final saved = b.id.isEmpty
+        ? HomeBanner(
+            id: _nid('bn'), imageUrl: b.imageUrl, title: b.title, storeId: b.storeId, group: b.group,
+            sortOrder: b.sortOrder, isActive: b.isActive)
+        : b;
+    final i = _banners.indexWhere((x) => x.id == b.id);
+    i < 0 ? _banners.add(saved) : _banners[i] = saved;
+    notifyListeners();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteBanner(String id) async {
+    _requirePerm('offers');
+    _banners.removeWhere((b) => b.id == id);
+    notifyListeners();
+  }
+
+  @override
+  Future<String> uploadHomeImage(String folder, Uint8List bytes, {String contentType = 'image/jpeg'}) async {
+    _requireAdmin();
+    return 'data:$contentType;base64,${base64Encode(bytes)}';
+  }
 
   @override
   Future<Store> store(String id) => _delay(_stores.firstWhere((s) => s.id == id));
@@ -1259,7 +1316,7 @@ class DemoBackend extends Backend {
     final i = _cats.indexWhere((x) => x.id == c.id);
     final saved = i < 0
         ? StoreCategory(
-            id: 'c_${c.slug}', slug: c.slug, name: c.name.trim(), icon: c.icon, group: c.group,
+            id: 'c_${c.slug}', slug: c.slug, name: c.name.trim(), icon: c.icon, imageUrl: c.imageUrl, group: c.group,
             sortOrder: c.sortOrder, isActive: c.isActive)
         : c.copyWith(name: c.name.trim());
     if (i < 0) {
