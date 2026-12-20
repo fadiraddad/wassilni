@@ -921,7 +921,8 @@ class Order {
               .where((e) => e['status'] == 'pending');
           return l.isEmpty ? null : ChangeRequest.fromJson(l.first);
         })(),
-        rated: ((j['ratings'] as List?) ?? const []).isNotEmpty,
+        // ratings.order_id is unique, so PostgREST embeds it as one object (or null).
+        rated: switch (j['ratings']) { List l => l.isNotEmpty, Map _ => true, _ => false },
       );
 }
 
