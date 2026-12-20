@@ -68,7 +68,7 @@ async function db(path: string, init: RequestInit = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (!PUSH_SECRET || req.headers.get("x-push-secret") !== PUSH_SECRET) {
     return new Response("forbidden", { status: 403 });
   }
@@ -127,4 +127,15 @@ Deno.serve(async (req) => {
     }
   }
   return Response.json({ sent });
+}
+
+Deno.serve(async (req) => {
+  try {
+    return await handle(req);
+  } catch (e) {
+    // the answer is kept by pg_net (net._http_response), so the reason shows in
+    // the workflow's «Push notifications status» step
+    console.error("push failed", e);
+    return Response.json({ error: String(e instanceof Error ? e.message : e).slice(0, 500) }, { status: 500 });
+  }
 });
