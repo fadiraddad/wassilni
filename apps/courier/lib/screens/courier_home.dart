@@ -74,7 +74,8 @@ class _CourierHomeState extends State<CourierHome> {
     } catch (_) {}
   }
 
-  /// While online, send the captain's position every 30 seconds (real backend only).
+  /// While online, send the captain's position every 10 seconds (real backend only),
+  /// so the customer sees him move on the map.
   void _trackLocation(bool online) {
     _gps?.cancel();
     if (!online || _b!.isDemo) return;
@@ -89,7 +90,7 @@ class _CourierHomeState extends State<CourierHome> {
     }
 
     send();
-    _gps = Timer.periodic(const Duration(seconds: 30), (_) => send());
+    _gps = Timer.periodic(const Duration(seconds: 10), (_) => send());
   }
 
   @override
