@@ -7,7 +7,7 @@ import 'cart.dart';
 import 'favorites.dart';
 import 'config.dart';
 import 'screens/home_shell.dart';
-import 'screens/welcome_screen.dart';
+import 'screens/onboarding.dart';
 
 late Carts carts;
 late Favorites favorites;
@@ -16,6 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   carts = await Carts.load();
   favorites = await Favorites.load();
+  await Onboarding.load();
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.customer)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
@@ -61,11 +62,36 @@ class CustomerApp extends StatelessWidget {
   }
 }
 
-class _Gate extends StatelessWidget {
+class _Gate extends StatefulWidget {
   const _Gate();
+  @override
+  State<_Gate> createState() => _GateState();
+}
+
+class _GateState extends State<_Gate> {
+  @override
+  void initState() {
+    super.initState();
+    final b = BackendScope.read(context);
+    // Demo link with ?auto=1 skips the first-launch screens and signs in.
+    if (b.isDemo && Uri.base.queryParameters['auto'] == '1') {
+      Onboarding.seenIntro.value = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => b.verifyOtp('0590000002', DemoBackend.demoOtp, fullName: 'أحمد'));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = BackendScope.of(context).currentUser;
-    return DemoBanner(child: user == null ? const WelcomeScreen() : const HomeShell());
+    return DemoBanner(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([Onboarding.seenIntro, Onboarding.guest]),
+        builder: (context, _) {
+          if (user != null || (Onboarding.seenIntro.value && Onboarding.guest.value)) return const HomeShell();
+          if (!Onboarding.seenIntro.value) return const OnboardingFlow();
+          return const LoginFlow();
+        },
+      ),
+    );
   }
 }

@@ -6,6 +6,7 @@ import 'account_screen.dart';
 import 'carts_screen.dart';
 import 'home_screen.dart';
 import 'menu_drawer.dart';
+import 'onboarding.dart';
 import 'orders_screen.dart';
 
 /// Bottom bar: مطاعم · متاجر · سلتي · طلباتي · صفحتي.
@@ -21,6 +22,34 @@ class _HomeShellState extends State<HomeShell> {
   final _key = GlobalKey<ScaffoldState>();
   int _tab = 0;
   void setTab(int t) => setState(() => _tab = t);
+  Backend? _backend;
+  bool _askingName = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final b = BackendScope.read(context);
+    if (b != _backend) {
+      _backend?.removeListener(_checkName);
+      _backend = b..addListener(_checkName);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkName());
+    }
+  }
+
+  @override
+  void dispose() {
+    _backend?.removeListener(_checkName);
+    super.dispose();
+  }
+
+  /// First sign-in: ask for the name once.
+  Future<void> _checkName() async {
+    final u = _backend?.currentUser;
+    if (_askingName || !mounted || u == null || u.name.trim().isNotEmpty) return;
+    _askingName = true;
+    await askNameIfMissing(context);
+    _askingName = false;
+  }
 
   @override
   Widget build(BuildContext context) {
