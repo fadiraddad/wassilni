@@ -53,32 +53,43 @@ class AlertTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = alert;
     final color = a.isOpen ? Brand.danger : Brand.success;
+    final actions = Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (a.orderId != null)
+        IconButton(
+          tooltip: 'فتح الطلب',
+          icon: const Icon(Icons.open_in_new),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailsPage(orderId: a.orderId!))),
+        ),
+      if (a.isOpen) FilledButton.tonal(onPressed: () => _resolve(context), child: const Text('تمت المعالجة')),
+    ]);
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text(L.alertType(a.type), style: const TextStyle(fontWeight: FontWeight.w800)),
+        if (a.orderNumber != null) Pill('#${a.orderNumber}', color: Brand.black),
+        Text(L.ago(a.createdAt), style: const TextStyle(color: Brand.grey, fontSize: 12)),
+      ]),
+      const SizedBox(height: 4),
+      Text(a.message, style: const TextStyle(color: Brand.grey)),
+      if (!a.isOpen && a.resolutionNote != null)
+        Text('✓ ${a.resolutionNote}', style: const TextStyle(color: Brand.success, fontWeight: FontWeight.w600)),
+    ]);
+    // On a phone the buttons go under the text, so the message keeps the full width.
     return Column(children: [
-      ListTile(
-        leading: CircleAvatar(backgroundColor: color.withValues(alpha: .1), child: Icon(L.alertIcon(a.type), color: color)),
-        title: Row(children: [
-          Flexible(child: Text(L.alertType(a.type), style: const TextStyle(fontWeight: FontWeight.w800))),
-          if (a.orderNumber != null) ...[const SizedBox(width: 8), Pill('#${a.orderNumber}', color: Brand.black)],
-          const SizedBox(width: 8),
-          Text(L.ago(a.createdAt), style: const TextStyle(color: Brand.grey, fontSize: 12)),
-        ]),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(a.message),
-          if (!a.isOpen && a.resolutionNote != null)
-            Text('✓ ${a.resolutionNote}', style: const TextStyle(color: Brand.success, fontWeight: FontWeight.w600)),
-        ]),
-        trailing: Wrap(spacing: 4, children: [
-          if (a.orderId != null)
-            IconButton(
-              tooltip: 'فتح الطلب',
-              icon: const Icon(Icons.open_in_new),
-              onPressed: () =>
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailsPage(orderId: a.orderId!))),
-            ),
-          if (a.isOpen) FilledButton.tonal(onPressed: () => _resolve(context), child: const Text('تمت المعالجة')),
-        ]),
-        isThreeLine: true,
-      ),
+      LayoutBuilder(builder: (context, c) {
+        final narrow = c.maxWidth < 560;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CircleAvatar(backgroundColor: color.withValues(alpha: .1), child: Icon(L.alertIcon(a.type), color: color)),
+              const SizedBox(width: 12),
+              Expanded(child: body),
+              if (!narrow) ...[const SizedBox(width: 8), actions],
+            ]),
+            if (narrow) Align(alignment: AlignmentDirectional.centerEnd, child: actions),
+          ]),
+        );
+      }),
       const Divider(),
     ]);
   }

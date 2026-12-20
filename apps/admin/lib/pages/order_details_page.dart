@@ -225,6 +225,7 @@ class _Actions extends StatelessWidget {
             TextField(controller: fee, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر (₪)')),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: vehicle,
               decoration: const InputDecoration(labelText: 'وسيلة النقل'),
               items: const [

@@ -45,21 +45,27 @@ class _StoresPageState extends State<StoresPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text('منتجات جديدة بانتظار موافقتك (${pending.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
                     for (final p in pending)
-                      ListTile(
-                        title: Text('${p.name} — ${L.money(p.price)}'),
-                        subtitle: Text('${stores.where((s) => s.id == p.storeId).firstOrNull?.name ?? ''} · ${p.description ?? ''}'),
-                        trailing: Wrap(spacing: 6, children: [
-                          FilledButton(
-                              onPressed: () => runAction(context, () => context.backend.reviewProduct(p.id, true), success: 'تم نشر المنتج'),
-                              child: const Text('موافقة')),
-                          OutlinedButton(
-                              onPressed: () async {
-                                final r = await askText(context, title: 'سبب الرفض', required: false, ok: 'رفض');
-                                if (r != null && context.mounted) {
-                                  await runAction(context, () => context.backend.reviewProduct(p.id, false, reason: r));
-                                }
-                              },
-                              child: const Text('رفض')),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${p.name} — ${L.money(p.price)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text('${stores.where((s) => s.id == p.storeId).firstOrNull?.name ?? ''} · ${p.description ?? ''}',
+                              style: const TextStyle(color: Brand.grey)),
+                          const SizedBox(height: 6),
+                          Wrap(spacing: 6, children: [
+                            FilledButton(
+                                onPressed: () =>
+                                    runAction(context, () => context.backend.reviewProduct(p.id, true), success: 'تم نشر المنتج'),
+                                child: const Text('موافقة')),
+                            OutlinedButton(
+                                onPressed: () async {
+                                  final r = await askText(context, title: 'سبب الرفض', required: false, ok: 'رفض');
+                                  if (r != null && context.mounted) {
+                                    await runAction(context, () => context.backend.reviewProduct(p.id, false, reason: r));
+                                  }
+                                },
+                                child: const Text('رفض')),
+                          ]),
                         ]),
                       ),
                   ]),
@@ -180,31 +186,37 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
               const SizedBox(height: 8),
               TextField(controller: desc, decoration: const InputDecoration(labelText: 'وصف قصير')),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: categoryId,
-                    decoration: const InputDecoration(labelText: 'القسم الأساسي'),
-                    items: [
-                      for (final c in cats)
-                        DropdownMenuItem(value: c.id, child: Text('${groupLabel(c)} · ${c.name}${c.isActive ? '' : ' (مخفي)'}'))
-                    ],
-                    onChanged: (v) => set(() {
-                      categoryId = v!;
-                      extra.remove(v);
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: areaId,
-                    decoration: const InputDecoration(labelText: 'منطقة المتجر'),
-                    items: [for (final a in areas) DropdownMenuItem(value: a.id, child: Text(a.name))],
-                    onChanged: (v) => set(() => areaId = v!),
-                  ),
-                ),
-              ]),
+              // Stacked on a phone: side by side the two menus were too narrow and their text overlapped.
+              LayoutBuilder(builder: (context, c) {
+                final catField = DropdownButtonFormField<String>(
+                  initialValue: categoryId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'القسم الأساسي'),
+                  items: [
+                    for (final c in cats)
+                      DropdownMenuItem(
+                          value: c.id,
+                          child: Text('${groupLabel(c)} · ${c.name}${c.isActive ? '' : ' (مخفي)'}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis))
+                  ],
+                  onChanged: (v) => set(() {
+                    categoryId = v!;
+                    extra.remove(v);
+                  }),
+                );
+                final areaField = DropdownButtonFormField<String>(
+                  initialValue: areaId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'منطقة المتجر'),
+                  items: [
+                    for (final a in areas)
+                      DropdownMenuItem(value: a.id, child: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis))
+                  ],
+                  onChanged: (v) => set(() => areaId = v!),
+                );
+                if (c.maxWidth < 440) return Column(children: [catField, const SizedBox(height: 8), areaField]);
+                return Row(children: [Expanded(child: catField), const SizedBox(width: 8), Expanded(child: areaField)]);
+              }),
               const SizedBox(height: 8),
               const Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -463,25 +475,30 @@ class StoreProductsPage extends StatelessWidget {
                   const Text('فعّل الأحجام اللي بيبيعها المتجر واكتب سعر كل حجم. إذا ما فعّلت ولا حجم، المنتج إله سعر واحد.',
                       style: TextStyle(color: Brand.grey, fontSize: 12.5)),
                   for (final c in ProductSize.codes)
-                    Row(children: [
-                      Checkbox(value: sizeOn[c], onChanged: (v) => set(() => sizeOn[c] = v ?? false)),
-                      SizedBox(width: 110, child: Text(L.sizeLabel(c), style: const TextStyle(fontWeight: FontWeight.w700))),
-                      Expanded(
-                        child: TextField(
-                          controller: sizePrice[c],
-                          enabled: sizeOn[c],
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'السعر (₪)', isDense: true),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(children: [
+                        Checkbox(value: sizeOn[c], onChanged: (v) => set(() => sizeOn[c] = v ?? false)),
+                        Expanded(child: Text(L.sizeLabel(c), style: const TextStyle(fontWeight: FontWeight.w700))),
+                        SizedBox(
+                          width: 90,
+                          child: TextField(
+                            controller: sizePrice[c],
+                            enabled: sizeOn[c],
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            decoration: const InputDecoration(hintText: 'السعر', suffixText: '₪', isDense: true),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Tooltip(
-                        message: 'متوفر',
-                        child: Switch(
-                            value: sizeAvail[c]!,
-                            onChanged: sizeOn[c]! ? (v) => set(() => sizeAvail[c] = v) : null),
-                      ),
-                    ]),
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: 'متوفر',
+                          child: Switch(
+                              value: sizeAvail[c]!,
+                              onChanged: sizeOn[c]! ? (v) => set(() => sizeAvail[c] = v) : null),
+                        ),
+                      ]),
+                    ),
                   const SizedBox(height: 10),
                   const Text('الإضافات', style: TextStyle(fontWeight: FontWeight.w800)),
                   if (addons.isEmpty)
