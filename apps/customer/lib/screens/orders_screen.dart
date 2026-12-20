@@ -3,6 +3,7 @@ import 'package:wassilni_core/wassilni_core.dart';
 
 import 'home_shell.dart';
 import 'home_widgets.dart';
+import 'onboarding.dart';
 import 'order_tracking_screen.dart';
 
 /// «طلباتي» with two tabs: current orders and order history.
@@ -11,6 +12,13 @@ class OrdersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (BackendScope.of(context).currentUser == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('طلباتي')),
+        body: const GuestPrompt(
+            icon: Icons.receipt_long_outlined, title: 'سجّل دخولك لتشوف طلباتك', hint: 'وتتابع طلبك لحد ما يوصل لعندك'),
+      );
+    }
     return DefaultTabController(
       length: 2,
       child: Scaffold(

@@ -5,6 +5,7 @@ import '../main.dart';
 import 'account_screen.dart';
 import 'home_screen.dart';
 import 'notifications_screen.dart';
+import 'onboarding.dart';
 import 'parcel_screen.dart';
 import 'store_list_screen.dart';
 import 'support_screen.dart';
@@ -37,13 +38,13 @@ class ProfileHeader extends StatelessWidget {
             decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
             child: PhotoCircle(u?.avatarUrl,
                 radius: compact ? 34 : 44,
-                onTap: () => changePhoto(context, current: u?.avatarUrl, save: context.backend.setMyAvatar)),
+                onTap: u == null ? null : () => changePhoto(context, current: u.avatarUrl, save: context.backend.setMyAvatar)),
           ),
-          Positioned(
+          if (u != null) Positioned(
             bottom: 0,
             left: 0,
             child: GestureDetector(
-              onTap: () => changePhoto(context, current: u?.avatarUrl, save: context.backend.setMyAvatar),
+              onTap: () => changePhoto(context, current: u.avatarUrl, save: context.backend.setMyAvatar),
               child: Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
@@ -54,8 +55,17 @@ class ProfileHeader extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 10),
-        Text(u?.name ?? 'زائر',
+        Text(u == null ? 'أهلًا فيك 👋' : u.name,
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+        if (u == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.orange, shape: const StadiumBorder()),
+              onPressed: () => requireLogin(context),
+              child: const Text('سجّل دخول', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
         if ((u?.phone ?? '').isNotEmpty)
           Text(u!.phone, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white70)),
       ]),
@@ -108,16 +118,16 @@ void _push(BuildContext context, Widget page) => Navigator.push(context, Materia
 
 /// The menu items shared by the side drawer and «صفحتي».
 List<Widget> customerMenu(BuildContext context, {bool inDrawer = false}) {
-  void go(Widget page) {
+  void go(Widget page, {bool login = false}) {
     if (inDrawer) Navigator.pop(context);
-    _push(context, page);
+    login ? pushSignedIn(context, page) : _push(context, page);
   }
 
   return [
-    MenuTile(icon: Icons.location_on_outlined, label: 'عناويني', onTap: () => go(const AddressesScreen())),
+    MenuTile(icon: Icons.location_on_outlined, label: 'عناويني', onTap: () => go(const AddressesScreen(), login: true)),
     MenuTile(icon: Icons.favorite_border, label: 'المحلات المفضلة', onTap: () => go(const FavoritesScreen())),
-    MenuTile(icon: Icons.inventory_2_outlined, label: 'إرسال طرد', onTap: () => go(const ParcelScreen())),
-    MenuTile(icon: Icons.notifications_none, label: 'الإشعارات', onTap: () => go(const NotificationsScreen())),
+    MenuTile(icon: Icons.inventory_2_outlined, label: 'إرسال طرد', onTap: () => go(const ParcelScreen(), login: true)),
+    MenuTile(icon: Icons.notifications_none, label: 'الإشعارات', onTap: () => go(const NotificationsScreen(), login: true)),
     MenuTile(icon: Icons.support_agent, label: 'تواصل معنا', onTap: () => go(const SupportScreen())),
     MenuTile(icon: Icons.description_outlined, label: 'المستندات القانونية', onTap: () => go(const LegalScreen())),
   ];

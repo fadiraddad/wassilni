@@ -640,7 +640,7 @@ class DemoBackend extends Backend {
   Future<List<Offer>> activeOffers() => _delay(_offers.where((o) => o.isActive).toList());
 
   @override
-  Future<List<Address>> myAddresses() => _delay(List.of(_addresses));
+  Future<List<Address>> myAddresses() => _delay(_user == null ? <Address>[] : List.of(_addresses));
 
   @override
   Future<Address> addAddress(

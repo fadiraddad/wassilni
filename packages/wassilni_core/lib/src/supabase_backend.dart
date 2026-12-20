@@ -257,8 +257,9 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       });
 
   @override
-  Future<List<Address>> myAddresses() => _run(() async =>
-      (await _db.from('addresses').select().eq('customer_id', _uid).order('created_at')).map(Address.fromJson).toList());
+  Future<List<Address>> myAddresses() => _run(() async => _user == null
+      ? <Address>[] // guest browsing
+      : (await _db.from('addresses').select().eq('customer_id', _uid).order('created_at')).map(Address.fromJson).toList());
 
   @override
   Future<Address> addAddress(
