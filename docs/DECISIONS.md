@@ -88,3 +88,8 @@
 - تسجيل صوتي بشري لعبارة التنبيه (حاليًا: صوت الهاتف العربي في المتصفح، أو ملف صوتي مولّد في `packages/wassilni_core/assets/sounds/new_order.mp3` — يُستبدل بأي تسجيل بنفس الاسم، ويُعاد توليده عند تغيير اسم التطبيق).
 - خريطة بالرئيسية للكابتن (موقعه والمتاجر) وصفحة إشعارات للكابتن، والوضع الليلي.
 - رفع صور الرخصة والهوية للكابتن من التطبيق (حاليًا تدخلها الإدارة).
+
+## Product photos (2026-12-20)
+- The admin adds or changes a product's photo from the product window («إضافة صورة»). The picker shrinks it to at most 900px (JPEG quality 80) before upload.
+- Photos go to a public Supabase Storage bucket `product-images` (max 3 MB, JPEG/PNG/WebP) at `<store id>/<time>.jpg`. Only staff with the stores permission can upload or delete. `products.image_url` holds the public address.
+- The customer app shows the photo on each product (tap to enlarge) and at the top of the sizes/add-ons sheet. The store app shows a small photo in its menu. Products without a photo keep the plain icon.

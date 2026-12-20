@@ -63,6 +63,7 @@ class MenuTab extends StatelessWidget {
               child: Column(children: [
                 for (final p in entry.value) ...[
                   SwitchListTile(
+                    secondary: ProductThumb(p.imageUrl, size: 44, radius: 10),
                     title: Text(p.name,
                         style: TextStyle(
                             fontWeight: FontWeight.w700,

@@ -34,7 +34,7 @@ class StaffPage extends StatelessWidget {
               : Card(
                   child: Column(children: [
                     for (final m in list)
-                      ListTile(
+                      AdaptiveTile(
                         leading: CircleAvatar(
                             backgroundColor: m.isInvite ? Brand.surface : Brand.orangeSoft,
                             child: Icon(m.isInvite ? Icons.hourglass_top : Icons.badge_outlined, color: Brand.orange)),

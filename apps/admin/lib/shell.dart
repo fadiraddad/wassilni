@@ -229,3 +229,57 @@ class PageFrame extends StatelessWidget {
     ]);
   }
 }
+
+/// A ListTile that moves its trailing buttons under the text on a phone, so the
+/// title and subtitle keep the full width instead of breaking one word per line.
+class AdaptiveTile extends StatelessWidget {
+  const AdaptiveTile({
+    super.key,
+    this.leading,
+    this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.isThreeLine = false,
+    this.dense,
+    this.contentPadding,
+  });
+  final Widget? leading;
+  final Widget? title;
+  final Widget? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool isThreeLine;
+  final bool? dense;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth >= 560 || trailing == null) {
+        return ListTile(
+            leading: leading,
+            title: title,
+            subtitle: subtitle,
+            trailing: trailing,
+            onTap: onTap,
+            isThreeLine: isThreeLine,
+            dense: dense,
+            contentPadding: contentPadding);
+      }
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ListTile(leading: leading, title: title, subtitle: subtitle, dense: dense, contentPadding: contentPadding),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+            ),
+          ]),
+        ),
+      );
+    });
+  }
+}

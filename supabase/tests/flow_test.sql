@@ -386,6 +386,26 @@ select pg_temp.check((select price = 12 from products where name = 'عصير م�
                      'admin sets sizes and add-ons; menu price = smallest size');
 reset role;
 
+-- ---------- product photos ----------
+select pg_temp.check((select public from storage.buckets where id = 'product-images'), 'product photo bucket is public');
+select pg_temp.as_user(:admin);
+insert into storage.objects (bucket_id, name) values ('product-images', '50000000-0000-0000-0000-000000000002/a.jpg');
+update products set image_url = 'https://x.supabase.co/storage/v1/object/public/product-images/a.jpg' where name = 'فخفخينا';
+reset role;
+select pg_temp.as_user(null);
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'product-images') = 1, 'guest can see product photos');
+select pg_temp.check((select image_url like '%/a.jpg' from products where name = 'فخفخينا'), 'product keeps its photo address');
+reset role;
+select pg_temp.as_user(:customer);
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('product-images', 'x/b.jpg');
+  raise exception 'FAILED: customer uploaded a product photo';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  customer cannot upload product photos';
+end $$;
+reset role;
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),

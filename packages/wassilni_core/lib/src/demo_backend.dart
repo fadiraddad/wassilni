@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math';
 
 import 'backend.dart';
@@ -1330,6 +1332,13 @@ class DemoBackend extends Backend {
     }
     notifyListeners();
     return product;
+  }
+
+  @override
+  Future<String> uploadProductImage(String storeId, Uint8List bytes, {String contentType = 'image/jpeg'}) async {
+    _requireAdmin();
+    // The demo keeps the photo in memory as a data address.
+    return 'data:$contentType;base64,${base64Encode(bytes)}';
   }
 
   @override

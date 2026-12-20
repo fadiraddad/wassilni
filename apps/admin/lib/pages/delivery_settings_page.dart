@@ -28,7 +28,7 @@ class DeliverySettingsPage extends StatelessWidget {
             Card(
               child: Column(children: [
                 for (final a in areas)
-                  ListTile(
+                  AdaptiveTile(
                     leading: Icon(Icons.location_on, color: a.isActive ? Brand.orange : Brand.grey),
                     title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(a.code),
@@ -125,7 +125,7 @@ class _FeeMatrix extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
         for (final f in rows)
-          ListTile(
+          AdaptiveTile(
             title: Text(f.fromAreaId == f.toAreaId ? 'داخل ${n(f.fromAreaId)}' : '${n(f.fromAreaId)} ← ${n(f.toAreaId)}'),
             subtitle: const Text('من منطقة المتجر/الاستلام إلى منطقة التسليم', style: TextStyle(fontSize: 12)),
             trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [

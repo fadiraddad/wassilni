@@ -258,3 +258,32 @@ Future<bool> confirm(BuildContext context, String title, {String? body, String o
   );
   return r ?? false;
 }
+
+/// A product's photo, rounded, with a plain placeholder when it has none.
+/// Handles both web addresses and the demo's in-memory `data:` addresses.
+class ProductThumb extends StatelessWidget {
+  const ProductThumb(this.url, {super.key, this.size = 56, this.radius = 12});
+  final String? url;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = url;
+    Widget placeholder() => Container(
+          color: Brand.orangeSoft,
+          alignment: Alignment.center,
+          child: Icon(Icons.fastfood_outlined, color: Brand.orange, size: size * .45),
+        );
+    Widget img;
+    if (u == null || u.isEmpty) {
+      img = placeholder();
+    } else if (u.startsWith('data:')) {
+      img = Image.memory(UriData.parse(u).contentAsBytes(),
+          fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => placeholder());
+    } else {
+      img = Image.network(u, fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder());
+    }
+    return ClipRRect(borderRadius: BorderRadius.circular(radius), child: SizedBox(width: size, height: size, child: img));
+  }
+}

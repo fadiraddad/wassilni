@@ -20,6 +20,7 @@ class _AlertsPageState extends State<AlertsPage> {
       subtitle: 'كل مشكلة تبقى ظاهرة حتى تسجّل الإجراء الذي اتخذته',
       actions: [
         SegmentedButton<bool>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: true, label: Text('مفتوحة')),
             ButtonSegment(value: false, label: Text('الكل')),

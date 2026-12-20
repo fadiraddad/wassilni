@@ -110,6 +110,9 @@ abstract class Backend extends ChangeNotifier {
   Future<Product> saveProduct(Product product);
   /// Sizes (empty = one price) and the add-ons offered with this product.
   Future<void> saveProductOptions(String productId, List<ProductSize> sizes, List<String> addonIds);
+
+  /// Uploads a product photo (already resized by the picker) and returns its public address.
+  Future<String> uploadProductImage(String storeId, Uint8List bytes, {String contentType = 'image/jpeg'});
   Future<StoreAddon> saveAddon(StoreAddon addon);
   Future<void> deleteAddon(String addonId);
   Future<void> reviewProduct(String productId, bool approve, {String? reason});

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -580,12 +581,22 @@ class SupabaseBackend extends Backend {
           'price': p.price,
           'is_available': p.isAvailable,
           'approval_status': p.approvalStatus,
+          'image_url': p.imageUrl,
         };
         final isNew = p.id.isEmpty || p.id.startsWith('new');
         final row = isNew
             ? await _db.from('products').insert(data).select().single()
             : await _db.from('products').update(data).eq('id', p.id).select().single();
         return Product.fromJson(row);
+      });
+
+  @override
+  Future<String> uploadProductImage(String storeId, Uint8List bytes, {String contentType = 'image/jpeg'}) => _run(() async {
+        final ext = switch (contentType) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
+        final path = '$storeId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+        final bucket = _db.storage.from('product-images');
+        await bucket.uploadBinary(path, bytes, fileOptions: sb.FileOptions(contentType: contentType, upsert: true));
+        return bucket.getPublicUrl(path);
       });
 
   @override

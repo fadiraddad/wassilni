@@ -38,6 +38,7 @@ class _FinancePageState extends State<FinancePage> {
           onPressed: () => _wages(context),
         ),
         SegmentedButton<String>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: 'day', label: Text('اليوم')),
             ButtonSegment(value: 'week', label: Text('الأسبوع')),
@@ -265,6 +266,7 @@ class _PartyTable extends StatelessWidget {
                 : 'دفع ${L.money(r.balance)} إلى ${r.name}'),
             const SizedBox(height: 8),
             SegmentedButton<String>(
+              showSelectedIcon: false,
               segments: const [ButtonSegment(value: 'cash', label: Text('نقدًا')), ButtonSegment(value: 'transfer', label: Text('تحويل'))],
               selected: {method},
               onSelectionChanged: (v) => set(() => method = v.first),

@@ -16,7 +16,7 @@ class OffersPage extends StatelessWidget {
         builder: (context, offers) {
           final pending = offers.where((o) => o.status == 'pending').toList();
           final others = offers.where((o) => o.status != 'pending').toList();
-          Widget tile(Offer o) => ListTile(
+          Widget tile(Offer o) => AdaptiveTile(
                 leading: CircleAvatar(
                     backgroundColor: Brand.orangeSoft,
                     child: Text('${o.discountPct.toStringAsFixed(0)}%',
