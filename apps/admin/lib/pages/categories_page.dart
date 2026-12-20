@@ -35,6 +35,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
           int count(StoreCategory c) => stores.where((s) => s.inCategory(c.id)).length;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SegmentedButton<String>(
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: 'food', label: Text('مطاعم'), icon: Icon(Icons.restaurant)),
                 ButtonSegment(value: 'shops', label: Text('متاجر'), icon: Icon(Icons.storefront)),
@@ -69,7 +70,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 for (final (i, c) in list.indexed)
                   Card(
                     key: ValueKey(c.id),
-                    child: ListTile(
+                    child: AdaptiveTile(
                       leading: ReorderableDragStartListener(
                         index: i,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -134,6 +135,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم القسم')),
                 const SizedBox(height: 12),
                 SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 'food', label: Text('مطاعم')),
                     ButtonSegment(value: 'shops', label: Text('متاجر')),

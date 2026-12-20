@@ -87,6 +87,7 @@ class _RequestCourierScreenState extends State<RequestCourierScreen> {
           const Text('مين بيدفع أجرة التوصيل؟', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'recipient', label: Text('المستلم')),
               ButtonSegment(value: 'store', label: Text('المتجر')),
