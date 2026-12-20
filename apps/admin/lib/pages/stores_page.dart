@@ -244,24 +244,20 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
                   ),
               ]),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: TextField(controller: phone, decoration: const InputDecoration(labelText: 'هاتف المتجر'))),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: address, decoration: const InputDecoration(labelText: 'العنوان'))),
+              FieldsRow(children: [
+                TextField(controller: phone, decoration: const InputDecoration(labelText: 'هاتف المتجر')),
+                TextField(controller: address, decoration: const InputDecoration(labelText: 'العنوان')),
               ]),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                    child: TextField(
+              FieldsRow(children: [
+                TextField(
                         controller: prep,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'متوسط التجهيز (دقيقة)'))),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: TextField(
+                        decoration: const InputDecoration(labelText: 'متوسط التجهيز (دقيقة)')),
+                TextField(
                         controller: commission,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'عمولة خاصة %', helperText: 'فارغ = النسبة العامة'))),
+                        decoration: const InputDecoration(labelText: 'عمولة خاصة %', helperText: 'فارغ = النسبة العامة')),
               ]),
               const SizedBox(height: 12),
               const Align(
@@ -270,10 +266,9 @@ Future<void> showStoreEditor(BuildContext context, Store? store) async {
               const Text('عند تسجيل الدخول بهذا الرقم في تطبيق المتجر، يرتبط الحساب بالمتجر تلقائيًا.',
                   style: TextStyle(color: Brand.grey, fontSize: 12.5)),
               const SizedBox(height: 6),
-              Row(children: [
-                Expanded(child: TextField(controller: ownerName, decoration: const InputDecoration(labelText: 'اسم صاحب المتجر'))),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: ownerPhone, decoration: const InputDecoration(labelText: 'رقم هاتفه'))),
+              FieldsRow(children: [
+                TextField(controller: ownerName, decoration: const InputDecoration(labelText: 'اسم صاحب المتجر')),
+                TextField(controller: ownerPhone, decoration: const InputDecoration(labelText: 'رقم هاتفه')),
               ]),
               const SizedBox(height: 8),
               SwitchListTile(title: const Text('معتمد'), value: approved, onChanged: (v) => set(() => approved = v)),

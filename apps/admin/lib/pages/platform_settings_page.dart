@@ -117,9 +117,8 @@ class _FormState extends State<_Form> {
               _field(_wage, 'الأجرة اليومية (₪)', number: true),
           ]),
           _group('التسويات المالية', [
-            Row(children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
+            FieldsRow(children: [
+              DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: s.storeSettlementCycle,
                   decoration: const InputDecoration(labelText: 'تسوية المتاجر'),
@@ -129,10 +128,7 @@ class _FormState extends State<_Form> {
                   ],
                   onChanged: (v) => setState(() => s.storeSettlementCycle = v!),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: s.courierSettlementCycle,
                   decoration: const InputDecoration(labelText: 'تسوية الكباتن'),
@@ -142,7 +138,6 @@ class _FormState extends State<_Form> {
                   ],
                   onChanged: (v) => setState(() => s.courierSettlementCycle = v!),
                 ),
-              ),
             ]),
             const SizedBox(height: 6),
             const Text('الأسبوع من السبت إلى الجمعة.', style: TextStyle(color: Brand.grey, fontSize: 12.5)),

@@ -283,3 +283,25 @@ class AdaptiveTile extends StatelessWidget {
     });
   }
 }
+
+/// Form fields side by side on a wide screen, one under the other on a phone,
+/// so labels like «متوسط التجهيز (دقيقة)» are never cut.
+class FieldsRow extends StatelessWidget {
+  const FieldsRow({super.key, required this.children, this.gap = 8});
+  final List<Widget> children;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth < 460) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]],
+        ]);
+      }
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(width: gap), Expanded(child: children[i])],
+      ]);
+    });
+  }
+}
