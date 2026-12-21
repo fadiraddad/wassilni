@@ -31,12 +31,12 @@ class BannersSection extends StatelessWidget {
           ]),
           const Padding(
             padding: EdgeInsets.only(top: 4, bottom: 8),
-            child: Text('صور بتتقلب لحالها فوق بصفحة الزبون. المقاس الأفضل عرض 2 على ارتفاع 1، والضغط عليها بيفتح المتجر.',
+            child: Text('صور بتتقلب لحالها بصفحة الزبون: كل بانر لفّة بصورته ومتجره. اختار لكل واحد «فوق» (أول الصفحة) أو «تحت» (بعد المقترحة). المقاس الأفضل 1000×800. لحد ما تضيف بانرات، الزبون بيشوف صورنا البرتقالية الجاهزة.',
                 style: TextStyle(color: Brand.grey)),
           ),
           Card(
             child: list.isEmpty
-                ? const Padding(padding: EdgeInsets.all(20), child: Text('ما في بانرات لسا'))
+                ? const Padding(padding: EdgeInsets.all(20), child: Text('ما في بانرات لسا. اضغط «بانر جديد» وارفع أول صورة.'))
                 : Column(children: [
                     for (final bn in list)
                       AdaptiveTile(
