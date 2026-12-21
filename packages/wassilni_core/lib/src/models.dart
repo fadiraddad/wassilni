@@ -1,5 +1,6 @@
 // Data models shared by all Wassilni apps. Field names follow the database.
 
+import 'i18n.dart';
 import 'labels.dart';
 import 'theme.dart';
 
@@ -259,19 +260,19 @@ class Store {
   });
 
   bool get isBusy => busyUntil != null && busyUntil!.isAfter(DateTime.now());
-  String get statusLabel => isOpen ? 'مفتوح' : (isBusy ? 'مشغول' : 'مغلق');
+  String get statusLabel => isOpen ? tr('مفتوح') : (isBusy ? tr('مشغول') : tr('مغلق'));
   /// open | busy | closed
   String get status => isBusy ? 'busy' : (isOpen ? 'open' : 'closed');
 
   /// When a closed or busy store takes orders again, for customers. Null if unknown.
   String? get reopenText {
-    if (isBusy) return 'المتجر مشغول حاليًا، وبيرجع يستقبل طلبات الساعة ${L.time(busyUntil!)}.';
+    if (isBusy) return tr('المتجر مشغول حاليًا، وبيرجع يستقبل طلبات الساعة {0}.', [L.time(busyUntil!)]);
     final t = opensAt;
     if (isOpen || t == null) return null;
     final now = DateTime.now();
     final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-    final day = switch (days) { 0 => 'اليوم', 1 => 'بكرا', _ => L.date(t) };
-    return 'المتجر مغلق حاليًا، وبيفتح $day الساعة ${L.time(t)}.';
+    final day = switch (days) { 0 => tr('اليوم'), 1 => tr('بكرا'), _ => L.date(t) };
+    return tr('المتجر مغلق حاليًا، وبيفتح {0} الساعة {1}.', [day, L.time(t)]);
   }
 
   /// Closes within the hour (store card shows «يغلق قريبًا»).
@@ -280,18 +281,18 @@ class Store {
   /// Short line for store cards: «مفتوح حتى 22:00», «يغلق قريبًا الساعة 15:00»,
   /// «مشغول حتى 14:30», «مغلق · بيفتح بكرا 09:00».
   ({String label, String? detail, String status}) get hoursLine {
-    if (isComingSoon) return (label: 'قريبًا', detail: null, status: 'soon');
-    if (isBusy) return (label: 'مشغول', detail: 'حتى ${L.time(busyUntil!)}', status: 'busy');
+    if (isComingSoon) return (label: tr('قريبًا'), detail: null, status: 'soon');
+    if (isBusy) return (label: tr('مشغول'), detail: tr('حتى {0}', [L.time(busyUntil!)]), status: 'busy');
     if (isOpen) {
-      if (closingSoon) return (label: 'يغلق قريبًا', detail: 'الساعة ${L.time(closesAt!)}', status: 'soon');
-      return (label: 'مفتوح', detail: closesAt == null ? null : 'حتى ${L.time(closesAt!)}', status: 'open');
+      if (closingSoon) return (label: tr('يغلق قريبًا'), detail: tr('الساعة {0}', [L.time(closesAt!)]), status: 'soon');
+      return (label: tr('مفتوح'), detail: closesAt == null ? null : tr('حتى {0}', [L.time(closesAt!)]), status: 'open');
     }
     final t = opensAt;
-    if (t == null) return (label: 'مغلق', detail: null, status: 'closed');
+    if (t == null) return (label: tr('مغلق'), detail: null, status: 'closed');
     final now = DateTime.now();
     final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-    final day = switch (days) { 0 => '', 1 => 'بكرا ', _ => '${L.date(t)} ' };
-    return (label: 'مغلق', detail: 'بيفتح $day${L.time(t)}', status: 'closed');
+    final day = switch (days) { 0 => '', 1 => tr('بكرا '), _ => '${L.date(t)} ' };
+    return (label: tr('مغلق'), detail: tr('بيفتح {0}{1}', [day, L.time(t)]), status: 'closed');
   }
 
   bool get isNew => isNewWithin(30);
@@ -1852,9 +1853,9 @@ class Coupon {
   });
 
   String get describe => switch (kind) {
-        'percent' => 'خصم ${value.toStringAsFixed(0)}%${maxDiscount != null ? ' (حتى ${L.money(maxDiscount!)})' : ''}',
-        'free_delivery' => 'توصيل مجاني',
-        _ => 'خصم ${L.money(value)}',
+        'percent' => tr('خصم {0}%{1}', [value.toStringAsFixed(0), maxDiscount != null ? tr(' (حتى {0})', [L.money(maxDiscount!)]) : '']),
+        'free_delivery' => tr('توصيل مجاني'),
+        _ => tr('خصم {0}', [L.money(value)]),
       };
 
   factory Coupon.fromJson(Map<String, dynamic> j) => Coupon(
@@ -1924,8 +1925,8 @@ class StoreDeliveryOffer {
   double discountFor(double products, double fee) =>
       products < minOrder || fee <= 0 ? 0 : (kind == 'free' ? fee : (fee / 2 * 100).round() / 100);
   String get label => kind == 'free'
-      ? (minOrder > 0 ? 'توصيل مجاني فوق ${L.money(minOrder)}' : 'توصيل مجاني')
-      : (minOrder > 0 ? 'نص سعر التوصيل فوق ${L.money(minOrder)}' : 'نص سعر التوصيل');
+      ? (minOrder > 0 ? tr('توصيل مجاني فوق {0}', [L.money(minOrder)]) : tr('توصيل مجاني'))
+      : (minOrder > 0 ? tr('نص سعر التوصيل فوق {0}', [L.money(minOrder)]) : tr('نص سعر التوصيل'));
   factory StoreDeliveryOffer.fromJson(Map<String, dynamic> j) => StoreDeliveryOffer(
         storeId: j['store_id'],
         kind: j['kind'] ?? 'free',

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'i18n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'demo_backend.dart';
@@ -96,14 +97,14 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('سجّل دخولك برقم الهاتف المسجّل لدى الإدارة', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(tr('سجّل دخولك برقم الهاتف المسجّل لدى الإدارة'), style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _phone,
                   enabled: !_sent,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '05X XXX XXXX'),
+                  decoration: InputDecoration(labelText: tr('رقم الهاتف'), hintText: '05X XXX XXXX'),
                 ),
                 if (_sent) ...[
                   const SizedBox(height: 12),
@@ -112,23 +113,23 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                     autofocus: true,
                     keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(labelText: 'رمز التحقق'),
+                    decoration: InputDecoration(labelText: tr('رمز التحقق')),
                     onSubmitted: (_) => _go(),
                   ),
-                  TextButton(onPressed: () => setState(() => _sent = false), child: const Text('تغيير الرقم')),
+                  TextButton(onPressed: () => setState(() => _sent = false), child: Text(tr('تغيير الرقم'))),
                 ],
                 const SizedBox(height: 14),
                 FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: _busy ? null : _go,
-                  child: Text(_sent ? 'دخول' : 'أرسل الرمز'),
+                  child: Text(_sent ? tr('دخول') : tr('أرسل الرمز')),
                 ),
                 if (demo) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(10)),
-                    child: const Text('نسخة تجريبية: الرمز هو 123456'),
+                    child: Text(tr('نسخة تجريبية: الرمز هو 123456')),
                   ),
                 ],
               ]),
@@ -154,7 +155,7 @@ class WrongAccountScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17)),
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: () => context.backend.signOut(), child: const Text('تسجيل الخروج')),
+              OutlinedButton(onPressed: () => context.backend.signOut(), child: Text(tr('تسجيل الخروج'))),
             ]),
           ),
         ),
@@ -200,10 +201,10 @@ class ContactButtons extends StatelessWidget {
   final String whatsappText;
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton.filledTonal(tooltip: 'اتصال', icon: const Icon(Icons.call), onPressed: () => callPhone(phone)),
+        IconButton.filledTonal(tooltip: tr('اتصال'), icon: const Icon(Icons.call), onPressed: () => callPhone(phone)),
         const SizedBox(width: 6),
         IconButton.filledTonal(
-          tooltip: 'واتساب',
+          tooltip: tr('واتساب'),
           style: IconButton.styleFrom(backgroundColor: const Color(0xFFDDF7E5), foregroundColor: const Color(0xFF128C3E)),
           icon: const Icon(Icons.chat),
           onPressed: () => openWhatsApp(phone, whatsappText),
@@ -220,7 +221,7 @@ class SupportCard extends StatelessWidget {
       child: Column(children: [
         ListTile(
           leading: const Icon(Icons.chat, color: Color(0xFF128C3E)),
-          title: Text('مراسلة إدارة ${Brand.name} على واتساب'),
+          title: Text(tr('مراسلة إدارة {0} على واتساب', [Brand.name])),
           onTap: () async {
             final s = await context.backend.settings();
             await openWhatsApp(s.supportWhatsapp);
@@ -229,12 +230,12 @@ class SupportCard extends StatelessWidget {
         const Divider(height: 1),
         ListTile(
           leading: const Icon(Icons.report_outlined, color: Brand.orange),
-          title: const Text('إرسال شكوى أو ملاحظة للإدارة'),
+          title: Text(tr('إرسال شكوى أو ملاحظة للإدارة')),
           onTap: () async {
-            final text = await askText(context, title: 'شكوى أو ملاحظة', hint: 'اكتب التفاصيل', ok: 'إرسال', lines: 4);
+            final text = await askText(context, title: tr('شكوى أو ملاحظة'), hint: tr('اكتب التفاصيل'), ok: tr('إرسال'), lines: 4);
             if (text == null || !context.mounted) return;
-            await runAction(context, () => context.backend.submitComplaint(subject: 'ملاحظة', body: text),
-                success: 'وصلت رسالتك للإدارة، وبيتم الرد عليك');
+            await runAction(context, () => context.backend.submitComplaint(subject: tr('ملاحظة'), body: text),
+                success: tr('وصلت رسالتك للإدارة، وبيتم الرد عليك'));
           },
         ),
       ]),
@@ -258,7 +259,7 @@ class RouteSketch extends StatelessWidget {
               const SizedBox(height: 4),
               Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               if (lat != null)
-                const Text('افتح الخريطة', style: TextStyle(fontSize: 11, color: Brand.info, decoration: TextDecoration.underline)),
+                Text(tr('افتح الخريطة'), style: TextStyle(fontSize: 11, color: Brand.info, decoration: TextDecoration.underline)),
             ]),
           ),
         );
@@ -286,18 +287,18 @@ class RouteSketch extends StatelessWidget {
 
 /// Signs out after confirming.
 Future<void> confirmSignOut(BuildContext context) async {
-  if (await confirm(context, 'تسجيل الخروج؟')) {
+  if (await confirm(context, tr('تسجيل الخروج؟'))) {
     if (context.mounted) await context.backend.signOut();
   }
 }
 
 extension UserRoleX on AppUser {
   String get roleLabel => switch (role) {
-        UserRole.admin => 'المدير',
-        UserRole.staff => 'موظف',
-        UserRole.storeOwner => 'صاحب متجر',
-        UserRole.courier => 'كابتن',
-        UserRole.customer => 'زبون',
+        UserRole.admin => tr('المدير'),
+        UserRole.staff => tr('موظف'),
+        UserRole.storeOwner => tr('صاحب متجر'),
+        UserRole.courier => tr('كابتن'),
+        UserRole.customer => tr('زبون'),
       };
 }
 

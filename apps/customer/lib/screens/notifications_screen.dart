@@ -20,11 +20,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الإشعارات')),
+      appBar: AppBar(title: Text(tr('الإشعارات'))),
       body: Live<List<AppNotification>>(
         load: (b) => b.notifications(),
         builder: (context, list) => list.isEmpty
-            ? const Center(child: Text('ما في إشعارات'))
+            ? Center(child: Text(tr('ما في إشعارات')))
             : ListView.separated(
                 itemCount: list.length,
                 separatorBuilder: (_, _) => const Divider(),

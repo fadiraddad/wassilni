@@ -20,9 +20,9 @@ Future<void> pickAddress(BuildContext context) async {
         builder: (ctx, d) {
           final (list, areas) = d;
           return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text('وين نوصّلك؟', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              child: Text(tr('وين نوصّلك؟'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             for (final a in list)
               RadioListTile<String>(
@@ -41,7 +41,7 @@ Future<void> pickAddress(BuildContext context) async {
               padding: const EdgeInsets.all(16),
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: const Text('إضافة عنوان جديد'),
+                label: Text(tr('إضافة عنوان جديد')),
                 onPressed: () async {
                   final nav = Navigator.of(ctx);
                   if (!await requireLogin(ctx) || !ctx.mounted) return;
@@ -67,7 +67,7 @@ class AddAddressScreen extends StatefulWidget {
 }
 
 class _AddAddressScreenState extends State<AddAddressScreen> {
-  final _label = TextEditingController(text: 'البيت');
+  final _label = TextEditingController(text: tr('البيت'));
   final _details = TextEditingController();
   String? _areaId;
   double? _lat;
@@ -80,7 +80,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        throw AppException('ما في صلاحية للموقع. بتقدر تختار منطقتك يدويًا وتكتب وصف المكان.');
+        throw AppException(tr('ما في صلاحية للموقع. بتقدر تختار منطقتك يدويًا وتكتب وصف المكان.'));
       }
       final pos = await Geolocator.getCurrentPosition();
       // choose the closest delivery area
@@ -101,7 +101,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(e is AppException ? e.message : 'ما قدرنا نحدد موقعك. اختر منطقتك يدويًا واكتب وصف المكان.')));
+            content: Text(e is AppException ? tr(e.message) : tr('ما قدرنا نحدد موقعك. اختر منطقتك يدويًا واكتب وصف المكان.'))));
       }
     }
     if (mounted) setState(() => _locating = false);
@@ -110,7 +110,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('عنوان جديد')),
+      appBar: AppBar(title: Text(tr('عنوان جديد'))),
       body: Live<List<Area>>(
         load: (b) => b.areas(),
         builder: (context, areas) => ListView(padding: const EdgeInsets.all(16), children: [
@@ -119,17 +119,17 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             icon: _locating
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.my_location, color: Brand.orange),
-            label: Text(_lat == null ? 'استخدم موقعي الحالي (GPS)' : 'تم تحديد موقعك ✓'),
+            label: Text(_lat == null ? tr('استخدم موقعي الحالي (GPS)') : tr('تم تحديد موقعك ✓')),
             onPressed: _locating ? null : () => _useGps(areas),
           ),
           if (_lat != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('الإحداثيات: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}',
+              child: Text(tr('الإحداثيات: {0}, {1}', [_lat!.toStringAsFixed(5), _lng!.toStringAsFixed(5)]),
                   textDirection: TextDirection.ltr, textAlign: TextAlign.center, style: const TextStyle(color: Brand.grey, fontSize: 12)),
             ),
           const SizedBox(height: 16),
-          const Text('المنطقة', style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(tr('المنطقة'), style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
             for (final a in areas)
@@ -142,12 +142,12 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
               ),
           ]),
           const SizedBox(height: 16),
-          TextField(controller: _label, decoration: const InputDecoration(labelText: 'اسم العنوان', hintText: 'البيت، الشغل...')),
+          TextField(controller: _label, decoration: InputDecoration(labelText: tr('اسم العنوان'), hintText: tr('البيت، الشغل...'))),
           const SizedBox(height: 10),
           TextField(
             controller: _details,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'وصف المكان', hintText: 'اسم العمارة، الطابق، علامة مميزة'),
+            decoration: InputDecoration(labelText: tr('وصف المكان'), hintText: tr('اسم العمارة، الطابق، علامة مميزة')),
           ),
           const SizedBox(height: 24),
           FilledButton(
@@ -163,7 +163,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     });
                     if (ok) nav.pop(a);
                   },
-            child: const Text('حفظ العنوان'),
+            child: Text(tr('حفظ العنوان')),
           ),
         ]),
       ),

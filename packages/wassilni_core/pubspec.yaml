@@ -36,3 +36,7 @@ flutter:
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo.ttf
+    # Hebrew letters (Cairo has none); used as a fallback
+    - family: NotoSansHebrew
+      fonts:
+        - asset: assets/fonts/NotoSansHebrew.ttf

@@ -17,7 +17,7 @@ class StoreListScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: stores.isEmpty
-          ? Center(child: Text(empty ?? 'ما في متاجر هون', style: const TextStyle(color: Brand.grey)))
+          ? Center(child: Text(empty ?? tr('ما في متاجر هون'), style: const TextStyle(color: Brand.grey)))
           : ListView(padding: const EdgeInsets.only(top: 12, bottom: 24), children: [
               StoreGrid(
                 count: stores.length,

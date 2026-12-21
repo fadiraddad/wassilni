@@ -73,10 +73,10 @@ class _HomeShellState extends State<HomeShell> {
           indicatorColor: Brand.orangeSoft,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
-            const NavigationDestination(
-                icon: Icon(Icons.restaurant), selectedIcon: Icon(Icons.restaurant, color: Brand.orange), label: 'مطاعم'),
-            const NavigationDestination(
-                icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront, color: Brand.orange), label: 'متاجر'),
+            NavigationDestination(
+                icon: Icon(Icons.restaurant), selectedIcon: Icon(Icons.restaurant, color: Brand.orange), label: tr('مطاعم')),
+            NavigationDestination(
+                icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront, color: Brand.orange), label: tr('متاجر')),
             NavigationDestination(
               icon: Badge(
                   isLabelVisible: carts.totalCount > 0,
@@ -84,11 +84,11 @@ class _HomeShellState extends State<HomeShell> {
                   backgroundColor: Brand.orange,
                   child: const Icon(Icons.shopping_basket_outlined)),
               selectedIcon: const Icon(Icons.shopping_basket, color: Brand.orange),
-              label: 'سلتي',
+              label: tr('سلتي'),
             ),
-            const NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long, color: Brand.orange), label: 'طلباتي'),
-            const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: Brand.orange), label: 'صفحتي'),
+            NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long, color: Brand.orange), label: tr('طلباتي')),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: Brand.orange), label: tr('صفحتي')),
           ],
         ),
       ),

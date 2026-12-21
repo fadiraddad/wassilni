@@ -30,7 +30,7 @@ class _SearchScreenState extends State<SearchScreen> {
           textInputAction: TextInputAction.search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'ابحث عن متجر أو مطعم',
+            hintText: tr('ابحث عن متجر أو مطعم'),
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -50,7 +50,7 @@ class _SearchScreenState extends State<SearchScreen> {
           final (stores, cats, areas) = d;
           final q = normalizeArabic(_q.text);
           if (q.isEmpty) {
-            return const _Hint(icon: Icons.search, text: 'اكتب اسم المتجر أو نوع الأكل');
+            return _Hint(icon: Icons.search, text: tr('اكتب اسم المتجر أو نوع الأكل'));
           }
           final catNames = {for (final c in cats) c.id: normalizeArabic(c.name)};
           int rank(Store s) {
@@ -71,7 +71,7 @@ class _SearchScreenState extends State<SearchScreen> {
               return open != 0 ? open : a.name.compareTo(b.name);
             });
           if (hits.isEmpty) {
-            return _Hint(icon: Icons.storefront_outlined, text: 'ما لقينا متجر باسم «${_q.text.trim()}»');
+            return _Hint(icon: Icons.storefront_outlined, text: tr('ما لقينا متجر باسم «{0}»', [_q.text.trim()]));
           }
           final areaName = {for (final a in areas) a.id: a.name};
           return ListView.separated(

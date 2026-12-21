@@ -18,6 +18,7 @@ Future<void> main() async {
   carts = await Carts.load();
   favorites = await Favorites.load();
   await Onboarding.load();
+  await AppLang.load();
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.customer)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
@@ -31,34 +32,41 @@ class CustomerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BackendScope(
-      backend: backend,
-      child: MaterialApp(
-        scaffoldMessengerKey: Push.messenger,
-        title: Brand.name,
-        debugShowCheckedModeBanner: false,
-        theme: wassilniTheme(),
-        locale: wassilniLocale,
-        supportedLocales: const [wassilniLocale],
-        localizationsDelegates: wassilniLocalizations,
-        builder: (context, child) {
-          // On wide screens (web preview) keep the phone layout centred.
-          final w = MediaQuery.sizeOf(context).width;
-          if (w <= 520) return child!;
-          return ColoredBox(
-            color: Brand.black,
-            child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: SizedBox(
-                  width: 420,
-                  child: MediaQuery(data: MediaQuery.of(context).copyWith(size: Size(420, MediaQuery.sizeOf(context).height)), child: child!),
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLang.current,
+      builder: (context, lang, _) => BackendScope(
+        key: ValueKey(lang),
+        backend: backend,
+        child: MaterialApp(
+          scaffoldMessengerKey: Push.messenger,
+          title: Brand.name,
+          debugShowCheckedModeBanner: false,
+          theme: wassilniTheme(),
+          locale: AppLang.locale,
+          supportedLocales: const [Locale('ar'), Locale('he'), Locale('en')],
+          localizationsDelegates: wassilniLocalizations,
+          builder: (context, child) {
+            // On wide screens (web preview) keep the phone layout centred.
+            final w = MediaQuery.sizeOf(context).width;
+            if (w <= 520) return child!;
+            return ColoredBox(
+              color: Brand.black,
+              child: Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: SizedBox(
+                    width: 420,
+                    child: MediaQuery(
+                      data: MediaQuery.of(context).copyWith(size: Size(420, MediaQuery.sizeOf(context).height)),
+                      child: child!,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          );
-        },
-        home: const SplashIntro(child: _Gate()),
+            );
+          },
+          home: const SplashIntro(child: _Gate()),
+        ),
       ),
     );
   }
@@ -78,7 +86,9 @@ class _GateState extends State<_Gate> {
     // Demo link with ?auto=1 skips the first-launch screens and signs in.
     if (b.isDemo && Uri.base.queryParameters['auto'] == '1') {
       Onboarding.seenIntro.value = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => b.verifyOtp('0590000002', DemoBackend.demoOtp, fullName: 'أحمد'));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => b.verifyOtp('0590000002', DemoBackend.demoOtp, fullName: tr('أحمد')),
+      );
     }
   }
 

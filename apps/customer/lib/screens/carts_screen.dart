@@ -14,7 +14,7 @@ class CartsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('السلة')),
+      appBar: AppBar(title: Text(tr('السلة'))),
       body: ListenableBuilder(
         listenable: carts,
         builder: (context, _) {
@@ -22,14 +22,14 @@ class CartsScreen extends StatelessWidget {
           if (ids.isEmpty) {
             return EmptyIllustration(
               icon: Icons.shopping_basket_outlined,
-              title: 'سلتك فاضية',
-              hint: 'ضيف أكل أو أغراض من أي متجر وبتلاقيها هون',
-              action: 'تصفّح ${Brand.name}',
+              title: tr('سلتك فاضية'),
+              hint: tr('ضيف أكل أو أغراض من أي متجر وبتلاقيها هون'),
+              action: tr('تصفّح {0}', [Brand.name]),
               onAction: () => HomeShell.goTo(context, HomeShell.food),
             );
           }
           return ListView(padding: const EdgeInsets.all(16), children: [
-            const Text('كل متجر إله سلة وطلب وفاتورة منفصلة', style: TextStyle(color: Brand.grey)),
+            Text(tr('كل متجر إله سلة وطلب وفاتورة منفصلة'), style: TextStyle(color: Brand.grey)),
             const SizedBox(height: 8),
             for (final id in ids)
               Padding(
@@ -38,12 +38,12 @@ class CartsScreen extends StatelessWidget {
                   child: ListTile(
                     leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.storefront, color: Brand.orange)),
                     title: Text(carts.storeName(id), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('${carts.count(id)} منتج · ${L.money(carts.subtotal(id) - carts.discount(id))}'),
+                    subtitle: Text(tr('{0} منتج · {1}', [carts.count(id), L.money(carts.subtotal(id) - carts.discount(id))])),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
-                          if (await confirm(context, 'حذف السلة؟', ok: 'حذف', danger: true)) carts.clear(id);
+                          if (await confirm(context, tr('حذف السلة؟'), ok: tr('حذف'), danger: true)) carts.clear(id);
                         },
                       ),
                       const Icon(Icons.chevron_left),

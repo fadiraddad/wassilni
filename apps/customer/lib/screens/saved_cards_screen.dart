@@ -47,7 +47,7 @@ class SavedCardsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: const Text('بطاقاتي')),
+      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('بطاقاتي'))),
       body: ListenableBuilder(
         listenable: Listenable.merge([savedCards, defaultCardId]),
         builder: (context, _) {
@@ -56,12 +56,12 @@ class SavedCardsScreen extends StatelessWidget {
             const _ComingSoonNote(),
             const SizedBox(height: 16),
             if (cards.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Column(children: [
                   Icon(Icons.credit_card_off_outlined, size: 56, color: Brand.grey),
                   SizedBox(height: 8),
-                  Text('ما عندك بطاقات محفوظة', style: TextStyle(color: Brand.grey)),
+                  Text(tr('ما عندك بطاقات محفوظة'), style: TextStyle(color: Brand.grey)),
                 ]),
               ),
             for (final c in cards) ...[
@@ -71,13 +71,13 @@ class SavedCardsScreen extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () => defaultCardId.value = c.id,
                     icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('اجعلها الأساسية'),
+                    label: Text(tr('اجعلها الأساسية')),
                   ),
                 const Spacer(),
                 TextButton.icon(
                   style: TextButton.styleFrom(foregroundColor: Brand.danger),
                   onPressed: () async {
-                    if (await confirm(context, 'بدك تحذف البطاقة المنتهية بـ ${c.last4}؟', ok: 'حذف', danger: true)) {
+                    if (await confirm(context, tr('بدك تحذف البطاقة المنتهية بـ {0}؟', [c.last4]), ok: tr('حذف'), danger: true)) {
                       savedCards.value = [for (final x in savedCards.value) if (x.id != c.id) x];
                       if (defaultCardId.value == c.id) {
                         defaultCardId.value = savedCards.value.isEmpty ? null : savedCards.value.first.id;
@@ -85,7 +85,7 @@ class SavedCardsScreen extends StatelessWidget {
                     }
                   },
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('حذف'),
+                  label: Text(tr('حذف')),
                 ),
               ]),
               const SizedBox(height: 12),
@@ -100,7 +100,7 @@ class SavedCardsScreen extends StatelessWidget {
               ),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCardScreen())),
               icon: const Icon(Icons.add_card),
-              label: const Text('إضافة بطاقة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              label: Text(tr('إضافة بطاقة'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
           ]);
         },
@@ -115,11 +115,11 @@ class _ComingSoonNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(14)),
-        child: const Row(children: [
+        child: Row(children: [
           Icon(Icons.lock_outline, color: Brand.orange),
           SizedBox(width: 10),
           Expanded(
-              child: Text('بياناتك محمية: رقم البطاقة بنحفظه عند شركة الدفع المرخّصة، مش عنا.',
+              child: Text(tr('بياناتك محمية: رقم البطاقة بنحفظه عند شركة الدفع المرخّصة، مش عنا.'),
                   style: TextStyle(fontSize: 13, height: 1.5))),
         ]),
       );
@@ -156,7 +156,7 @@ class CardFace extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(color: Brand.orange, borderRadius: BorderRadius.circular(20)),
-                  child: const Text('الأساسية',
+                  child: Text(tr('الأساسية'),
                       style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
             ]),
@@ -237,15 +237,15 @@ class _AddCardScreenState extends State<AddCardScreen> {
   }
 
   String? _validate() {
-    if (!luhnOk(_digits)) return 'رقم البطاقة مش صحيح';
+    if (!luhnOk(_digits)) return tr('رقم البطاقة مش صحيح');
     final m = RegExp(r'^(\d\d)/(\d\d)$').firstMatch(_expiry.text);
-    if (m == null) return 'اكتب تاريخ الانتهاء هيك: 08/28';
+    if (m == null) return tr('اكتب تاريخ الانتهاء هيك: 08/28');
     final month = int.parse(m[1]!), year = 2000 + int.parse(m[2]!);
     final now = DateTime.now();
     if (month < 1 || month > 12 || DateTime(year, month + 1).isBefore(DateTime(now.year, now.month, 1))) {
-      return 'البطاقة منتهية أو التاريخ غلط';
+      return tr('البطاقة منتهية أو التاريخ غلط');
     }
-    if (!RegExp(r'^\d{3,4}$').hasMatch(_cvv.text)) return 'رمز CVV لازم يكون 3 أو 4 أرقام';
+    if (!RegExp(r'^\d{3,4}$').hasMatch(_cvv.text)) return tr('رمز CVV لازم يكون 3 أو 4 أرقام');
     return null;
   }
 
@@ -266,7 +266,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
     if (_makeDefault || defaultCardId.value == null) defaultCardId.value = card.id;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
-    messenger.showSnackBar(const SnackBar(content: Text('انضافت البطاقة')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('انضافت البطاقة'))));
   }
 
   @override
@@ -276,7 +276,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
       brand: cardBrandOf(_digits),
       last4: _digits.length >= 4 ? _digits.substring(_digits.length - 4) : '••••',
       expiry: _expiry.text.isEmpty ? 'MM/YY' : _expiry.text,
-      holder: _holder.text.isEmpty ? 'الاسم على البطاقة' : _holder.text,
+      holder: _holder.text.isEmpty ? tr('الاسم على البطاقة') : _holder.text,
     );
     InputDecoration deco(String label, {String? hint, IconData? icon}) => InputDecoration(
           labelText: label,
@@ -286,7 +286,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
         );
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: const Text('إضافة بطاقة')),
+      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('إضافة بطاقة'))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         CardFace(card: preview),
         const SizedBox(height: 24),
@@ -295,7 +295,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
           keyboardType: TextInputType.number,
           textDirection: TextDirection.ltr,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(19), _GroupDigits()],
-          decoration: deco('رقم البطاقة', hint: '0000 0000 0000 0000', icon: Icons.credit_card),
+          decoration: deco(tr('رقم البطاقة'), hint: '0000 0000 0000 0000', icon: Icons.credit_card),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 14),
@@ -306,7 +306,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
               keyboardType: TextInputType.number,
               textDirection: TextDirection.ltr,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4), _ExpiryFormat()],
-              decoration: deco('تاريخ الانتهاء', hint: 'MM/YY'),
+              decoration: deco(tr('تاريخ الانتهاء'), hint: 'MM/YY'),
               onChanged: (_) => setState(() {}),
             ),
           ),
@@ -326,14 +326,14 @@ class _AddCardScreenState extends State<AddCardScreen> {
         TextField(
           controller: _holder,
           textCapitalization: TextCapitalization.characters,
-          decoration: deco('الاسم على البطاقة', icon: Icons.person_outline),
+          decoration: deco(tr('الاسم على البطاقة'), icon: Icons.person_outline),
           onChanged: (_) => setState(() {}),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _makeDefault,
           onChanged: (v) => setState(() => _makeDefault = v),
-          title: const Text('اجعلها البطاقة الأساسية'),
+          title: Text(tr('اجعلها البطاقة الأساسية')),
         ),
         if (_error != null)
           Padding(
@@ -348,7 +348,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           onPressed: _save,
-          child: const Text('حفظ البطاقة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          child: Text(tr('حفظ البطاقة'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ),
         const SizedBox(height: 12),
         const _ComingSoonNote(),

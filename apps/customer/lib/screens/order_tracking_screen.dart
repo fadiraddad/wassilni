@@ -47,7 +47,7 @@ class _TrackingBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تتبع الطلب')),
+      appBar: AppBar(title: Text(tr('تتبع الطلب'))),
       body: Live<(Order, Map<String, dynamic>)>(
         load: (b) async => (await b.order(orderId), await b.tracking(orderId)),
         builder: (context, d) {
@@ -62,20 +62,20 @@ class _TrackingBody extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(color: const Color(0xFFE8F6EE), borderRadius: BorderRadius.circular(14)),
-                child: const Row(children: [
+                child: Row(children: [
                   Icon(Icons.check_circle, color: Brand.success),
                   SizedBox(width: 8),
-                  Expanded(child: Text('تم إرسال طلبك! بنستنى المتجر يأكّده.', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(tr('تم إرسال طلبك! بنستنى المتجر يأكّده.'), style: TextStyle(fontWeight: FontWeight.w700))),
                 ]),
               ),
             Row(children: [
               Expanded(
-                child: Text(o.isParcel ? 'طرد إلى ${o.recipientName}' : (o.storeName ?? ''),
+                child: Text(o.isParcel ? tr('طرد إلى {0}', [o.recipientName]) : (o.storeName ?? ''),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               ),
               StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment),
             ]),
-            Text('طلب رقم #${o.number} · ${L.dateTime(o.createdAt)}', style: const TextStyle(color: Brand.grey)),
+            Text(tr('طلب رقم #{0} · {1}', [o.number, L.dateTime(o.createdAt)]), style: const TextStyle(color: Brand.grey)),
             const SizedBox(height: 12),
             if (o.scheduledFor != null && !o.isFinished)
               Container(
@@ -87,7 +87,7 @@ class _TrackingBody extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                        '${o.fulfillment == 'pickup' ? 'طلب مجدول، جاهز للاستلام' : 'طلب مجدول، بيوصلك'} ${scheduleLabel(o.scheduledFor!)}',
+                        o.fulfillment == 'pickup' ? tr('طلب مجدول، جاهز للاستلام {0}', [scheduleLabel(o.scheduledFor!)]) : tr('طلب مجدول، بيوصلك {0}', [scheduleLabel(o.scheduledFor!)]),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ]),
@@ -102,9 +102,9 @@ class _TrackingBody extends StatelessWidget {
                 dropoff: LiveMap.point(t['dropoff']),
               ),
               if (courier != null && LiveMap.point(courier) == null)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 6),
-                  child: Text('موقع الكابتن بيظهر على الخريطة أول ما يشغّل الموقع على تلفونه',
+                  child: Text(tr('موقع الكابتن بيظهر على الخريطة أول ما يشغّل الموقع على تلفونه'),
                       style: TextStyle(color: Brand.grey, fontSize: 12)),
                 ),
               const SizedBox(height: 12),
@@ -117,24 +117,24 @@ class _TrackingBody extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('تعديل مقترح على طلبك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(tr('تعديل مقترح على طلبك'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 4),
                     Text(o.pendingChange!.description),
                     if (o.pendingChange!.newTotal != null)
-                      Text('الإجمالي الجديد: ${L.money(o.pendingChange!.newTotal!)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(tr('الإجمالي الجديد: {0}', [L.money(o.pendingChange!.newTotal!)]), style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 10),
                     Row(children: [
                       Expanded(
                         child: FilledButton(
-                          onPressed: () => runAction(context, () => b.respondToChange(o.pendingChange!.id, true), success: 'تمت الموافقة'),
-                          child: const Text('موافق'),
+                          onPressed: () => runAction(context, () => b.respondToChange(o.pendingChange!.id, true), success: tr('تمت الموافقة')),
+                          child: Text(tr('موافق')),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => runAction(context, () => b.respondToChange(o.pendingChange!.id, false)),
-                          child: const Text('لا، خليه زي ما هو'),
+                          child: Text(tr('لا، خليه زي ما هو')),
                         ),
                       ),
                     ]),
@@ -149,12 +149,12 @@ class _TrackingBody extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('تم تحديد سعر التوصيل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                    Text('بعد الاتفاق معك، سعر توصيل الطرد بـ${L.vehicle(o.vehicleType)} هو ${L.money(o.deliveryFee)}'),
+                    Text(tr('تم تحديد سعر التوصيل'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(tr('بعد الاتفاق معك، سعر توصيل الطرد بـ{0} هو {1}', [L.vehicle(o.vehicleType), L.money(o.deliveryFee)])),
                     const SizedBox(height: 10),
                     FilledButton(
-                      onPressed: () => runAction(context, () => b.confirmParcelPrice(o.id), success: 'تم تأكيد الطلب'),
-                      child: const Text('تأكيد الطلب بهذا السعر'),
+                      onPressed: () => runAction(context, () => b.confirmParcelPrice(o.id), success: tr('تم تأكيد الطلب')),
+                      child: Text(tr('تأكيد الطلب بهذا السعر')),
                     ),
                   ]),
                 ),
@@ -176,8 +176,8 @@ class _TrackingBody extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   child: Text(
                       o.status == 'rejected'
-                          ? 'اعتذر المتجر عن الطلب (${o.rejectReason ?? ''}). فريق ${Brand.name} بيتواصل معك.'
-                          : 'تم إلغاء الطلب${o.cancelReason != null ? ': ${o.cancelReason}' : ''}',
+                          ? tr('اعتذر المتجر عن الطلب ({0}). فريق {1} بيتواصل معك.', [o.rejectReason ?? '', Brand.name])
+                          : tr('تم إلغاء الطلب{0}', [o.cancelReason != null ? ': ${o.cancelReason}' : '']),
                       style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -186,7 +186,7 @@ class _TrackingBody extends StatelessWidget {
               Card(
                 child: ListTile(
                   leading: const CircleAvatar(backgroundColor: Brand.orange, child: Icon(Icons.delivery_dining, color: Colors.white)),
-                  title: Text('الكابتن ${courier['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  title: Text(tr('الكابتن {0}', [courier['name']]), style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text('${L.vehicle(courier['vehicle_type'] ?? 'motorcycle')} · ⭐ ${courier['rating'] ?? ''}'),
                 ),
               ),
@@ -195,11 +195,11 @@ class _TrackingBody extends StatelessWidget {
                   height: 140,
                   margin: const EdgeInsets.only(top: 8),
                   decoration: BoxDecoration(color: const Color(0xFFEFF4F9), borderRadius: BorderRadius.circular(16)),
-                  child: const Center(
+                  child: Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.map_outlined, size: 36, color: Brand.info),
-                      Text('خريطة التتبع المباشر', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('تظهر عند ربط خرائط Google', style: TextStyle(color: Brand.grey, fontSize: 12)),
+                      Text(tr('خريطة التتبع المباشر'), style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(tr('تظهر عند ربط خرائط Google'), style: TextStyle(color: Brand.grey, fontSize: 12)),
                     ]),
                   ),
                 ),
@@ -211,20 +211,20 @@ class _TrackingBody extends StatelessWidget {
                 child: Column(children: [
                   for (final i in o.items) KeyValue('${i.quantity} × ${i.fullText}', L.money(i.lineTotal)),
                   if (o.isParcel) ...[
-                    KeyValue('المحتويات', o.parcelDescription ?? ''),
-                    KeyValue('الحجم', L.parcelSize(o.parcelSize)),
-                    KeyValue('من', o.pickupText ?? ''),
-                    KeyValue('إلى', o.dropoffText ?? ''),
-                    KeyValue('يدفع التوصيل', L.feePayer(o.feePayer)),
+                    KeyValue(tr('المحتويات'), o.parcelDescription ?? ''),
+                    KeyValue(tr('الحجم'), L.parcelSize(o.parcelSize)),
+                    KeyValue(tr('من'), o.pickupText ?? ''),
+                    KeyValue(tr('إلى'), o.dropoffText ?? ''),
+                    KeyValue(tr('يدفع التوصيل'), L.feePayer(o.feePayer)),
                   ],
                   if (o.items.isNotEmpty) const Divider(height: 20),
-                  if (o.discountTotal > 0) KeyValue('الخصم', '- ${L.money(o.discountTotal)}', color: Brand.success),
+                  if (o.discountTotal > 0) KeyValue(tr('الخصم'), '- ${L.money(o.discountTotal)}', color: Brand.success),
                   if (o.couponDiscount > 0)
-                    KeyValue('كوبون ${o.couponCode ?? ''}', '- ${L.money(o.couponDiscount)}', color: Brand.success),
-                  if (o.fulfillment == 'delivery') KeyValue('رسوم التوصيل', L.money(o.deliveryFee)),
-                  if (o.deliveryDiscount > 0) KeyValue('خصم التوصيل', '- ${L.money(o.deliveryDiscount)}', color: Brand.success),
-                  KeyValue('طريقة الدفع', L.payment(o.paymentMethod)),
-                  KeyValue('الإجمالي', L.money(o.total), bold: true),
+                    KeyValue(tr('كوبون {0}', [o.couponCode ?? '']), '- ${L.money(o.couponDiscount)}', color: Brand.success),
+                  if (o.fulfillment == 'delivery') KeyValue(tr('رسوم التوصيل'), L.money(o.deliveryFee)),
+                  if (o.deliveryDiscount > 0) KeyValue(tr('خصم التوصيل'), '- ${L.money(o.deliveryDiscount)}', color: Brand.success),
+                  KeyValue(tr('طريقة الدفع'), L.payment(o.paymentMethod)),
+                  KeyValue(tr('الإجمالي'), L.money(o.total), bold: true),
                 ]),
               ),
             ),
@@ -232,24 +232,24 @@ class _TrackingBody extends StatelessWidget {
             if (o.status == 'delivered' && !o.rated && o.courierId != null)
               FilledButton.icon(
                 icon: const Icon(Icons.star_outline),
-                label: const Text('قيّم الكابتن (اختياري)'),
+                label: Text(tr('قيّم الكابتن (اختياري)')),
                 onPressed: () => _rate(context, o),
               ),
             if (o.canCustomerCancel)
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: Brand.danger),
                 onPressed: () async {
-                  if (await confirm(context, 'إلغاء الطلب؟',
-                      body: 'بتقدر تلغي الطلب قبل ما يقبله المتجر فقط.', ok: 'إلغاء الطلب', danger: true)) {
-                    if (context.mounted) await runAction(context, () => b.cancelMyOrder(o.id), success: 'تم إلغاء الطلب');
+                  if (await confirm(context, tr('إلغاء الطلب؟'),
+                      body: tr('بتقدر تلغي الطلب قبل ما يقبله المتجر فقط.'), ok: tr('إلغاء الطلب'), danger: true)) {
+                    if (context.mounted) await runAction(context, () => b.cancelMyOrder(o.id), success: tr('تم إلغاء الطلب'));
                   }
                 },
-                child: const Text('إلغاء الطلب'),
+                child: Text(tr('إلغاء الطلب')),
               ),
             const SizedBox(height: 8),
             TextButton.icon(
               icon: const Icon(Icons.support_agent),
-              label: const Text('عندك مشكلة بالطلب؟ تواصل معنا'),
+              label: Text(tr('عندك مشكلة بالطلب؟ تواصل معنا')),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ComplaintForm(order: o))),
             ),
           ]);
@@ -265,7 +265,7 @@ class _TrackingBody extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: const Text('كيف كانت التوصيلة؟'),
+          title: Text(tr('كيف كانت التوصيلة؟')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (var i = 1; i <= 5; i++)
@@ -274,17 +274,17 @@ class _TrackingBody extends StatelessWidget {
                   onPressed: () => set(() => stars = i),
                 ),
             ]),
-            TextField(controller: comment, decoration: const InputDecoration(hintText: 'ملاحظة (اختياري)')),
+            TextField(controller: comment, decoration: InputDecoration(hintText: tr('ملاحظة (اختياري)'))),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لاحقًا')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إرسال')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('لاحقًا'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('إرسال'))),
           ],
         ),
       ),
     );
     if (ok == true && context.mounted) {
-      await runAction(context, () => context.backend.rateOrder(o.id, stars, comment: comment.text), success: 'شكرًا لتقييمك!');
+      await runAction(context, () => context.backend.rateOrder(o.id, stars, comment: comment.text), success: tr('شكرًا لتقييمك!'));
     }
   }
 
@@ -304,30 +304,30 @@ class _TrackingBody extends StatelessWidget {
     final hasCourier = o.courierId != null;
     if (o.isParcel) {
       return [
-        _Step('تم إرسال الطلب', 'وصل طلبك للإدارة', true),
-        if (o.parcelSize == 'oversized') _Step('مراجعة الإدارة', 'تحديد السعر ووسيلة النقل', reached('awaiting_courier')),
-        _Step('تم تعيين الكابتن', 'بنبحث عن أقرب كابتن متاح', hasCourier || reached('picked_up'), 'الكابتن في الطريق للاستلام'),
-        _Step('الكابتن استلم الطرد', 'الطرد في الطريق للمستلم', reached('picked_up')),
-        _Step('تم التسليم', 'وصل الطرد للمستلم', reached('delivered')),
+        _Step(tr('تم إرسال الطلب'), tr('وصل طلبك للإدارة'), true),
+        if (o.parcelSize == 'oversized') _Step(tr('مراجعة الإدارة'), tr('تحديد السعر ووسيلة النقل'), reached('awaiting_courier')),
+        _Step(tr('تم تعيين الكابتن'), tr('بنبحث عن أقرب كابتن متاح'), hasCourier || reached('picked_up'), tr('الكابتن في الطريق للاستلام')),
+        _Step(tr('الكابتن استلم الطرد'), tr('الطرد في الطريق للمستلم'), reached('picked_up')),
+        _Step(tr('تم التسليم'), tr('وصل الطرد للمستلم'), reached('delivered')),
       ];
     }
     if (o.fulfillment == 'pickup') {
       return [
-        _Step('تم إرسال الطلب', 'وصل الطلب للمتجر', true),
-        _Step('المتجر أكد الطلب', 'بانتظار قبول المتجر وتحديد وقت التجهيز', reached('preparing'), 'المتجر قبل طلبك'),
-        _Step(o.waitsForSchedule ? 'طلبك مجدول' : 'جارٍ تجهيز الطلب', _prepText(o), reached('preparing')),
-        _Step('جاهز للاستلام', 'تفضل استلمه من المتجر', reached('ready')),
-        _Step('تم الاستلام', '', reached('delivered')),
+        _Step(tr('تم إرسال الطلب'), tr('وصل الطلب للمتجر'), true),
+        _Step(tr('المتجر أكد الطلب'), tr('بانتظار قبول المتجر وتحديد وقت التجهيز'), reached('preparing'), tr('المتجر قبل طلبك')),
+        _Step(o.waitsForSchedule ? tr('طلبك مجدول') : tr('جارٍ تجهيز الطلب'), _prepText(o), reached('preparing')),
+        _Step(tr('جاهز للاستلام'), tr('تفضل استلمه من المتجر'), reached('ready')),
+        _Step(tr('تم الاستلام'), '', reached('delivered')),
       ];
     }
     return [
-      _Step('تم إرسال الطلب', 'وصل الطلب للمتجر والإدارة', true),
-      _Step('المتجر أكد الطلب', 'بانتظار قبول المتجر وتحديد وقت التجهيز', reached('preparing'), 'المتجر قبل طلبك'),
-      _Step(o.waitsForSchedule ? 'طلبك مجدول' : 'جارٍ تجهيز الطلب', _prepText(o), reached('preparing')),
-      _Step('الطلب جاهز', 'أصبح جاهزًا للاستلام', reached('ready')),
-      _Step('تم تعيين الكابتن', 'يظهر اسمه بعد قبول المهمة', hasCourier, 'قبل الكابتن المهمة'),
-      _Step('الطلب في الطريق إليك', 'الكابتن استلم طلبك', reached('picked_up')),
-      _Step('تم تسليم الطلب', 'بالهنا والعافية!', reached('delivered')),
+      _Step(tr('تم إرسال الطلب'), tr('وصل الطلب للمتجر والإدارة'), true),
+      _Step(tr('المتجر أكد الطلب'), tr('بانتظار قبول المتجر وتحديد وقت التجهيز'), reached('preparing'), tr('المتجر قبل طلبك')),
+      _Step(o.waitsForSchedule ? tr('طلبك مجدول') : tr('جارٍ تجهيز الطلب'), _prepText(o), reached('preparing')),
+      _Step(tr('الطلب جاهز'), tr('أصبح جاهزًا للاستلام'), reached('ready')),
+      _Step(tr('تم تعيين الكابتن'), tr('يظهر اسمه بعد قبول المهمة'), hasCourier, tr('قبل الكابتن المهمة')),
+      _Step(tr('الطلب في الطريق إليك'), tr('الكابتن استلم طلبك'), reached('picked_up')),
+      _Step(tr('تم تسليم الطلب'), tr('بالهنا والعافية!'), reached('delivered')),
     ];
   }
 }
@@ -383,6 +383,6 @@ class _StepRow extends StatelessWidget {
 }
 
 String _prepText(Order o) {
-  if (o.waitsForSchedule) return 'المتجر بيبلّش يجهّزه ${scheduleLabel(o.prepStartsAt!)}';
-  return o.expectedReadyAt != null ? 'جاهز تقريبًا الساعة ${L.time(o.expectedReadyAt!)}' : 'المتجر يحضّر طلبك';
+  if (o.waitsForSchedule) return tr('المتجر بيبلّش يجهّزه {0}', [scheduleLabel(o.prepStartsAt!)]);
+  return o.expectedReadyAt != null ? tr('جاهز تقريبًا الساعة {0}', [L.time(o.expectedReadyAt!)]) : tr('المتجر يحضّر طلبك');
 }

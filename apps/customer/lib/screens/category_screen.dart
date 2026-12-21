@@ -22,9 +22,9 @@ class CategoryScreen extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(L.icon(category.icon), size: 64, color: Brand.orange),
                 const SizedBox(height: 12),
-                Text('قريبًا في ${Brand.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(tr('قريبًا في {0}', [Brand.name]), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('ما في متاجر بهذا القسم لسا، بنضيف قريبًا', style: TextStyle(color: Brand.grey)),
+                Text(tr('ما في متاجر بهذا القسم لسا، بنضيف قريبًا'), style: TextStyle(color: Brand.grey)),
               ]),
             );
           }

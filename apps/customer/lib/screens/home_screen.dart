@@ -93,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundColor: Brand.orange,
               foregroundColor: Colors.white,
               shape: const CircleBorder(),
-              tooltip: 'الدعم',
+              tooltip: tr('الدعم'),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())),
               child: const Icon(Icons.support_agent, size: 30),
             ),
@@ -127,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
         automaticallyImplyLeading: false,
         titleSpacing: 4,
         title: Row(children: [
-          IconButton(icon: const Icon(Icons.menu, size: 28), tooltip: 'القائمة', onPressed: widget.onMenu),
+          IconButton(icon: const Icon(Icons.menu, size: 28), tooltip: tr('القائمة'), onPressed: widget.onMenu),
           Expanded(
             child: Center(
               child: ValueListenableBuilder<Address?>(
@@ -147,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(a == null ? 'حدد موقع التوصيل' : a.label,
+                          Text(a == null ? tr('حدد موقع التوصيل') : a.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -166,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          IconButton(icon: const Icon(Icons.search, size: 28), tooltip: 'بحث', onPressed: () => openSearch(context)),
+          IconButton(icon: const Icon(Icons.search, size: 28), tooltip: tr('بحث'), onPressed: () => openSearch(context)),
         ]),
       );
 
@@ -192,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return HomeBanner(
           id: 'd$n',
           imageUrl: 'demo:${n - 1}',
-          title: s == null ? text : 'اطلب من ${s.name} وبيوصلك لعندك',
+          title: s == null ? text : tr('اطلب من {0} وبيوصلك لعندك', [s.name]),
           storeId: s?.id,
           group: 'all',
           placement: place);
@@ -201,14 +201,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final topBanners = topMine.isNotEmpty
         ? topMine
         : [
-            builtIn(1, 'top', food ? 'جوعان؟ اطلب من مطعمك المفضل وبتوصلك سخنة' : 'كل أغراضك من متاجر البلد لعندك'),
-            builtIn(2, 'top', 'توصيل لباب البيت ببرطعة الشرقية والغربية'),
+            builtIn(1, 'top', food ? tr('جوعان؟ اطلب من مطعمك المفضل وبتوصلك سخنة') : tr('كل أغراضك من متاجر البلد لعندك')),
+            builtIn(2, 'top', tr('توصيل لباب البيت ببرطعة الشرقية والغربية')),
           ];
     final bottomBanners = bottomMine.isNotEmpty
         ? bottomMine
         : [
-            builtIn(3, 'bottom', 'ابعت طردك مع كابتن وصّللي بدقائق'),
-            builtIn(4, 'bottom', 'اطلب أكتر ووفّر أكتر مع عروض وصّللي'),
+            builtIn(3, 'bottom', tr('ابعت طردك مع كابتن وصّللي بدقائق')),
+            builtIn(4, 'bottom', tr('اطلب أكتر ووفّر أكتر مع عروض وصّللي')),
           ];
     final best = <String, double>{};
     for (final o in offers) {
@@ -217,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     void open(Store s) => s.isComingSoon
         ? ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${s.name} قريبًا في ${Brand.name}، بنخبرك أول ما يفتح')))
+            SnackBar(content: Text(tr('{0} قريبًا في {1}، بنخبرك أول ما يفتح', [s.name, Brand.name]))))
         : Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(storeId: s.id)));
     void openCat(StoreCategory c) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryScreen(category: c)));
@@ -243,15 +243,15 @@ class _HomeScreenState extends State<HomeScreen> {
       SliverToBoxAdapter(
         child: HomeBand(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            HomeSectionTitle(food ? 'شو جاي عبالك اليوم؟ 🤔' : 'شو بدك تشتري اليوم؟ 🛍️'),
+            HomeSectionTitle(food ? tr('شو جاي عبالك اليوم؟ 🤔') : tr('شو بدك تشتري اليوم؟ 🛍️')),
             SizedBox(
               height: CategoryTile.height(context),
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
                 if (withOffers.isNotEmpty)
                   CategoryTile(
-                      label: 'عروض وخصومات', icon: Icons.percent, onTap: () => openList('عروض وخصومات', withOffers)),
+                      label: tr('عروض وخصومات'), icon: Icons.percent, onTap: () => openList(tr('عروض وخصومات'), withOffers)),
                 CategoryTile(
-                  label: 'توصيل طرد',
+                  label: tr('توصيل طرد'),
                   icon: Icons.inventory_2_outlined,
                   onTap: () => pushSignedIn(context, const ParcelScreen()),
                 ),
@@ -273,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 10)],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              HomeSectionTitle(food ? 'مطاعم مقترحة' : 'متاجر مقترحة', subtitle: 'مموّل'),
+              HomeSectionTitle(food ? tr('مطاعم مقترحة') : tr('متاجر مقترحة'), subtitle: tr('مموّل')),
               row(featured),
             ]),
           ),
@@ -289,7 +289,7 @@ class _HomeScreenState extends State<HomeScreen> {
         SliverToBoxAdapter(
           child: HomeBand(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              HomeSectionTitle('جديد في ${Brand.name}'),
+              HomeSectionTitle(tr('جديد في {0}', [Brand.name])),
               row(fresh),
             ]),
           ),
@@ -298,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
         SliverToBoxAdapter(
           child: HomeBand(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const HomeSectionTitle('قريب منك'),
+              HomeSectionTitle(tr('قريب منك')),
               row(near),
             ]),
           ),
@@ -325,14 +325,14 @@ class _HomeScreenState extends State<HomeScreen> {
         SliverToBoxAdapter(
           child: HomeBand(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              HomeSectionTitle('قريبًا في ${Brand.name}'),
+              HomeSectionTitle(tr('قريبًا في {0}', [Brand.name])),
               row(soon),
             ]),
           ),
         ),
       if (live.isEmpty && soon.isEmpty && cats.isEmpty)
-        const SliverToBoxAdapter(
-          child: Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ما في متاجر هون بعد', style: TextStyle(color: Brand.grey)))),
+        SliverToBoxAdapter(
+          child: Padding(padding: EdgeInsets.all(32), child: Center(child: Text(tr('ما في متاجر هون بعد'), style: TextStyle(color: Brand.grey)))),
         ),
     ];
   }
@@ -391,11 +391,11 @@ class StoreCard extends StatelessWidget {
                   else
                     Center(child: Icon(L.categoryIcon(s.categorySlug), size: big ? 44 : 34, color: Brand.orange)),
                   if (s.isComingSoon)
-                    const PositionedDirectional(top: 6, start: 6, child: Pill('قريبًا', color: Brand.orange, icon: Icons.schedule))
+                    PositionedDirectional(top: 6, start: 6, child: Pill(tr('قريبًا'), color: Brand.orange, icon: Icons.schedule))
                   else if (!s.isOpen)
                     PositionedDirectional(
                         top: 6, start: 6, child: Pill(s.statusLabel, color: s.isBusy ? Brand.orange : Brand.danger)),
-                  if (sponsored) const PositionedDirectional(top: 6, end: 6, child: Pill('ممول')),
+                  if (sponsored) PositionedDirectional(top: 6, end: 6, child: Pill(tr('ممول'))),
                 ]),
               ),
               Padding(
@@ -404,8 +404,8 @@ class StoreCard extends StatelessWidget {
                   Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                   Text(
                       s.isComingSoon
-                          ? (s.description ?? 'قريبًا')
-                          : '⭐ ${s.rating.toStringAsFixed(1)} · ${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} د',
+                          ? (s.description ?? tr('قريبًا'))
+                          : tr('⭐ {0} · {1}–{2} د', [s.rating.toStringAsFixed(1), s.avgPrepMinutes + 10, s.avgPrepMinutes + 20]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, color: Brand.grey)),
@@ -430,15 +430,15 @@ class StoreRow extends StatelessWidget {
     return ListTile(
       onTap: () => s.isComingSoon
           ? ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${s.name} قريبًا في ${Brand.name}، بنخبرك أول ما يفتح')))
+              SnackBar(content: Text(tr('{0} قريبًا في {1}، بنخبرك أول ما يفتح', [s.name, Brand.name]))))
           : Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(storeId: s.id))),
       leading: ProductThumb(s.logoUrl, size: 52, radius: 14, icon: L.categoryIcon(s.categorySlug)),
       title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800)),
       subtitle: Text(s.isComingSoon
           ? '${s.description ?? ''} · $areaName'
-          : '⭐ ${s.rating.toStringAsFixed(1)} · ${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} دقيقة · $areaName'),
+          : tr('⭐ {0} · {1}–{2} دقيقة · {3}', [s.rating.toStringAsFixed(1), s.avgPrepMinutes + 10, s.avgPrepMinutes + 20, areaName])),
       trailing: s.isComingSoon
-          ? const Pill('قريبًا', color: Brand.orange)
+          ? Pill(tr('قريبًا'), color: Brand.orange)
           : s.isOpen
               ? null
               : Pill(s.statusLabel, color: s.isBusy ? Brand.orange : Brand.danger),
@@ -459,7 +459,7 @@ class _EmptySection extends StatelessWidget {
           Icon(icon, color: Brand.orange, size: 32),
           const SizedBox(width: 12),
           Expanded(
-            child: Text('قريبًا محلات $name في ${Brand.name}',
+            child: Text(tr('قريبًا محلات {0} في {1}', [name, Brand.name]),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),

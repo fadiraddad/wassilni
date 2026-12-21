@@ -144,33 +144,33 @@ class Carts extends ChangeNotifier {
     for (final l in List.of(list)) {
       final p = current.where((x) => x.id == l.product.id).firstOrNull;
       if (p == null) {
-        msgs.add('«${l.product.name}» لم يعد موجودًا وتم حذفه من السلة');
+        msgs.add(tr('«{0}» لم يعد موجودًا وتم حذفه من السلة', [l.product.name]));
         list.remove(l);
         continue;
       }
-      if (!p.isAvailable) msgs.add('«${p.name}» غير متوفر حاليًا');
+      if (!p.isAvailable) msgs.add(tr('«{0}» غير متوفر حاليًا', [p.name]));
       ProductSize? size;
       if (p.hasSizes) {
         size = p.sizes.where((z) => z.code == l.size?.code).firstOrNull;
         if (size == null) {
-          msgs.add('اختر حجم «${p.name}» من جديد');
+          msgs.add(tr('اختر حجم «{0}» من جديد', [p.name]));
           list.remove(l);
           continue;
         }
-        if (!size.isAvailable) msgs.add('حجم ${L.sizeLabel(size.code)} من «${p.name}» غير متوفر حاليًا');
+        if (!size.isAvailable) msgs.add(tr('حجم {0} من «{1}» غير متوفر حاليًا', [L.sizeLabel(size.code), p.name]));
       }
       final kept = <StoreAddon>[];
       for (final a in l.addons) {
         final cur = addons.where((x) => x.id == a.id && p.addonIds.contains(x.id)).firstOrNull;
         if (cur == null || !cur.isAvailable) {
-          msgs.add('الإضافة «${a.name}» غير متوفرة حاليًا وانشالت من «${p.name}»');
+          msgs.add(tr('الإضافة «{0}» غير متوفرة حاليًا وانشالت من «{1}»', [a.name, p.name]));
         } else {
           kept.add(cur);
         }
       }
       final fresh = CartLine(p, l.quantity, notes: l.notes, size: size, addons: addons.isEmpty ? l.addons : kept);
       if (fresh.unitFinal != l.unitFinal) {
-        msgs.add('تغيّر سعر «${fresh.title}» من ${L.money(l.unitFinal)} إلى ${L.money(fresh.unitFinal)}');
+        msgs.add(tr('تغيّر سعر «{0}» من {1} إلى {2}', [fresh.title, L.money(l.unitFinal), L.money(fresh.unitFinal)]));
       }
       final i = list.indexOf(l);
       if (i >= 0) list[i] = fresh;

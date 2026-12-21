@@ -161,3 +161,11 @@
 - A closed store can still take scheduled orders; the checkout tells the customer to pick a time.
 - The store confirms the scheduled order straight away (same new-order alarm). It then sits under «مجدولة» with «ابدأ التجهيز الساعة …», and the store gets a push when it is time to start (`remind_scheduled_prep`, every minute). No captain is called until the normal lead time before the ready time.
 - Whether a store accepts scheduled orders stays an admin switch per store («يقبل الطلبات المجدولة»).
+
+## Customer app in Hebrew and English (2026-12-22)
+- Obada chose option A: the customer app's interface is translated (buttons, lists, statuses, messages, errors); store names, product names and categories stay as the stores wrote them.
+- Languages: العربية (default), עברית, English. First launch follows the phone language; the customer changes it in «الإعدادات» ← «تغيير لغة التطبيق». A web link can force it with `?lang=he` / `?lang=en`.
+- How it works: texts stay written in Arabic in the code, wrapped in `tr('…')`; the Arabic text is the key into `packages/wassilni_core/lib/src/i18n_strings.dart`. That file is generated from `docs/translations.csv` with `python3 tool/gen_translations.py`, so a reviewer edits the spreadsheet only. A text with no translation shows in Arabic.
+- Server error messages are translated on the phone by the same table (fixed messages only; messages with a product name stay Arabic).
+- Times: Arabic ص/م, Hebrew 24-hour, English AM/PM. Hebrew letters come from Noto Sans Hebrew (OFL), as a fallback to Cairo.
+- Store, captain and admin apps stay Arabic. Push notification texts are still Arabic (next step: the push function picks the customer's language).
