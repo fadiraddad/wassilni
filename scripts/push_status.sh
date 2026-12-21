@@ -29,6 +29,18 @@ if [[ -n "${PUSH_TEST:-}" ]]; then
            and exists (select 1 from device_tokens t where t.user_id = p.id)) x" | jq -c .
   sleep 10
 fi
+echo "== customer trip alerts (latest orders)"
+sql "select o.order_number, o.status, o.picked_up_at is not null as picked_up, o.courier_near_notified as near_sent,
+            o.dropoff_lat is not null as has_dropoff,
+            (select count(*) from notifications n where n.user_id = o.customer_id and n.data->>'order_id' = o.id::text
+               and n.data->>'type' = 'picked_up') as on_way_alerts,
+            (select count(*) from notifications n where n.user_id = o.customer_id and n.data->>'order_id' = o.id::text
+               and n.data->>'type' = 'courier_near') as near_alerts,
+            exists(select 1 from device_tokens t where t.user_id = o.customer_id) as customer_phone,
+            (select max(cp.last_location_at) from courier_profiles cp where cp.user_id = o.courier_id) as captain_last_location,
+            (select round(public.distance_m(cp.current_lat, cp.current_lng, o.dropoff_lat, o.dropoff_lng)) from courier_profiles cp
+               where cp.user_id = o.courier_id) as captain_to_customer_m
+     from orders o order by o.created_at desc limit 5" | jq -c '.[]' || true
 echo "== push function answers (latest)"
 sql "select created, status_code, left(coalesce(content::text, error_msg), 300) as answer
      from net._http_response order by created desc limit 8" | jq -c '.[]' || true
