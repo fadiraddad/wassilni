@@ -127,8 +127,8 @@ List<Widget> customerMenu(BuildContext context, {bool inDrawer = false}) {
 
   return [
     MenuTile(icon: Icons.location_on_outlined, label: 'عناويني', onTap: () => go(const AddressesScreen(), login: true)),
-    if (savedCardsEnabled(context))
-      MenuTile(icon: Icons.credit_card, label: 'بطاقاتي', onTap: () => go(const SavedCardsScreen(), login: true)),
+    SavedCardsGate(
+        child: MenuTile(icon: Icons.credit_card, label: 'بطاقاتي', onTap: () => go(const SavedCardsScreen(), login: true))),
     MenuTile(icon: Icons.favorite_border, label: 'المحلات المفضلة', onTap: () => go(const FavoritesScreen())),
     MenuTile(icon: Icons.inventory_2_outlined, label: 'إرسال طرد', onTap: () => go(const ParcelScreen(), login: true)),
     MenuTile(icon: Icons.notifications_none, label: 'الإشعارات', onTap: () => go(const NotificationsScreen(), login: true)),

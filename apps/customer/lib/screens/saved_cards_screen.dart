@@ -2,11 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
-/// Saved cards are designed but switched off until a payment gateway account
-/// exists (see docs/DECISIONS.md). They show only in the demo so the design
-/// can be reviewed. To turn them on later: connect the gateway, store its card
-/// token (never the card number), and make this return true.
-bool savedCardsEnabled(BuildContext context) => context.backend.isDemo;
+/// «بطاقاتي» shows only when the admin switches it on (platform settings,
+/// off by default; on in the demo). Real online card payment still needs a
+/// payment gateway: store its card token, never the card number.
+class SavedCardsGate extends StatefulWidget {
+  const SavedCardsGate({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<SavedCardsGate> createState() => _SavedCardsGateState();
+}
+
+class _SavedCardsGateState extends State<SavedCardsGate> {
+  late final Future<PlatformSettings> _settings = context.backend.settings();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PlatformSettings>(
+        future: _settings,
+        builder: (context, s) => s.data?.savedCardsEnabled == true ? widget.child : const SizedBox.shrink(),
+      );
+}
 
 /// What we would keep for a card: the gateway's token plus display details.
 /// The card number and CVV never reach our servers.

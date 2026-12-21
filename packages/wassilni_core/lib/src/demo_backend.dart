@@ -66,7 +66,7 @@ class DemoBackend extends Backend {
   final _changeRequests = <String, ChangeRequest>{}; // order id → request
   final _ledger = <({String party, String? id, double amount, DateTime at, String type})>[];
   final _timers = <Timer>[];
-  PlatformSettings _settings = PlatformSettings();
+  PlatformSettings _settings = PlatformSettings(savedCardsEnabled: true);
 
   Future<T> _delay<T>(T v) => Future.delayed(const Duration(milliseconds: 120), () => v);
 

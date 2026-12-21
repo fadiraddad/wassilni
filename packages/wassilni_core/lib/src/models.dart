@@ -1160,6 +1160,7 @@ class PlatformSettings {
   int newStoreDays; // «جديد في وصّللي»
   String workingHours; // «ساعات العمل» in the customer menu, e.g. 08:00 - 02:00
   String termsText; // terms and privacy shown to customers
+  bool savedCardsEnabled; // «بطاقاتي» in the customer app, switched by the admin
 
   PlatformSettings({
     this.platformName = Brand.name,
@@ -1188,6 +1189,7 @@ class PlatformSettings {
     this.newStoreDays = 30,
     this.workingHours = '08:00 - 02:00',
     this.termsText = '',
+    this.savedCardsEnabled = false,
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
@@ -1217,6 +1219,7 @@ class PlatformSettings {
         newStoreDays: j['new_store_days'] ?? 30,
         workingHours: j['working_hours'] ?? '08:00 - 02:00',
         termsText: j['terms_text'] ?? '',
+        savedCardsEnabled: j['saved_cards_enabled'] ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -1246,6 +1249,7 @@ class PlatformSettings {
         'new_store_days': newStoreDays,
         'working_hours': workingHours,
         'terms_text': termsText,
+        'saved_cards_enabled': savedCardsEnabled,
       };
 
   PlatformSettings copy() => PlatformSettings.fromJson(toJson());
