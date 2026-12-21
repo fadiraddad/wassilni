@@ -61,6 +61,11 @@ sql "select type, message, created_at from admin_alerts where status = 'open' or
 echo "== dispatch job"
 sql "select status, start_time, left(return_message, 200) as msg from cron.job_run_details
      where command ilike '%run_dispatch%' order by start_time desc limit 3" | jq -c '.[]' || true
+echo "== scheduled jobs"
+sql "select j.jobname, j.schedule, j.active,
+            (select r.status from cron.job_run_details r where r.jobid = j.jobid order by r.start_time desc limit 1) as last_status,
+            (select max(r.start_time) from cron.job_run_details r where r.jobid = j.jobid) as last_run
+     from cron.job j order by 1" | jq -c '.[]' || true
 echo "== push function answers (latest)"
 sql "select created, status_code, left(coalesce(content::text, error_msg), 300) as answer
      from net._http_response order by created desc limit 8" | jq -c '.[]' || true
