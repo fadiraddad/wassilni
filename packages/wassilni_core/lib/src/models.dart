@@ -796,6 +796,9 @@ class Order {
   final double discountTotal;
   final double deliveryFee;
   final double total;
+  final String? couponCode;
+  final double couponDiscount; // coupon off the products
+  final double deliveryDiscount; // free / cheaper delivery (store offer or coupon)
   final String feePayer;
   final String paymentMethod; // cash | card
   final String paymentStatus;
@@ -845,6 +848,9 @@ class Order {
     this.discountTotal = 0,
     this.deliveryFee = 0,
     this.total = 0,
+    this.couponCode,
+    this.couponDiscount = 0,
+    this.deliveryDiscount = 0,
     this.feePayer = 'customer',
     this.paymentMethod = 'cash',
     this.paymentStatus = 'pending',
@@ -903,6 +909,9 @@ class Order {
         discountTotal: _d(j['discount_total']),
         deliveryFee: _d(j['delivery_fee']),
         total: _d(j['total']),
+        couponCode: j['coupon_code'],
+        couponDiscount: _d(j['coupon_discount'] ?? 0),
+        deliveryDiscount: _d(j['delivery_discount'] ?? 0),
         feePayer: j['fee_payer'] ?? 'customer',
         paymentMethod: j['payment_method'] ?? 'cash',
         paymentStatus: j['payment_status'] ?? 'pending',
@@ -1161,6 +1170,8 @@ class PlatformSettings {
   String workingHours; // «ساعات العمل» in the customer menu, e.g. 08:00 - 02:00
   String termsText; // terms and privacy shown to customers
   bool savedCardsEnabled; // «بطاقاتي» in the customer app, switched by the admin
+  bool couponsEnabled; // discount codes at checkout
+  bool freeDeliveryEnabled; // stores' free / half-price delivery offers
 
   PlatformSettings({
     this.platformName = Brand.name,
@@ -1190,6 +1201,8 @@ class PlatformSettings {
     this.workingHours = '08:00 - 02:00',
     this.termsText = '',
     this.savedCardsEnabled = false,
+    this.couponsEnabled = false,
+    this.freeDeliveryEnabled = false,
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
@@ -1220,6 +1233,8 @@ class PlatformSettings {
         workingHours: j['working_hours'] ?? '08:00 - 02:00',
         termsText: j['terms_text'] ?? '',
         savedCardsEnabled: j['saved_cards_enabled'] ?? false,
+        couponsEnabled: j['coupons_enabled'] ?? false,
+        freeDeliveryEnabled: j['free_delivery_enabled'] ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -1250,6 +1265,8 @@ class PlatformSettings {
         'working_hours': workingHours,
         'terms_text': termsText,
         'saved_cards_enabled': savedCardsEnabled,
+        'coupons_enabled': couponsEnabled,
+        'free_delivery_enabled': freeDeliveryEnabled,
       };
 
   PlatformSettings copy() => PlatformSettings.fromJson(toJson());
@@ -1789,4 +1806,123 @@ class PartyStatement {
     return (start: start, end: start.add(const Duration(days: 6)));
   }
   return (start: DateTime(d.year, d.month, 1), end: DateTime(d.year, d.month + 1, 0));
+}
+
+/// A discount code made in the admin dashboard.
+class Coupon {
+  final String id;
+  final String code;
+  final String? title;
+  final String kind; // percent | amount | free_delivery
+  final double value;
+  final double? maxDiscount;
+  final double minOrder;
+  final String? storeId; // null = every store
+  final bool newCustomersOnly;
+  final int? maxUses;
+  final int perCustomerLimit;
+  final String fundedBy; // platform | store
+  final DateTime? endsAt;
+  final bool isActive;
+  final int used; // orders that used it (admin list)
+  const Coupon({
+    this.id = '',
+    required this.code,
+    this.title,
+    this.kind = 'amount',
+    this.value = 0,
+    this.maxDiscount,
+    this.minOrder = 0,
+    this.storeId,
+    this.newCustomersOnly = false,
+    this.maxUses,
+    this.perCustomerLimit = 1,
+    this.fundedBy = 'platform',
+    this.endsAt,
+    this.isActive = true,
+    this.used = 0,
+  });
+
+  String get describe => switch (kind) {
+        'percent' => 'خصم ${value.toStringAsFixed(0)}%${maxDiscount != null ? ' (حتى ${L.money(maxDiscount!)})' : ''}',
+        'free_delivery' => 'توصيل مجاني',
+        _ => 'خصم ${L.money(value)}',
+      };
+
+  factory Coupon.fromJson(Map<String, dynamic> j) => Coupon(
+        id: j['id'],
+        code: j['code'],
+        title: j['title'],
+        kind: j['kind'] ?? 'amount',
+        value: _d(j['value'] ?? 0),
+        maxDiscount: j['max_discount'] == null ? null : _d(j['max_discount']),
+        minOrder: _d(j['min_order'] ?? 0),
+        storeId: j['store_id'],
+        newCustomersOnly: j['new_customers_only'] ?? false,
+        maxUses: j['max_uses'],
+        perCustomerLimit: j['per_customer_limit'] ?? 1,
+        fundedBy: j['funded_by'] ?? 'platform',
+        endsAt: _dt(j['ends_at']),
+        isActive: j['is_active'] ?? true,
+        used: switch (j['orders']) { List l when l.isNotEmpty => (l.first['count'] ?? 0) as int, _ => 0 },
+      );
+  Map<String, dynamic> toJson() => {
+        'code': code.trim().toUpperCase(),
+        'title': title,
+        'kind': kind,
+        'value': value,
+        'max_discount': maxDiscount,
+        'min_order': minOrder,
+        'store_id': storeId,
+        'new_customers_only': newCustomersOnly,
+        'max_uses': maxUses,
+        'per_customer_limit': perCustomerLimit,
+        'funded_by': fundedBy,
+        'ends_at': endsAt?.toUtc().toIso8601String(),
+        'is_active': isActive,
+      };
+  Coupon copyWith({bool? isActive}) => Coupon(
+        id: id, code: code, title: title, kind: kind, value: value, maxDiscount: maxDiscount, minOrder: minOrder,
+        storeId: storeId, newCustomersOnly: newCustomersOnly, maxUses: maxUses, perCustomerLimit: perCustomerLimit,
+        fundedBy: fundedBy, endsAt: endsAt, isActive: isActive ?? this.isActive, used: used);
+}
+
+/// What a coupon gives on this cart, or why it does not.
+class CouponQuote {
+  final bool ok;
+  final String message;
+  final String code;
+  final String kind;
+  final double discount;
+  const CouponQuote({required this.ok, this.message = '', this.code = '', this.kind = '', this.discount = 0});
+  bool get isDelivery => kind == 'free_delivery';
+  factory CouponQuote.fromJson(Map<String, dynamic> j) => CouponQuote(
+        ok: j['ok'] == true,
+        message: j['message'] ?? '',
+        code: j['code'] ?? '',
+        kind: j['kind'] ?? '',
+        discount: _d(j['discount'] ?? 0),
+      );
+}
+
+/// A store's delivery offer: free or half-price delivery above a minimum.
+class StoreDeliveryOffer {
+  final String storeId;
+  final String kind; // free | half
+  final double minOrder;
+  final String fundedBy; // store | platform
+  const StoreDeliveryOffer({required this.storeId, this.kind = 'free', this.minOrder = 0, this.fundedBy = 'store'});
+  /// How much of [fee] it takes off for [products] worth of items.
+  double discountFor(double products, double fee) =>
+      products < minOrder || fee <= 0 ? 0 : (kind == 'free' ? fee : (fee / 2 * 100).round() / 100);
+  String get label => kind == 'free'
+      ? (minOrder > 0 ? 'توصيل مجاني فوق ${L.money(minOrder)}' : 'توصيل مجاني')
+      : (minOrder > 0 ? 'نص سعر التوصيل فوق ${L.money(minOrder)}' : 'نص سعر التوصيل');
+  factory StoreDeliveryOffer.fromJson(Map<String, dynamic> j) => StoreDeliveryOffer(
+        storeId: j['store_id'],
+        kind: j['kind'] ?? 'free',
+        minOrder: _d(j['min_order'] ?? 0),
+        fundedBy: j['funded_by'] ?? 'store',
+      );
+  Map<String, dynamic> toJson() => {'store_id': storeId, 'kind': kind, 'min_order': minOrder, 'funded_by': fundedBy};
 }

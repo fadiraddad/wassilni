@@ -350,6 +350,7 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
     required String paymentMethod,
     String? notes,
     DateTime? scheduledFor,
+    String? couponCode,
   }) =>
       _run(() async {
         final r = await _db.rpc('place_order', params: {
@@ -371,9 +372,20 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
           'p_payment_method': paymentMethod,
           'p_notes': notes,
           'p_scheduled_for': scheduledFor?.toUtc().toIso8601String(),
+          if (couponCode != null && couponCode.trim().isNotEmpty) 'p_coupon_code': couponCode.trim(),
         });
         return _fetchOrder((r as Map)['id']);
       });
+
+  @override
+  Future<CouponQuote> checkCoupon(
+          {required String code, required String storeId, required double products, required double fee}) =>
+      _run(() async => CouponQuote.fromJson(Map<String, dynamic>.from(await _db.rpc('check_coupon',
+          params: {'p_code': code.trim(), 'p_store_id': storeId, 'p_products': products, 'p_fee': fee}) as Map)));
+
+  @override
+  Future<List<StoreDeliveryOffer>> deliveryOffers() => _run(() async =>
+      (await _db.from('store_delivery_offers').select()).map(StoreDeliveryOffer.fromJson).toList());
 
   @override
   Future<Order> createParcel({
@@ -781,6 +793,25 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
   @override
   Future<void> reviewOffer(String offerId, bool approve) =>
       _act(() => _db.rpc('admin_review_offer', params: {'p_offer_id': offerId, 'p_approve': approve}));
+
+  @override
+  Future<List<Coupon>> adminCoupons() => _run(() async =>
+      (await _db.from('coupons').select('*, orders(count)').order('created_at', ascending: false))
+          .map(Coupon.fromJson)
+          .toList());
+
+  @override
+  Future<void> saveCoupon(Coupon c) => _act(() => c.id.isEmpty
+      ? _db.from('coupons').insert(c.toJson())
+      : _db.from('coupons').update(c.toJson()).eq('id', c.id));
+
+  @override
+  Future<void> deleteCoupon(String id) => _act(() => _db.from('coupons').delete().eq('id', id));
+
+  @override
+  Future<void> saveDeliveryOffer(String storeId, StoreDeliveryOffer? offer) => _act(() => offer == null
+      ? _db.from('store_delivery_offers').delete().eq('store_id', storeId)
+      : _db.from('store_delivery_offers').upsert({...offer.toJson(), 'store_id': storeId}));
 
   @override
   Future<List<Courier>> couriers() => _run(() async {

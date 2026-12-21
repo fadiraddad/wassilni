@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import '../shell.dart';
+import 'coupons_section.dart';
 
 class StoresPage extends StatefulWidget {
   const StoresPage({super.key});
@@ -150,6 +151,7 @@ class _StoreCard extends StatelessWidget {
                     PopupMenuItem(value: 'holidays', child: ListTile(leading: Icon(Icons.event_busy), title: Text('أيام العطلة'))),
                     PopupMenuItem(value: 'logo', child: ListTile(leading: Icon(Icons.storefront), title: Text('شعار المتجر'))),
                     PopupMenuItem(value: 'cover', child: ListTile(leading: Icon(Icons.panorama_outlined), title: Text('صورة الغلاف'))),
+                    PopupMenuItem(value: 'delivery', child: ListTile(leading: Icon(Icons.delivery_dining), title: Text('عرض التوصيل'))),
                   ],
                 ),
               ]),
@@ -869,6 +871,8 @@ Future<void> _storeMore(BuildContext context, Store s, String action) async {
       push(SalesReportScreen(storeId: s.id, storeName: s.name));
     case 'holidays':
       push(HolidaysScreen(storeId: s.id, hoursEnabled: s.hoursEnabled, storeName: s.name));
+    case 'delivery':
+      await editDeliveryOffer(context, s);
     case 'logo':
     case 'cover':
       final logo = action == 'logo';
