@@ -10,8 +10,13 @@ Future<void> acceptOrder(BuildContext context, Order o) async {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('قبول الطلب #${o.number}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const Text('كم دقيقة بيحتاج الطلب ليجهز؟ الكابتن بيوصل على الموعد.', style: TextStyle(color: Brand.grey)),
+          Text(o.scheduledFor == null ? 'قبول الطلب #${o.number}' : 'تأكيد الطلب المجدول #${o.number}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(
+              o.scheduledFor == null
+                  ? 'كم دقيقة بيحتاج الطلب ليجهز؟ الكابتن بيوصل على الموعد.'
+                  : 'الزبون بدّه ياه ${L.dateTime(o.scheduledFor!)}. كم دقيقة بيحتاج تجهيزه؟ بنذكّرك إيمتى تبلّش.',
+              style: const TextStyle(color: Brand.grey)),
           const SizedBox(height: 14),
           Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
             for (final m in [5, 10, 15, 20, 30, 45, 60])
@@ -26,7 +31,8 @@ Future<void> acceptOrder(BuildContext context, Order o) async {
     ),
   );
   if (mins == null || !context.mounted) return;
-  await runAction(context, () => context.backend.storeAccept(o.id, mins), success: 'تم قبول الطلب، مدة التجهيز $mins دقيقة');
+  await runAction(context, () => context.backend.storeAccept(o.id, mins),
+      success: o.scheduledFor == null ? 'تم قبول الطلب، مدة التجهيز $mins دقيقة' : 'تم تأكيد الطلب المجدول، بنذكّرك وقت التجهيز');
 }
 
 /// Reject: a reason is required (it goes to the admin).
@@ -106,6 +112,8 @@ Future<void> showOrderSheet(BuildContext context, String orderId) => showModalBo
               KeyValue('أجرة التوصيل', L.money(o.deliveryFee)),
               KeyValue('يدفعها', o.feePayer == 'store' ? 'المتجر' : 'المستلم'),
             ],
+            if (o.scheduledFor != null) KeyValue('مجدول لـ', L.dateTime(o.scheduledFor!)),
+            if (o.waitsForSchedule) KeyValue('ابدأ التجهيز', L.dateTime(o.prepStartsAt!)),
             if (o.prepMinutes != null) KeyValue('مدة التجهيز', '${o.prepMinutes} دقيقة'),
             if (o.courierName != null) KeyValue('الكابتن', o.courierName!),
             if (o.courierPhone != null) KeyValue('هاتف الكابتن', o.courierPhone!),

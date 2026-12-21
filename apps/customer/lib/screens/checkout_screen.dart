@@ -6,6 +6,7 @@ import 'address_screens.dart';
 import 'home_screen.dart';
 import 'order_tracking_screen.dart';
 import 'saved_cards_screen.dart';
+import 'schedule_sheet.dart';
 import 'store_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -209,25 +210,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 10),
                   TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات للمتجر (اختياري)')),
                   if (store.scheduledOrdersEnabled) ...[
-                    const SizedBox(height: 10),
-                    Card(
-                      child: SwitchListTile(
-                        title: const Text('جدولة الطلب لوقت لاحق'),
-                        subtitle: _scheduled == null ? null : Text(L.dateTime(_scheduled!)),
-                        value: _scheduled != null,
-                        onChanged: (v) async {
-                          if (!v) return setState(() => _scheduled = null);
-                          final now = DateTime.now();
-                          final date = await showDatePicker(
-                              context: context, firstDate: now, lastDate: now.add(const Duration(days: 7)), initialDate: now);
-                          if (date == null || !context.mounted) return;
-                          final t = await showTimePicker(
-                              context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
-                          if (t == null) return;
-                          setState(() => _scheduled = DateTime(date.year, date.month, date.day, t.hour, t.minute));
-                        },
+                    const SizedBox(height: 16),
+                    Text(_fulfillment == 'pickup' ? 'وقت الاستلام' : 'وقت التوصيل',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(
+                        child: _WhenOption(
+                          icon: Icons.bolt,
+                          title: 'بأسرع وقت',
+                          subtitle: store.isOpen ? 'خلال ${store.avgPrepMinutes + 15} دقيقة تقريبًا' : 'المتجر مسكّر هلأ',
+                          selected: _scheduled == null,
+                          enabled: store.isOpen,
+                          onTap: () => setState(() => _scheduled = null),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _WhenOption(
+                          icon: Icons.event_outlined,
+                          title: 'حدّد وقت',
+                          subtitle: _scheduled == null ? 'اليوم أو لبعدين' : scheduleLabel(_scheduled!),
+                          selected: _scheduled != null,
+                          onTap: () async {
+                            final t = await pickScheduleTime(context, store, _fulfillment, _scheduled);
+                            if (t != null && mounted) setState(() => _scheduled = t);
+                          },
+                        ),
+                      ),
+                    ]),
                   ],
                   const SizedBox(height: 16),
                   const Text('طريقة الدفع', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -326,17 +337,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (blocked)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
-                      child: Text('المتجر مغلق حاليًا، ما بتقدر تأكد الطلب قبل ما يفتح. سلتك محفوظة وبنذكّرك.',
-                          textAlign: TextAlign.center, style: TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                          store.scheduledOrdersEnabled
+                              ? 'المتجر مغلق حاليًا. اختار «حدّد وقت» وجدول طلبك لوقت بيكون فيه فاتح.'
+                              : 'المتجر مغلق حاليًا، ما بتقدر تأكد الطلب قبل ما يفتح. سلتك محفوظة وبنذكّرك.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
                     ),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                     onPressed: _busy || blocked || !serves || (_fulfillment == 'delivery' && addr != null && fee == null)
                         ? null
                         : () => _place(store, fee),
-                    child: Text(_busy ? 'جارٍ الإرسال...' : 'تأكيد الطلب · ${L.money(total)}'),
+                    child: Text(_busy ? 'جارٍ الإرسال...' : '${_scheduled == null ? 'تأكيد الطلب' : 'جدولة الطلب'} · ${L.money(total)}'),
                   ),
                 ]);
               },
@@ -346,4 +361,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
     );
   }
+}
+
+class _WhenOption extends StatelessWidget {
+  const _WhenOption(
+      {required this.icon, required this.title, required this.subtitle, required this.selected, required this.onTap, this.enabled = true});
+  final IconData icon;
+  final String title, subtitle;
+  final bool selected, enabled;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: enabled ? 1 : .5,
+        child: Material(
+          color: selected ? Brand.orangeSoft : Colors.white,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: selected ? Brand.orange : const Color(0xFFE5E5E5), width: selected ? 2 : 1)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: enabled ? onTap : null,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(icon, color: selected ? Brand.orange : Brand.grey),
+                const SizedBox(height: 4),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+              ]),
+            ),
+          ),
+        ),
+      );
 }

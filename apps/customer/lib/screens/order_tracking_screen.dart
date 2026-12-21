@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'schedule_sheet.dart';
 import 'support_screen.dart';
 
 /// «تتبع الطلب». Refreshes every 5 seconds while open, so the captain moves on
@@ -64,7 +65,7 @@ class _TrackingBody extends StatelessWidget {
                 child: const Row(children: [
                   Icon(Icons.check_circle, color: Brand.success),
                   SizedBox(width: 8),
-                  Expanded(child: Text('تم إرسال طلبك! بنستنى المتجر يأكده.', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('تم إرسال طلبك! بنستنى المتجر يأكّده.', style: TextStyle(fontWeight: FontWeight.w700))),
                 ]),
               ),
             Row(children: [
@@ -76,6 +77,21 @@ class _TrackingBody extends StatelessWidget {
             ]),
             Text('طلب رقم #${o.number} · ${L.dateTime(o.createdAt)}', style: const TextStyle(color: Brand.grey)),
             const SizedBox(height: 12),
+            if (o.scheduledFor != null && !o.isFinished)
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(color: const Color(0xFFE8F1FF), borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  const Icon(Icons.event_available, color: Brand.info),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        '${o.fulfillment == 'pickup' ? 'طلب مجدول، جاهز للاستلام' : 'طلب مجدول، بيوصلك'} ${scheduleLabel(o.scheduledFor!)}',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
 
             // Live map: captain, pickup and delivery place
             if (!o.isFinished && o.fulfillment != 'pickup' &&
@@ -299,8 +315,7 @@ class _TrackingBody extends StatelessWidget {
       return [
         _Step('تم إرسال الطلب', 'وصل الطلب للمتجر', true),
         _Step('المتجر أكد الطلب', 'بانتظار قبول المتجر وتحديد وقت التجهيز', reached('preparing'), 'المتجر قبل طلبك'),
-        _Step('جارٍ تجهيز الطلب', o.expectedReadyAt != null ? 'جاهز تقريبًا الساعة ${L.time(o.expectedReadyAt!)}' : 'المتجر يحضّر طلبك',
-            reached('preparing')),
+        _Step(o.waitsForSchedule ? 'طلبك مجدول' : 'جارٍ تجهيز الطلب', _prepText(o), reached('preparing')),
         _Step('جاهز للاستلام', 'تفضل استلمه من المتجر', reached('ready')),
         _Step('تم الاستلام', '', reached('delivered')),
       ];
@@ -308,8 +323,7 @@ class _TrackingBody extends StatelessWidget {
     return [
       _Step('تم إرسال الطلب', 'وصل الطلب للمتجر والإدارة', true),
       _Step('المتجر أكد الطلب', 'بانتظار قبول المتجر وتحديد وقت التجهيز', reached('preparing'), 'المتجر قبل طلبك'),
-      _Step('جارٍ تجهيز الطلب',
-          o.expectedReadyAt != null ? 'جاهز تقريبًا الساعة ${L.time(o.expectedReadyAt!)}' : 'المتجر يحضّر طلبك', reached('preparing')),
+      _Step(o.waitsForSchedule ? 'طلبك مجدول' : 'جارٍ تجهيز الطلب', _prepText(o), reached('preparing')),
       _Step('الطلب جاهز', 'أصبح جاهزًا للاستلام', reached('ready')),
       _Step('تم تعيين الكابتن', 'يظهر اسمه بعد قبول المهمة', hasCourier, 'قبل الكابتن المهمة'),
       _Step('الطلب في الطريق إليك', 'الكابتن استلم طلبك', reached('picked_up')),
@@ -366,4 +380,9 @@ class _StepRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+String _prepText(Order o) {
+  if (o.waitsForSchedule) return 'المتجر بيبلّش يجهّزه ${scheduleLabel(o.prepStartsAt!)}';
+  return o.expectedReadyAt != null ? 'جاهز تقريبًا الساعة ${L.time(o.expectedReadyAt!)}' : 'المتجر يحضّر طلبك';
 }

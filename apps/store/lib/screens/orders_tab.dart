@@ -21,7 +21,8 @@ class _OrdersTabState extends State<OrdersTab> {
       load: (b) => b.storeOrders(storeId),
       builder: (context, list) {
         final fresh = list.where((o) => o.status == 'pending_store').toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-        final prep = list.where((o) => o.status == 'preparing').toList();
+        final prep = list.where((o) => o.status == 'preparing' && !o.waitsForSchedule).toList();
+        final sched = list.where((o) => o.waitsForSchedule).toList()..sort((a, b) => a.prepStartsAt!.compareTo(b.prepStartsAt!));
         final ready = list.where((o) => o.status != 'pending_store' && o.status != 'preparing').toList();
         void tap(String f) => setState(() => _filter = _filter == f ? null : f);
         final counters = Padding(
@@ -34,13 +35,23 @@ class _OrdersTabState extends State<OrdersTab> {
             Expanded(
                 child: _Counter('قيد التحضير', prep.length, const Color(0xFFDDF7E6), Brand.success,
                     selected: _filter == 'prep', onTap: () => tap('prep'))),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
                 child: _Counter('جاهز', ready.length, const Color(0xFFDDEFFF), Brand.info,
                     selected: _filter == 'ready', onTap: () => tap('ready'))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: _Counter('مجدولة', sched.length, const Color(0xFFEDE7FF), _schedColor,
+                    selected: _filter == 'sched', onTap: () => tap('sched'))),
           ]),
         );
-        final shown = switch (_filter) { 'new' => fresh.length, 'prep' => prep.length, 'ready' => ready.length, _ => list.length };
+        final shown = switch (_filter) {
+          'new' => fresh.length,
+          'prep' => prep.length,
+          'ready' => ready.length,
+          'sched' => sched.length,
+          _ => list.length
+        };
         if (shown == 0) {
           return ListView(children: [
             counters,
@@ -78,6 +89,10 @@ class _OrdersTabState extends State<OrdersTab> {
               if (ready.isNotEmpty && (_filter == null || _filter == 'ready')) ...[
                 _Header('جاهزة', ready.length, Brand.success),
                 for (final o in ready) _ActiveCard(order: o),
+              ],
+              if (sched.isNotEmpty && (_filter == null || _filter == 'sched')) ...[
+                _Header('مجدولة لبعدين', sched.length, _schedColor),
+                for (final o in sched) _ScheduledCard(order: o),
               ],
             ]),
           ),
@@ -131,6 +146,8 @@ class _Header extends StatelessWidget {
       );
 }
 
+const _schedColor = Color(0xFF6A4DC4);
+
 String _itemsLine(Order o) => o.items.map((i) => '${i.quantity}× ${i.fullText}').join('  ·  ');
 
 class _NewOrderCard extends StatelessWidget {
@@ -149,7 +166,6 @@ class _NewOrderCard extends StatelessWidget {
             Text('طلب #${o.number}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(width: 8),
             if (o.fulfillment == 'pickup') const Pill('استلام من المتجر', color: Brand.info),
-            if (o.scheduledFor != null) Pill('مجدول ${L.dateTime(o.scheduledFor!)}', color: Brand.info),
             const Spacer(),
             Ticking(builder: (_) {
               final s = DateTime.now().difference(o.createdAt).inSeconds;
@@ -157,6 +173,21 @@ class _NewOrderCard extends StatelessWidget {
                   style: TextStyle(color: s >= 20 ? Brand.danger : Brand.grey, fontWeight: FontWeight.w700));
             }),
           ]),
+          if (o.scheduledFor != null)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(color: const Color(0xFFEDE7FF), borderRadius: BorderRadius.circular(10)),
+              child: Row(children: [
+                const Icon(Icons.event, color: _schedColor, size: 20),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                      'طلب مجدول: ${o.fulfillment == 'pickup' ? 'الزبون بيستلمه' : 'لازم يوصل للزبون'} ${L.dateTime(o.scheduledFor!)}',
+                      style: const TextStyle(color: _schedColor, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
           const SizedBox(height: 4),
           Text('الزبون: ${o.customerName ?? ''}', style: const TextStyle(color: Brand.grey)),
           const SizedBox(height: 8),
@@ -201,7 +232,7 @@ class _NewOrderCard extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 icon: const Icon(Icons.check),
-                label: const Text('قبول وتحديد وقت التجهيز'),
+                label: Text(o.scheduledFor == null ? 'قبول وتحديد وقت التجهيز' : 'تأكيد الطلب المجدول'),
                 onPressed: () => acceptOrder(context, o),
               ),
             ),
@@ -284,6 +315,54 @@ class _ActiveCard extends StatelessWidget {
               )
             else if (o.status == 'ready')
               const Text('بانتظار وصول الكابتن لاستلام الطلب', style: TextStyle(color: Brand.success, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Confirmed scheduled order, not yet time to prepare it.
+class _ScheduledCard extends StatelessWidget {
+  const _ScheduledCard({required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => showOrderSheet(context, o.id),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Text('طلب #${o.number}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 8),
+              if (o.fulfillment == 'pickup') const Pill('استلام من المتجر', color: Brand.info),
+              const Spacer(),
+              const Pill('مجدول', color: _schedColor),
+            ]),
+            const SizedBox(height: 4),
+            Text(_itemsLine(o), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Brand.grey)),
+            const SizedBox(height: 8),
+            Row(children: [
+              const Icon(Icons.alarm, color: _schedColor, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text('ابدأ التجهيز ${L.dateTime(o.prepStartsAt!)} · جاهز ${L.time(o.expectedReadyAt!)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ]),
+            const SizedBox(height: 2),
+            Text(
+                o.fulfillment == 'pickup'
+                    ? 'الزبون بيستلمه ${L.dateTime(o.scheduledFor!)}'
+                    : 'بيوصل للزبون ${L.dateTime(o.scheduledFor!)}، والكابتن بيجي قبلها',
+                style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+            const SizedBox(height: 4),
+            const Text('بنبعتلك تذكير لما يجي وقت التجهيز', style: TextStyle(color: _schedColor, fontSize: 12.5)),
           ]),
         ),
       ),
