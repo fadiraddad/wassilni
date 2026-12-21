@@ -174,17 +174,25 @@ class _HomeScreenState extends State<HomeScreen> {
       ..sort((a, b) => (b.isOpen ? 1 : 0).compareTo(a.isOpen ? 1 : 0));
     final soon = inGroup.where((s) => s.isComingSoon).toList();
     final mine = allBanners.where((b) => b.showsIn(group) && b.isLive).toList();
-    // Until the admin uploads banners, show our own so the sliding pictures are always there.
-    final banners = mine.isNotEmpty
-        ? mine
+    // The admin picks the slider for each banner (فوق / تحت). Until a slider has
+    // its own banners, it shows our built-in ones, different for top and bottom.
+    final topMine = mine.where((b) => b.placement != 'bottom').toList();
+    final bottomMine = mine.where((b) => b.placement == 'bottom').toList();
+    final topBanners = topMine.isNotEmpty
+        ? topMine
         : [
-            const HomeBanner(id: 'd1', imageUrl: 'demo:1', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all'),
             HomeBanner(
-                id: 'd2',
-                imageUrl: 'demo:2',
+                id: 'd1',
+                imageUrl: 'demo:1',
                 title: food ? 'جوعان؟ اطلب من مطعمك المفضل وبتوصلك سخنة' : 'كل أغراضك من متاجر البلد لعندك',
                 group: 'all'),
-            const HomeBanner(id: 'd3', imageUrl: 'demo:3', title: 'ابعت طردك مع كابتن وصّللي بدقائق', group: 'all'),
+            const HomeBanner(id: 'd2', imageUrl: 'demo:2', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all'),
+          ];
+    final bottomBanners = bottomMine.isNotEmpty
+        ? bottomMine
+        : const [
+            HomeBanner(id: 'd3', imageUrl: 'demo:3', title: 'ابعت طردك مع كابتن وصّللي بدقائق', group: 'all', placement: 'bottom'),
+            HomeBanner(id: 'd4', imageUrl: 'demo:1', title: 'اطلب أكتر ووفّر أكتر مع عروض وصّللي', group: 'all', placement: 'bottom'),
           ];
     final best = <String, double>{};
     for (final o in offers) {
@@ -215,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final withOffers = live.where((s) => best.containsKey(s.id)).toList();
 
     return [
-      SliverToBoxAdapter(child: BannerCarousel(banners: banners, onTap: openBanner)),
+      SliverToBoxAdapter(child: BannerCarousel(banners: topBanners, onTap: openBanner)),
       SliverToBoxAdapter(
         child: HomeBand(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -258,7 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.only(top: 14),
-          child: BannerCarousel(banners: banners.reversed.toList(), onTap: openBanner),
+          child: BannerCarousel(banners: bottomBanners, onTap: openBanner),
         ),
       ),
       if (fresh.isNotEmpty)

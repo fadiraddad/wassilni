@@ -50,7 +50,10 @@ class DemoBackend extends Backend {
   final _banners = <HomeBanner>[
     const HomeBanner(id: 'bn1', imageUrl: 'demo:1', title: 'وجبة البركة العائلية بـ 60 ₪', storeId: 's1', sortOrder: 1),
     const HomeBanner(id: 'bn2', imageUrl: 'demo:2', title: 'عصير طبيعي كل يوم · خصم 20%', storeId: 's3', sortOrder: 2),
-    const HomeBanner(id: 'bn3', imageUrl: 'demo:3', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all', sortOrder: 3),
+    const HomeBanner(
+        id: 'bn3', imageUrl: 'demo:3', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all', placement: 'bottom', sortOrder: 3),
+    const HomeBanner(
+        id: 'bn4', imageUrl: 'demo:1', title: 'ابعت طردك مع كابتن وصّللي بدقائق', group: 'all', placement: 'bottom', sortOrder: 4),
   ];
   final _addresses = <Address>[];
   final _orders = <Order>[];
@@ -647,7 +650,7 @@ class DemoBackend extends Backend {
     final saved = b.id.isEmpty
         ? HomeBanner(
             id: _nid('bn'), imageUrl: b.imageUrl, title: b.title, storeId: b.storeId, group: b.group,
-            sortOrder: b.sortOrder, isActive: b.isActive)
+            placement: b.placement, sortOrder: b.sortOrder, isActive: b.isActive)
         : b;
     final i = _banners.indexWhere((x) => x.id == b.id);
     i < 0 ? _banners.add(saved) : _banners[i] = saved;
