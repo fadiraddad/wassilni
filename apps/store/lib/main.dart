@@ -25,6 +25,7 @@ class StoreApp extends StatelessWidget {
     return BackendScope(
       backend: backend,
       child: MaterialApp(
+        scaffoldMessengerKey: Push.messenger,
         title: '${Brand.name} — المتاجر',
         debugShowCheckedModeBanner: false,
         theme: wassilniTheme(),
