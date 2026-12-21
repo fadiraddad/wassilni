@@ -178,21 +178,30 @@ class _HomeScreenState extends State<HomeScreen> {
     // its own banners, it shows our built-in ones, different for top and bottom.
     final topMine = mine.where((b) => b.placement != 'bottom').toList();
     final bottomMine = mine.where((b) => b.placement == 'bottom').toList();
+    // Built-in slides: each one different, and each opens a different store when we have them.
+    final picks = [...live.where((x) => x.isOpen), ...live.where((x) => !x.isOpen)];
+    HomeBanner builtIn(int n, String place, String text) {
+      final s = n - 1 < picks.length ? picks[n - 1] : null;
+      return HomeBanner(
+          id: 'd$n',
+          imageUrl: 'demo:${n - 1}',
+          title: s == null ? text : 'اطلب من ${s.name} وبيوصلك لعندك',
+          storeId: s?.id,
+          group: 'all',
+          placement: place);
+    }
+
     final topBanners = topMine.isNotEmpty
         ? topMine
         : [
-            HomeBanner(
-                id: 'd1',
-                imageUrl: 'demo:1',
-                title: food ? 'جوعان؟ اطلب من مطعمك المفضل وبتوصلك سخنة' : 'كل أغراضك من متاجر البلد لعندك',
-                group: 'all'),
-            const HomeBanner(id: 'd2', imageUrl: 'demo:2', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all'),
+            builtIn(1, 'top', food ? 'جوعان؟ اطلب من مطعمك المفضل وبتوصلك سخنة' : 'كل أغراضك من متاجر البلد لعندك'),
+            builtIn(2, 'top', 'توصيل لباب البيت ببرطعة الشرقية والغربية'),
           ];
     final bottomBanners = bottomMine.isNotEmpty
         ? bottomMine
-        : const [
-            HomeBanner(id: 'd3', imageUrl: 'demo:3', title: 'ابعت طردك مع كابتن وصّللي بدقائق', group: 'all', placement: 'bottom'),
-            HomeBanner(id: 'd4', imageUrl: 'demo:1', title: 'اطلب أكتر ووفّر أكتر مع عروض وصّللي', group: 'all', placement: 'bottom'),
+        : [
+            builtIn(3, 'bottom', 'ابعت طردك مع كابتن وصّللي بدقائق'),
+            builtIn(4, 'bottom', 'اطلب أكتر ووفّر أكتر مع عروض وصّللي'),
           ];
     final best = <String, double>{};
     for (final o in offers) {

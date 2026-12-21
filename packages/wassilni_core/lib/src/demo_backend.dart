@@ -48,12 +48,14 @@ class DemoBackend extends Backend {
   final _products = <Product>[];
   final _offers = <Offer>[];
   final _banners = <HomeBanner>[
-    const HomeBanner(id: 'bn1', imageUrl: 'demo:1', title: 'وجبة البركة العائلية بـ 60 ₪', storeId: 's1', sortOrder: 1),
-    const HomeBanner(id: 'bn2', imageUrl: 'demo:2', title: 'عصير طبيعي كل يوم · خصم 20%', storeId: 's3', sortOrder: 2),
+    const HomeBanner(id: 'bn1', imageUrl: 'demo:0', title: 'وجبة البركة العائلية بـ 60 ₪', storeId: 's1', sortOrder: 1),
+    const HomeBanner(id: 'bn2', imageUrl: 'demo:1', title: 'عصير طبيعي كل يوم · خصم 20%', storeId: 's2', sortOrder: 2),
     const HomeBanner(
-        id: 'bn3', imageUrl: 'demo:3', title: 'توصيل لباب البيت ببرطعة الشرقية والغربية', group: 'all', placement: 'bottom', sortOrder: 3),
+        id: 'bn3', imageUrl: 'demo:2', title: 'شاورما الغربية: وجبة عائلية مع بطاطا', storeId: 's5', placement: 'bottom', sortOrder: 3),
     const HomeBanner(
-        id: 'bn4', imageUrl: 'demo:1', title: 'ابعت طردك مع كابتن وصّللي بدقائق', group: 'all', placement: 'bottom', sortOrder: 4),
+        id: 'bn4', imageUrl: 'demo:3', title: 'حلويات السلطان: كنافة سخنة كل يوم', storeId: 's4', placement: 'bottom', sortOrder: 4),
+    const HomeBanner(
+        id: 'bn5', imageUrl: 'demo:1', title: 'سوبر ماركت المدينة: كل أغراض البيت لعندك', storeId: 's3', group: 'shops', sortOrder: 5),
   ];
   final _addresses = <Address>[];
   final _orders = <Order>[];
