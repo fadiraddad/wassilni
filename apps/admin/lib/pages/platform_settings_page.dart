@@ -174,6 +174,18 @@ class _FormState extends State<_Form> {
               onChanged: (v) => setState(() => s.savedCardsEnabled = v),
             ),
             SwitchListTile(
+              title: const Text('كوبونات الخصم'),
+              subtitle: const Text('خانة «كود الخصم» بصفحة الدفع. الكوبونات نفسها من «العروض والإعلانات»'),
+              value: s.couponsEnabled,
+              onChanged: (v) => setState(() => s.couponsEnabled = v),
+            ),
+            SwitchListTile(
+              title: const Text('التوصيل المجاني للمتاجر'),
+              subtitle: const Text('عروض «توصيل مجاني / نص السعر». بتحددها لكل متجر من «المزيد» ← «عرض التوصيل»'),
+              value: s.freeDeliveryEnabled,
+              onChanged: (v) => setState(() => s.freeDeliveryEnabled = v),
+            ),
+            SwitchListTile(
               title: const Text('خدمة إرسال الطرود للزبائن'),
               value: s.personalParcelEnabled,
               onChanged: (v) => setState(() => s.personalParcelEnabled = v),

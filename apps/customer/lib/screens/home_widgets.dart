@@ -12,6 +12,9 @@ String ratingCountLabel(int n) {
   return '(+$t)';
 }
 
+/// Stores' free / half-price delivery offers, loaded with the home page (empty while the service is off).
+final storeDeliveryOffers = ValueNotifier<Map<String, StoreDeliveryOffer>>({});
+
 /// The home store card: round logo, name, address, rating, «مفتوح حتى 22:00».
 class StoreTile extends StatelessWidget {
   const StoreTile({
@@ -57,7 +60,12 @@ class StoreTile extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: discountPct > 0
                     ? _Badge(icon: Icons.discount, text: 'تخفيض حتى ${discountPct.toStringAsFixed(0)}%')
-                    : null,
+                    : ValueListenableBuilder(
+                        valueListenable: storeDeliveryOffers,
+                        builder: (context, offers, _) => offers[s.id] == null
+                            ? const SizedBox.shrink()
+                            : _Badge(icon: Icons.delivery_dining, text: offers[s.id]!.kind == 'free' ? 'توصيل مجاني' : 'توصيل بنص السعر'),
+                      ),
               ),
             ),
             Center(

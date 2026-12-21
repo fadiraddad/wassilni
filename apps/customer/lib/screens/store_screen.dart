@@ -5,6 +5,7 @@ import 'onboarding.dart';
 
 import '../main.dart';
 import 'checkout_screen.dart';
+import 'home_widgets.dart';
 
 class StoreScreen extends StatelessWidget {
   const StoreScreen({super.key, required this.storeId});
@@ -132,6 +133,8 @@ class _Header extends StatelessWidget {
               Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: dark ? Colors.white : Brand.black),
               Pill('${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} دقيقة',
                   color: dark ? Colors.white : Brand.black, icon: Icons.schedule),
+              if (storeDeliveryOffers.value[s.id] case final o?)
+                Pill(o.label, color: dark ? Colors.white : Brand.success, icon: Icons.delivery_dining),
             ]),
           ]),
         ),

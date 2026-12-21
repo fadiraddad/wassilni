@@ -147,3 +147,9 @@
 - Each banner has a place (`home_banners.placement`: `top` or `bottom`), chosen in the admin dashboard («مكانه بالصفحة»). The top slider shows only top banners, the slider under the suggested stores shows only bottom banners, so the two never repeat each other.
 - A slider with no live banners of its own shows our built-in pictures, which differ between top and bottom.
 - Best picture size 1000×800 (shown 5:4).
+
+## Coupons and free delivery (2026-12-21), built and switched off
+- Two switches in «إعدادات المنصة» ← «الخدمات»: «كوبونات الخصم» and «التوصيل المجاني للمتاجر». Both start off; while off, customers see nothing and the server refuses codes.
+- Coupons («العروض والإعلانات» ← «كوبونات الخصم»): a code (WELCOME10), an amount, a percentage (with an optional cap) or free delivery; minimum order, one store or all, first order only, total uses, uses per customer, end date. Each coupon says who pays: the platform, or the store (only for a one-store coupon).
+- Store delivery offer (store card «المزيد» ← «عرض التوصيل»): free or half-price delivery, optionally above a minimum, paid by the store or the platform. Customers see «توصيل مجاني» on the store card and page, and a hint at checkout («ضيف 12 ₪ كمان…»).
+- Money: the store still gets its full products value and pays the same commission; the captain still gets his full fee. The funder carries the discount in the monthly settlement (`promo_platform` / `promo_store`); on cash orders the platform owes the captain what he did not collect (`promo_courier_credit`). The server checks every code again when the order is placed.

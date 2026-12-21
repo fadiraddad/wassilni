@@ -44,6 +44,13 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<PlatformSettings> _settingsWithOffers(Backend b) async {
+    final s = await b.settings();
+    storeDeliveryOffers.value =
+        s.freeDeliveryEnabled ? {for (final o in await b.deliveryOffers()) o.storeId: o} : const {};
+    return s;
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -60,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await b.myAddresses(),
         await b.areas(),
         await b.homeBanners(),
-        await b.settings(),
+        await _settingsWithOffers(b),
       ),
       builder: (context, d) {
         final (stores, offers, allCats, addresses, areas, banners, settings) = d;
