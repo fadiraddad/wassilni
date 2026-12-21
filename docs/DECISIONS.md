@@ -153,3 +153,11 @@
 - Coupons («العروض والإعلانات» ← «كوبونات الخصم»): a code (WELCOME10), an amount, a percentage (with an optional cap) or free delivery; minimum order, one store or all, first order only, total uses, uses per customer, end date. Each coupon says who pays: the platform, or the store (only for a one-store coupon).
 - Store delivery offer (store card «المزيد» ← «عرض التوصيل»): free or half-price delivery, optionally above a minimum, paid by the store or the platform. Customers see «توصيل مجاني» on the store card and page, and a hint at checkout («ضيف 12 ₪ كمان…»).
 - Money: the store still gets its full products value and pays the same commission; the captain still gets his full fee. The funder carries the discount in the monthly settlement (`promo_platform` / `promo_store`); on cash orders the platform owes the captain what he did not collect (`promo_courier_credit`). The server checks every code again when the order is placed.
+
+## Scheduled orders (2026-12-21)
+- The customer picks «بأسرع وقت» or «حدّد وقت»: day chips (today … 7 days) and half-hour times. The list comes from the server (`scheduled_slots`), so it only offers times the store works.
+- The chosen time is when the order should reach the customer (or be collected for pickup). For delivery the store should have it ready 15 minutes earlier.
+- Allowed: 30 minutes to 7 days ahead; inside the store's hours when it runs on hours; never on a day off; 08:00–23:00 for stores without hours. A trigger on orders refuses anything else.
+- A closed store can still take scheduled orders; the checkout tells the customer to pick a time.
+- The store confirms the scheduled order straight away (same new-order alarm). It then sits under «مجدولة» with «ابدأ التجهيز الساعة …», and the store gets a push when it is time to start (`remind_scheduled_prep`, every minute). No captain is called until the normal lead time before the ready time.
+- Whether a store accepts scheduled orders stays an admin switch per store («يقبل الطلبات المجدولة»).

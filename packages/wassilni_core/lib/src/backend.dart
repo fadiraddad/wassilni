@@ -81,6 +81,9 @@ abstract class Backend extends ChangeNotifier {
   });
   /// What a coupon gives on this cart (products after offers, delivery fee after the store's offer).
   Future<CouponQuote> checkCoupon({required String code, required String storeId, required double products, required double fee});
+
+  /// The times a customer may schedule an order for (every half hour, next 7 days, inside the store's hours).
+  Future<List<DateTime>> scheduledSlots(String storeId, String fulfillment);
   /// Stores' free / half-price delivery offers (empty while the service is off).
   Future<List<StoreDeliveryOffer>> deliveryOffers();
   Future<Order> createParcel({

@@ -384,6 +384,11 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
           params: {'p_code': code.trim(), 'p_store_id': storeId, 'p_products': products, 'p_fee': fee}) as Map)));
 
   @override
+  Future<List<DateTime>> scheduledSlots(String storeId, String fulfillment) => _run(() async =>
+      [for (final t in await _db.rpc('scheduled_slots', params: {'p_store': storeId, 'p_fulfillment': fulfillment}) as List)
+        DateTime.parse(t is Map ? t.values.first as String : t as String).toLocal()]);
+
+  @override
   Future<List<StoreDeliveryOffer>> deliveryOffers() => _run(() async =>
       (await _db.from('store_delivery_offers').select()).map(StoreDeliveryOffer.fromJson).toList());
 

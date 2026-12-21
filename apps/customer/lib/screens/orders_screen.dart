@@ -5,6 +5,7 @@ import 'home_shell.dart';
 import 'home_widgets.dart';
 import 'onboarding.dart';
 import 'order_tracking_screen.dart';
+import 'schedule_sheet.dart';
 
 /// «طلباتي» with two tabs: current orders and order history.
 class OrdersScreen extends StatelessWidget {
@@ -81,7 +82,7 @@ class _OrderTile extends StatelessWidget {
           ),
           title: Text(o.isParcel ? 'طرد إلى ${o.recipientName}' : (o.storeName ?? ''),
               style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('#${o.number} · ${L.dateTime(o.createdAt)} · ${L.money(o.total)}'),
+          subtitle: Text('#${o.number} · ${o.scheduledFor != null && !o.isFinished ? 'مجدول ${scheduleLabel(o.scheduledFor!)}' : L.dateTime(o.createdAt)} · ${L.money(o.total)}'),
           trailing: StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment),
         ),
       );

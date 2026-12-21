@@ -875,6 +875,14 @@ class Order {
   });
 
   bool get isFinished => const {'delivered', 'cancelled', 'rejected'}.contains(status);
+
+  /// Scheduled order the store already confirmed: when it should start preparing it.
+  DateTime? get prepStartsAt => scheduledFor == null || expectedReadyAt == null
+      ? null
+      : expectedReadyAt!.subtract(Duration(minutes: prepMinutes ?? 0));
+
+  /// Confirmed scheduled order that is not yet time to prepare.
+  bool get waitsForSchedule => status == 'preparing' && (prepStartsAt?.isAfter(DateTime.now()) ?? false);
   bool get isActive => !isFinished;
   bool get isParcel => kind == 'personal_parcel';
   bool get canCustomerCancel =>

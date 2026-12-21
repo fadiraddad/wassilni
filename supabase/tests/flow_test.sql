@@ -698,6 +698,64 @@ select pg_temp.check((select total = 40 and delivery_discount = 10 from orders w
                      'changing the fee later keeps the discounts in the total');
 update platform_settings set coupons_enabled = false, free_delivery_enabled = false where id;
 
+-- ---------- scheduled orders ----------
+update stores set is_open = true, is_suspended = false, scheduled_orders_enabled = true, hours_enabled = false where id = :store1;
+delete from store_hours where store_id = :store1;
+select pg_temp.as_user(:customer);
+select pg_temp.check((select count(*) from public.scheduled_slots(:store1)) > 0, 'scheduled slots are offered');
+select pg_temp.check((select bool_and(((public.scheduled_ready_at('delivery', t) at time zone 'Asia/Jerusalem')::time
+                                       between time '08:00' and time '23:00')
+                             and t >= now() + interval '30 minutes' and t <= now() + interval '7 days')
+                      from public.scheduled_slots(:store1) t),
+                     'without hours: slots only between 08:00 and 23:00, 30 minutes to 7 days ahead');
+select pg_temp.check((select count(*) from public.scheduled_slots(:store2)) = 0
+                      or (select scheduled_orders_enabled from stores where id = :store2),
+                     'no slots for a store without scheduled orders');
+do $$ begin
+  perform public.place_order('50000000-0000-0000-0000-000000000001',
+    (select jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 1)) from products
+      where store_id = '50000000-0000-0000-0000-000000000001' and name = 'بطاطا مقلية'),
+    'delivery', 'ad000000-0000-0000-0000-000000000001', 'أحمد', '+970590000002', 'cash', null,
+    ((current_date + 1) + time '03:00') at time zone 'Asia/Jerusalem');
+  raise exception 'FAILED: order at 3 am accepted';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  3 am refused (%)', sqlerrm;
+end $$;
+insert into t select 'o_sched', (public.place_order(:store1,
+  (select jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 1)) from products
+    where store_id = :store1 and name = 'بطاطا مقلية'),
+  'delivery', :home, 'أحمد', '+970590000002', 'cash', null,
+  (select max(s) from public.scheduled_slots(:store1) s))).id;
+select pg_temp.check((select scheduled_for is not null and status = 'pending_store' from orders
+                      where id = (select id from t where k = 'o_sched')), 'scheduled order placed');
+reset role;
+select pg_temp.as_user(:owner1);
+select public.store_accept_order((select id from t where k = 'o_sched'), 20);
+reset role;
+select pg_temp.check((select expected_ready_at = scheduled_for - interval '15 minutes' and status = 'preparing'
+                      from orders where id = (select id from t where k = 'o_sched')),
+                     'accepted early: ready 15 minutes before the delivery time');
+select pg_temp.check((select count(*) from dispatch_offers where order_id = (select id from t where k = 'o_sched')) = 0,
+                     'no captain is called days ahead');
+select pg_temp.check(public.remind_scheduled_prep() = 0, 'no prep reminder before its time');
+update orders set expected_ready_at = now() + interval '10 minutes' where id = (select id from t where k = 'o_sched');
+select pg_temp.check(public.remind_scheduled_prep() = 1, 'prep reminder when it is time to start');
+select pg_temp.check((select count(*) from notifications where user_id = :owner1 and data->>'type' = 'scheduled_prep') = 1,
+                     'the store owner gets the reminder');
+select pg_temp.check(public.remind_scheduled_prep() = 0, 'the reminder is sent once');
+-- with working hours: only times the store works (ready time inside the hours)
+update stores set hours_enabled = true where id = :store1;
+insert into store_hours(store_id, weekday, opens_at, closes_at)
+  select :store1, d, '12:00', '20:00' from generate_series(0, 6) d;
+select pg_temp.check((select count(*) > 0 and bool_and(public.store_within_hours(:store1, public.scheduled_ready_at('delivery', t)))
+                      from public.scheduled_slots(:store1) t), 'with hours: every slot is inside the working hours');
+select pg_temp.check((select bool_and(public.store_within_hours(:store1, t)) from public.scheduled_slots(:store1, 'pickup') t),
+                     'pickup slots are inside the working hours');
+update orders set status = 'cancelled' where id = (select id from t where k = 'o_sched');
+delete from store_hours where store_id = :store1;
+update stores set hours_enabled = false, scheduled_orders_enabled = false where id = :store1;
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),

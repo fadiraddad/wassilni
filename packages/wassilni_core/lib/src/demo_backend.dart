@@ -742,6 +742,7 @@ class DemoBackend extends Backend {
       if (scheduledFor.isBefore(DateTime.now().add(const Duration(minutes: 30)))) {
         throw AppException('الطلب المجدول يجب أن يكون بعد نصف ساعة على الأقل');
       }
+      if (!_scheduleOk(store, fulfillment, scheduledFor)) throw AppException('المتجر ما بيشتغل بهاد الوقت، اختار وقت ثاني');
     }
     if (lines.isEmpty) throw AppException('السلة فارغة');
     Address? addr;
@@ -1055,6 +1056,15 @@ class DemoBackend extends Backend {
     _later(5, () {
       final o = _orders.firstWhere((o) => o.id == id);
       if (o.status != 'pending_store') return;
+      final at = o.scheduledFor;
+      if (at != null) {
+        // scheduled: the store confirms now and prepares near the time
+        const prep = 30;
+        final ready = o.fulfillment == 'delivery' ? at.subtract(const Duration(minutes: 15)) : at;
+        _replace(_copy(o, prepMinutes: prep, expectedReadyAt: ready));
+        _update(id, 'preparing', note: 'تم تأكيد الطلب المجدول، مدة التجهيز $prep دقيقة');
+        return;
+      }
       final prep = 1; // minutes, short for the demo
       _replace(_copy(o, prepMinutes: prep, expectedReadyAt: DateTime.now().add(Duration(minutes: prep))));
       _update(id, 'preparing', note: 'مدة التجهيز $prep دقيقة');
@@ -1160,6 +1170,7 @@ class DemoBackend extends Backend {
           String? feeOverrideReason,
           List<StatusEvent>? history,
           ChangeRequest? pendingChange,
+          DateTime? scheduledFor,
           bool clearCourier = false,
           bool? rated}) =>
       Order(
@@ -1200,7 +1211,7 @@ class DemoBackend extends Backend {
         platformDeliveryShare: platformDeliveryShare ?? o.platformDeliveryShare,
         notes: o.notes,
         prepMinutes: prepMinutes ?? o.prepMinutes,
-        scheduledFor: o.scheduledFor,
+        scheduledFor: scheduledFor ?? o.scheduledFor,
         expectedReadyAt: expectedReadyAt ?? o.expectedReadyAt,
         createdAt: o.createdAt,
         deliveredAt: deliveredAt ?? o.deliveredAt,
@@ -1590,6 +1601,40 @@ class DemoBackend extends Backend {
     if (c.maxDiscount != null && c.kind != 'free_delivery') d = min(d, c.maxDiscount!);
     if (d <= 0) return no(c.kind == 'free_delivery' ? 'التوصيل مجاني أصلًا لهذا الطلب' : 'الكود لا يعطي خصمًا على هذا الطلب');
     return CouponQuote(ok: true, code: c.code, kind: c.kind, discount: d);
+  }
+
+  /// Same rules as the database: ready time (15 minutes before for delivery) inside the hours,
+  /// never on a day off, 08:00–23:00 for stores without hours, 30 minutes to 7 days ahead.
+  bool _scheduleOk(Store store, String fulfillment, DateTime at) {
+    final now = DateTime.now();
+    if (at.isBefore(now.add(const Duration(minutes: 30))) || at.isAfter(now.add(const Duration(days: 7)))) return false;
+    final r = fulfillment == 'delivery' ? at.subtract(const Duration(minutes: 15)) : at;
+    final day = DateTime(r.year, r.month, r.day);
+    if ((_holidays[store.id] ?? const <DateTime>[]).contains(day)) return false;
+    int mins(String t) { final p = t.split(':').map(int.parse).toList(); return p[0] * 60 + p[1]; }
+    final m = r.hour * 60 + r.minute;
+    final hours = _hours[store.id] ?? const <StoreHours>[];
+    if (!_hoursOn.contains(store.id) || hours.isEmpty) return m >= 8 * 60 && m <= 23 * 60;
+    for (final h in hours) {
+      final o = mins(h.opens), c = mins(h.closes);
+      if (h.weekday == r.weekday % 7 && (o == c || (o < c && m >= o && m < c) || (o > c && m >= o))) return true;
+      if (h.weekday == (r.weekday + 6) % 7 && o > c && m < c) return true;
+    }
+    return false;
+  }
+
+  @override
+  Future<List<DateTime>> scheduledSlots(String storeId, String fulfillment) async {
+    final store = _stores.firstWhere((s) => s.id == storeId);
+    if (!store.scheduledOrdersEnabled) return _delay(const <DateTime>[]);
+    final start = DateTime.now().add(const Duration(minutes: 30));
+    const step = 30 * 60 * 1000;
+    var t = DateTime.fromMillisecondsSinceEpoch((start.millisecondsSinceEpoch + step - 1) ~/ step * step);
+    final out = <DateTime>[];
+    for (; t.isBefore(DateTime.now().add(const Duration(days: 7))); t = t.add(const Duration(minutes: 30))) {
+      if (_scheduleOk(store, fulfillment, t)) out.add(t);
+    }
+    return _delay(out);
   }
 
   @override
@@ -2084,6 +2129,16 @@ class DemoBackend extends Backend {
         courierId: k2.id,
         courierName: k2.name,
         courierPhone: k2.phone));
+    // a scheduled order the store already confirmed: tomorrow at 13:30, ready 13:15
+    final t = now.add(const Duration(days: 1));
+    final at = DateTime(t.year, t.month, t.day, 13, 30);
+    final sc = _newStoreOrder(_myStoreId, [('نص كيلو مشاوي مشكل', 2), ('حمص', 2)], 'سلمى',
+        at: now.subtract(const Duration(minutes: 40)), notes: 'عزومة، الله يعطيكم العافية');
+    _replace(_copy(sc,
+        status: 'preparing',
+        scheduledFor: at,
+        prepMinutes: 30,
+        expectedReadyAt: at.subtract(const Duration(minutes: 15))));
   }
 
   void _startStoreSimulation() {
@@ -2167,9 +2222,16 @@ class DemoBackend extends Backend {
     final o = _storeOrderFor(orderId);
     if (o.status != 'pending_store') throw AppException('لا يمكن قبول هذا الطلب الآن');
     if (prepMinutes < 1 || prepMinutes > 180) throw AppException('حدد مدة تجهيز صحيحة');
-    _replace(_copy(o, prepMinutes: prepMinutes, expectedReadyAt: DateTime.now().add(Duration(minutes: prepMinutes))));
-    _update(orderId, 'preparing', note: 'مدة التجهيز $prepMinutes دقيقة');
-    _simulateCourierForStore(orderId);
+    var ready = DateTime.now().add(Duration(minutes: prepMinutes));
+    final at = o.scheduledFor;
+    if (at != null) {
+      final r = o.fulfillment == 'delivery' ? at.subtract(const Duration(minutes: 15)) : at;
+      if (r.isAfter(ready)) ready = r;
+    }
+    _replace(_copy(o, prepMinutes: prepMinutes, expectedReadyAt: ready));
+    _update(orderId, 'preparing',
+        note: at == null ? 'مدة التجهيز $prepMinutes دقيقة' : 'تم تأكيد الطلب المجدول، مدة التجهيز $prepMinutes دقيقة');
+    if (at == null) _simulateCourierForStore(orderId);
   }
 
   @override

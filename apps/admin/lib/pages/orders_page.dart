@@ -90,7 +90,7 @@ class OrdersTable extends StatelessWidget {
           return ListTile(
             onTap: () => _open(context, o),
             title: Text('#${o.number}  ${o.storeName ?? L.kind(o.kind)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${o.customerName ?? o.recipientName ?? '-'} · ${L.fulfillment(o.fulfillment)} · ${L.ago(o.createdAt)}'),
+            subtitle: Text('${o.customerName ?? o.recipientName ?? '-'} · ${L.fulfillment(o.fulfillment)} · ${o.scheduledFor != null && !o.isFinished ? 'مجدول لـ ${L.dateTime(o.scheduledFor!)}' : L.ago(o.createdAt)}'),
             trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(L.money(o.total), style: const TextStyle(fontWeight: FontWeight.w800)),
               StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment),
@@ -127,7 +127,10 @@ class OrdersTable extends StatelessWidget {
                   DataCell(Text(L.money(o.total))),
                   DataCell(Text(o.paymentMethod == 'card' ? 'بطاقة' : 'نقدًا')),
                   DataCell(StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment)),
-                  DataCell(Text(L.dateTime(o.createdAt))),
+                  DataCell(o.scheduledFor != null && !o.isFinished
+                      ? Text('مجدول لـ ${L.dateTime(o.scheduledFor!)}',
+                          style: const TextStyle(color: Brand.info, fontWeight: FontWeight.w700))
+                      : Text(L.dateTime(o.createdAt))),
                 ],
               ),
           ],
