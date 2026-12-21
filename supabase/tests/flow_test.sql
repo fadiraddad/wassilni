@@ -768,5 +768,17 @@ select pg_temp.check(public.remind_pending_orders(20, 10) >= 1, 'waiting order: 
 select pg_temp.check(public.remind_pending_orders(20, 10) = 0, 'no second reminder before the interval');
 delete from wassilni_meta.push_config;
 
+-- an order to a store with no owner account alerts the admin team
+update stores set owner_id = null where id = :store2;
+select pg_temp.as_user(:customer);
+insert into t select 'o_no_owner', (public.place_order(:store2,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'كبير')),
+  'pickup', null, 'أحمد', '+970590000002')).id;
+reset role;
+select pg_temp.check((select count(*) from admin_alerts where type = 'store_no_owner'
+                      and order_id = (select id from t where k = 'o_no_owner')) = 1,
+                     'order to a store without an owner: admin alerted');
+update stores set owner_id = :owner2 where id = :store2;
+
 \o
 \echo ALL TESTS PASSED
