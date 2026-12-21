@@ -47,6 +47,16 @@ class DemoBackend extends Backend {
   final _sections = <ProductSection>[];
   final _products = <Product>[];
   final _offers = <Offer>[];
+  // demo: coupons and delivery offers are on so the design can be tried
+  final _coupons = <Coupon>[
+    const Coupon(id: 'cp1', code: 'WELCOME10', title: 'أهلين بوصّللي', kind: 'amount', value: 10, minOrder: 30,
+        newCustomersOnly: true),
+    const Coupon(id: 'cp2', code: 'FREE', title: 'توصيل مجاني', kind: 'free_delivery', minOrder: 40),
+  ];
+  final _deliveryOffers = <String, StoreDeliveryOffer>{
+    's1': const StoreDeliveryOffer(storeId: 's1', kind: 'free', minOrder: 50),
+    's2': const StoreDeliveryOffer(storeId: 's2', kind: 'half'),
+  };
   final _banners = <HomeBanner>[
     const HomeBanner(id: 'bn1', imageUrl: 'demo:0', title: 'وجبة البركة العائلية بـ 60 ₪', storeId: 's1', sortOrder: 1),
     const HomeBanner(id: 'bn2', imageUrl: 'demo:1', title: 'عصير طبيعي كل يوم · خصم 20%', storeId: 's2', sortOrder: 2),
@@ -66,7 +76,7 @@ class DemoBackend extends Backend {
   final _changeRequests = <String, ChangeRequest>{}; // order id → request
   final _ledger = <({String party, String? id, double amount, DateTime at, String type})>[];
   final _timers = <Timer>[];
-  PlatformSettings _settings = PlatformSettings(savedCardsEnabled: true);
+  PlatformSettings _settings = PlatformSettings(savedCardsEnabled: true, couponsEnabled: true, freeDeliveryEnabled: true);
 
   Future<T> _delay<T>(T v) => Future.delayed(const Duration(milliseconds: 120), () => v);
 
@@ -718,6 +728,7 @@ class DemoBackend extends Backend {
     required String paymentMethod,
     String? notes,
     DateTime? scheduledFor,
+    String? couponCode,
   }) async {
     _requireUser();
     await _delay(null);
@@ -779,6 +790,15 @@ class DemoBackend extends Backend {
           addons: [for (final a in adds) (name: a.name, price: a.price)]));
     }
     final pct = store.commissionPct ?? _settings.storeCommissionPct;
+    var dDisc = _settings.freeDeliveryEnabled ? (_deliveryOffers[storeId]?.discountFor(sub - disc, fee) ?? 0.0) : 0.0;
+    var cDisc = 0.0;
+    String? code;
+    if (couponCode != null && couponCode.trim().isNotEmpty) {
+      final q = _quoteCoupon(couponCode, storeId, sub - disc, fee - dDisc);
+      if (!q.ok) throw AppException(q.message);
+      code = q.code;
+      q.isDelivery ? dDisc += q.discount : cDisc = q.discount;
+    }
     final now = DateTime.now();
     final o = Order(
       id: _nid('o'),
@@ -798,7 +818,10 @@ class DemoBackend extends Backend {
       subtotal: sub,
       discountTotal: disc,
       deliveryFee: fee,
-      total: _r2(sub - disc + fee),
+      total: _r2(sub - disc - cDisc + fee - dDisc),
+      couponCode: code,
+      couponDiscount: cDisc,
+      deliveryDiscount: dDisc,
       paymentMethod: paymentMethod,
       storeCommissionAmount: _r2((sub - disc) * pct / 100),
       notes: notes?.trim().isEmpty ?? true ? null : notes!.trim(),
@@ -1166,6 +1189,9 @@ class DemoBackend extends Backend {
         discountTotal: discountTotal ?? o.discountTotal,
         deliveryFee: deliveryFee ?? o.deliveryFee,
         total: total ?? o.total,
+        couponCode: o.couponCode,
+        couponDiscount: o.couponDiscount,
+        deliveryDiscount: o.deliveryDiscount,
         feePayer: o.feePayer,
         paymentMethod: o.paymentMethod,
         paymentStatus: paymentStatus ?? o.paymentStatus,
@@ -1541,6 +1567,91 @@ class DemoBackend extends Backend {
     notifyListeners();
   }
 
+  CouponQuote _quoteCoupon(String raw, String storeId, double products, double fee) {
+    CouponQuote no(String m) => CouponQuote(ok: false, message: m);
+    if (!_settings.couponsEnabled) return no('الكوبونات غير متاحة حاليًا');
+    final c = _coupons.where((x) => x.code == raw.trim().toUpperCase()).firstOrNull;
+    if (c == null || !c.isActive) return no('الكود غير صحيح');
+    if (c.endsAt != null && c.endsAt!.isBefore(DateTime.now())) return no('الكود منتهي أو لم يبدأ بعد');
+    if (c.storeId != null && c.storeId != storeId) return no('الكود خاص بمتجر آخر');
+    if (products < c.minOrder) return no('الكود لطلبات من ${L.money(c.minOrder)} وأكثر');
+    final mine = _orders.where((o) =>
+        o.customerId == _user?.id && o.couponCode == c.code && !['cancelled', 'rejected'].contains(o.status));
+    if (mine.length >= c.perCustomerLimit) return no('استخدمت هذا الكود من قبل');
+    if (c.newCustomersOnly &&
+        _orders.any((o) => o.customerId == _user?.id && o.kind == 'store_order' && !['cancelled', 'rejected'].contains(o.status))) {
+      return no('الكود للطلب الأول فقط');
+    }
+    var d = switch (c.kind) {
+      'percent' => _r2(products * c.value / 100),
+      'amount' => min(c.value, products),
+      _ => max(fee, 0.0),
+    };
+    if (c.maxDiscount != null && c.kind != 'free_delivery') d = min(d, c.maxDiscount!);
+    if (d <= 0) return no(c.kind == 'free_delivery' ? 'التوصيل مجاني أصلًا لهذا الطلب' : 'الكود لا يعطي خصمًا على هذا الطلب');
+    return CouponQuote(ok: true, code: c.code, kind: c.kind, discount: d);
+  }
+
+  @override
+  Future<CouponQuote> checkCoupon(
+      {required String code, required String storeId, required double products, required double fee}) async {
+    _requireUser();
+    return _delay(_quoteCoupon(code, storeId, products, fee));
+  }
+
+  @override
+  Future<List<StoreDeliveryOffer>> deliveryOffers() async =>
+      _delay(_settings.freeDeliveryEnabled || (_user?.isAdminTeam ?? false) ? _deliveryOffers.values.toList() : const []);
+
+  @override
+  Future<List<Coupon>> adminCoupons() async {
+    _requirePerm('offers');
+    return _delay([
+      for (final c in _coupons.reversed)
+        Coupon.fromJson({
+          ...c.toJson(),
+          'id': c.id,
+          'orders': [
+            {'count': _orders.where((o) => o.couponCode == c.code).length}
+          ],
+        })
+    ]);
+  }
+
+  @override
+  Future<void> saveCoupon(Coupon c) async {
+    _requirePerm('offers');
+    final code = c.code.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z0-9_-]{3,20}$').hasMatch(code)) {
+      throw AppException('الكود من 3 إلى 20 حرف إنجليزي أو رقم بدون مسافات');
+    }
+    if (_coupons.any((x) => x.code == code && x.id != c.id)) throw AppException('هذا الكود موجود');
+    if (c.kind != 'free_delivery' && c.value <= 0) throw AppException('اكتب قيمة الخصم');
+    if (c.kind == 'percent' && c.value > 100) throw AppException('النسبة لازم تكون 100% أو أقل');
+    if (c.fundedBy == 'store' && c.storeId == null) throw AppException('كوبون على حساب المتجر لازم يكون لمتجر واحد');
+    final saved = Coupon.fromJson({...c.toJson(), 'id': c.id.isEmpty ? _nid('cp') : c.id});
+    final i = _coupons.indexWhere((x) => x.id == c.id);
+    i < 0 ? _coupons.add(saved) : _coupons[i] = saved;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteCoupon(String id) async {
+    _requirePerm('offers');
+    _coupons.removeWhere((c) => c.id == id);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> saveDeliveryOffer(String storeId, StoreDeliveryOffer? offer) async {
+    _requirePerm('offers');
+    offer == null
+        ? _deliveryOffers.remove(storeId)
+        : _deliveryOffers[storeId] =
+            StoreDeliveryOffer(storeId: storeId, kind: offer.kind, minOrder: offer.minOrder, fundedBy: offer.fundedBy);
+    notifyListeners();
+  }
+
   @override
   Future<List<Offer>> adminOffers() async {
     _requireAdmin();
@@ -1715,6 +1826,21 @@ class DemoBackend extends Backend {
     if (o.kind == 'store_order' && o.storeCommissionAmount > 0) {
       _ledger.add((party: 'store', id: o.storeId, amount: -o.storeCommissionAmount, at: at, type: 'store_commission'));
       _ledger.add((party: 'platform', id: null, amount: o.storeCommissionAmount, at: at, type: 'store_commission'));
+    }
+    // coupons and delivery offers: the funder carries the discount; on cash the captain collected less
+    final promo = o.couponDiscount + o.deliveryDiscount;
+    if (promo > 0) {
+      if (o.paymentMethod == 'cash' && o.courierId != null) {
+        _ledger.add((party: 'courier', id: o.courierId, amount: promo, at: at, type: 'promo_courier_credit'));
+      }
+      final couponByStore = _coupons.where((c) => c.code == o.couponCode).firstOrNull?.fundedBy == 'store';
+      final deliveryByStore = (_deliveryOffers[o.storeId]?.fundedBy ?? 'platform') == 'store';
+      for (final (amount, byStore) in [(o.couponDiscount, couponByStore), (o.deliveryDiscount, deliveryByStore)]) {
+        if (amount <= 0) continue;
+        _ledger.add(byStore
+            ? (party: 'store', id: o.storeId, amount: -amount, at: at, type: 'promo_store')
+            : (party: 'platform', id: null, amount: -amount, at: at, type: 'promo_platform'));
+      }
     }
     if (o.courierId != null && o.deliveryFee > 0) {
       final pct = _courierPct(o.courierId!);

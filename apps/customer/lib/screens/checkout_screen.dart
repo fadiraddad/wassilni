@@ -25,6 +25,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _busy = false;
   bool _checked = false;
   List<String> _warnings = [];
+  final _couponCtl = TextEditingController();
+  CouponQuote? _coupon; // applied coupon
+  String? _couponBasis; // the cart it was checked on
+  String? _couponError;
+  bool _couponBusy = false;
+
+  Future<void> _applyCoupon(String storeId, double products, double fee, String basis) async {
+    final code = _couponCtl.text.trim();
+    if (code.isEmpty) return;
+    setState(() {
+      _couponBusy = true;
+      _couponError = null;
+    });
+    try {
+      final q = await context.backend.checkCoupon(code: code, storeId: storeId, products: products, fee: fee);
+      if (!mounted) return;
+      setState(() {
+        _coupon = q.ok ? q : null;
+        _couponBasis = q.ok ? basis : null;
+        _couponError = q.ok ? null : q.message;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _couponError = e is AppException ? e.message : '$e');
+    } finally {
+      if (mounted) setState(() => _couponBusy = false);
+    }
+  }
 
   @override
   void initState() {
@@ -64,6 +91,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         paymentMethod: _payment,
         notes: _notes.text,
         scheduledFor: _scheduled,
+        couponCode: _coupon?.code,
       );
     });
     if (!mounted) return;
@@ -80,15 +108,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       appBar: AppBar(title: const Text('سلة مشترياتك')),
       body: ValueListenableBuilder<Address?>(
         valueListenable: selectedAddress,
-        builder: (context, addr, _) => Live<(Store, PlatformSettings, double?, List<Area>)>(
+        builder: (context, addr, _) => Live<(Store, PlatformSettings, double?, List<Area>, StoreDeliveryOffer?)>(
           load: (b) async {
             await _checkCart(b);
             final store = await b.store(widget.storeId);
             final fee = addr == null ? null : await b.quoteFee(store.areaId, addr.areaId);
-            return (store, await b.settings(), fee, await b.areas());
+            final settings = await b.settings();
+            final offer = settings.freeDeliveryEnabled
+                ? (await b.deliveryOffers()).where((o) => o.storeId == store.id).firstOrNull
+                : null;
+            return (store, settings, fee, await b.areas(), offer);
           },
           builder: (context, d) {
-            final (store, settings, fee, areas) = d;
+            final (store, settings, fee, areas, deliveryOffer) = d;
             return ListenableBuilder(
               listenable: carts,
               builder: (context, _) {
@@ -98,7 +130,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 final disc = carts.discount(store.id);
                 final serves = addr == null || store.serves(addr.areaId);
                 final deliveryFee = _fulfillment == 'delivery' ? (fee ?? 0) : 0.0;
-                final total = sub - disc + deliveryFee;
+                final storeDeliveryOff = deliveryOffer?.discountFor(sub - disc, deliveryFee) ?? 0.0;
+                // a coupon counts only on the cart it was checked on
+                final basis = '${sub - disc}|${deliveryFee - storeDeliveryOff}|$_fulfillment';
+                final coupon = _coupon != null && _couponBasis == basis ? _coupon : null;
+                final couponOff = coupon != null && !coupon.isDelivery ? coupon.discount : 0.0;
+                final deliveryOff = storeDeliveryOff + (coupon != null && coupon.isDelivery ? coupon.discount : 0.0);
+                final total = sub - disc - couponOff + deliveryFee - deliveryOff;
                 final blocked = !store.isOpen && _scheduled == null;
                 return ListView(padding: const EdgeInsets.all(16), children: [
                   if (_warnings.isNotEmpty)
@@ -212,6 +250,58 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           : 'الدفع أونلاين بالبطاقة •••• ${savedCards.value.firstWhere((c) => c.id == defaultCardId.value).last4}'),
                       subtitle: const Text('قريبًا'),
                     ),
+                  if (settings.couponsEnabled) ...[
+                    const SizedBox(height: 12),
+                    const Text('عندك كود خصم؟', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _couponCtl,
+                          textCapitalization: TextCapitalization.characters,
+                          textDirection: TextDirection.ltr,
+                          enabled: coupon == null,
+                          decoration: InputDecoration(
+                            hintText: 'مثلًا WELCOME10',
+                            prefixIcon: const Icon(Icons.confirmation_number_outlined),
+                            errorText: _couponError ??
+                                (_coupon != null && coupon == null ? 'تغيّرت السلة، اضغط «تطبيق» مرة تانية' : null),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      coupon == null
+                          ? FilledButton(
+                              onPressed: _couponBusy
+                                  ? null
+                                  : () => _applyCoupon(store.id, sub - disc, deliveryFee - storeDeliveryOff, basis),
+                              child: Text(_couponBusy ? '...' : 'تطبيق'),
+                            )
+                          : TextButton(
+                              onPressed: () => setState(() {
+                                _coupon = null;
+                                _couponCtl.clear();
+                              }),
+                              child: const Text('إزالة'),
+                            ),
+                    ]),
+                    if (coupon != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                            coupon.isDelivery
+                                ? '✓ الكود ${coupon.code}: توصيل مجاني'
+                                : '✓ الكود ${coupon.code}: خصم ${L.money(coupon.discount)}',
+                            style: const TextStyle(color: Brand.success, fontWeight: FontWeight.w700)),
+                      ),
+                  ],
+                  if (deliveryOffer != null && _fulfillment == 'delivery' && storeDeliveryOff == 0 && deliveryOffer.minOrder > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text('🛵 ضيف ${L.money(deliveryOffer.minOrder - (sub - disc))} كمان وبتاخد ${deliveryOffer.label}',
+                          style: const TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
+                    ),
                   const SizedBox(height: 8),
                   Card(
                     child: Padding(
@@ -225,6 +315,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         if (disc > 0) KeyValue('الخصم', '- ${L.money(disc)}', color: Brand.success),
                         if (_fulfillment == 'delivery')
                           KeyValue('رسوم التوصيل', fee == null ? (addr == null ? 'اختر العنوان' : 'غير متاح') : L.money(fee)),
+                        if (deliveryOff > 0)
+                          KeyValue(deliveryOff >= deliveryFee ? 'توصيل مجاني 🛵' : 'خصم التوصيل', '- ${L.money(deliveryOff)}',
+                              color: Brand.success),
+                        if (couponOff > 0) KeyValue('كوبون ${coupon!.code}', '- ${L.money(couponOff)}', color: Brand.success),
                         const Divider(height: 20),
                         KeyValue('الإجمالي', L.money(total), bold: true),
                       ]),

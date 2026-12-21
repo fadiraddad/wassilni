@@ -77,7 +77,12 @@ abstract class Backend extends ChangeNotifier {
     required String paymentMethod,
     String? notes,
     DateTime? scheduledFor,
+    String? couponCode,
   });
+  /// What a coupon gives on this cart (products after offers, delivery fee after the store's offer).
+  Future<CouponQuote> checkCoupon({required String code, required String storeId, required double products, required double fee});
+  /// Stores' free / half-price delivery offers (empty while the service is off).
+  Future<List<StoreDeliveryOffer>> deliveryOffers();
   Future<Order> createParcel({
     required Place pickup,
     required Place dropoff,
@@ -152,6 +157,11 @@ abstract class Backend extends ChangeNotifier {
 
   Future<List<Offer>> adminOffers();
   Future<void> reviewOffer(String offerId, bool approve);
+  Future<List<Coupon>> adminCoupons();
+  Future<void> saveCoupon(Coupon coupon); // empty id = new
+  Future<void> deleteCoupon(String id);
+  /// null removes the store's delivery offer.
+  Future<void> saveDeliveryOffer(String storeId, StoreDeliveryOffer? offer);
 
   Future<List<Courier>> couriers();
   Future<void> inviteCourier({

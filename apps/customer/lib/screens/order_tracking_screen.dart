@@ -203,7 +203,10 @@ class _TrackingBody extends StatelessWidget {
                   ],
                   if (o.items.isNotEmpty) const Divider(height: 20),
                   if (o.discountTotal > 0) KeyValue('الخصم', '- ${L.money(o.discountTotal)}', color: Brand.success),
+                  if (o.couponDiscount > 0)
+                    KeyValue('كوبون ${o.couponCode ?? ''}', '- ${L.money(o.couponDiscount)}', color: Brand.success),
                   if (o.fulfillment == 'delivery') KeyValue('رسوم التوصيل', L.money(o.deliveryFee)),
+                  if (o.deliveryDiscount > 0) KeyValue('خصم التوصيل', '- ${L.money(o.deliveryDiscount)}', color: Brand.success),
                   KeyValue('طريقة الدفع', L.payment(o.paymentMethod)),
                   KeyValue('الإجمالي', L.money(o.total), bold: true),
                 ]),

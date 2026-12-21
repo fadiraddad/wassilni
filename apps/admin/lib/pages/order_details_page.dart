@@ -69,11 +69,14 @@ class OrderDetailsPage extends StatelessWidget {
                   const Divider(),
                   KeyValue('مجموع المنتجات', L.money(o.subtotal)),
                   if (o.discountTotal > 0) KeyValue('الخصم', '- ${L.money(o.discountTotal)}', color: Brand.success),
+                  if (o.couponDiscount > 0)
+                    KeyValue('كوبون ${o.couponCode ?? ''}', '- ${L.money(o.couponDiscount)}', color: Brand.success),
                 ]),
               _Box('التوصيل', [
                 KeyValue('الكابتن', o.courierName ?? (o.fulfillment == 'pickup' ? 'لا يحتاج (استلام)' : 'لم يُعيّن بعد')),
                 if (o.courierPhone != null) KeyValue('هاتف الكابتن', o.courierPhone!),
                 KeyValue('رسوم التوصيل', L.money(o.deliveryFee)),
+                if (o.deliveryDiscount > 0) KeyValue('خصم التوصيل للزبون', '- ${L.money(o.deliveryDiscount)}', color: Brand.success),
                 if (o.isParcel || o.kind == 'store_courier_request') KeyValue('يدفع الرسوم', L.feePayer(o.feePayer)),
                 if (o.courierEarning != null) KeyValue('حصة الكابتن', L.money(o.courierEarning!)),
                 if (o.platformDeliveryShare != null) KeyValue('حصة المنصة', L.money(o.platformDeliveryShare!)),

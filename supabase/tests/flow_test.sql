@@ -637,6 +637,67 @@ select pg_temp.check((select phone is null and not is_active and deleted_at is n
 select pg_temp.check((select count(*) from addresses where customer_id = '00000000-0000-0000-0000-000000000088') = 0, 'deleted account addresses removed');
 select pg_temp.check((select phone is null from auth.users where id = '00000000-0000-0000-0000-000000000088'), 'number freed for a new sign-up');
 
+-- ---------- coupons and free delivery (off until the admin turns them on) ----------
+update stores set is_open = true, is_suspended = false where id = :store1;
+select pg_temp.as_user(:admin);
+insert into coupons(code, title, kind, value, min_order, max_uses) values ('WELCOME10', 'أهلين', 'amount', 10, 20, 50);
+insert into store_delivery_offers(store_id, kind, min_order, funded_by) values (:store1, 'free', 30, 'store');
+do $$ begin
+  insert into coupons(code, kind, value, funded_by) values ('NOSTORE', 'amount', 5, 'store');
+  raise exception 'FAILED: a store-funded coupon without a store';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  a store-funded coupon needs its store';
+end $$;
+reset role;
+select pg_temp.as_user(:customer);
+select pg_temp.check((select coupons_enabled = false and free_delivery_enabled = false from public_settings),
+                     'coupons and free delivery start switched off');
+select pg_temp.check((select count(*) from store_delivery_offers) = 0, 'customers do not see delivery offers while off');
+select pg_temp.check((public.check_coupon('welcome10', :store1, 48, 10)->>'ok')::boolean = false, 'coupon refused while off');
+reset role;
+update platform_settings set coupons_enabled = true, free_delivery_enabled = true where id;
+select pg_temp.as_user(:customer);
+select pg_temp.check((select count(*) from store_delivery_offers) = 1, 'customers see the store''s free delivery when on');
+select pg_temp.check((public.check_coupon('welcome10', :store1, 48, 0)->>'discount')::numeric = 10, 'coupon gives 10 ₪');
+select pg_temp.check((public.check_coupon('welcome10', :store1, 15, 0)->>'ok')::boolean = false, 'coupon needs 20 ₪ of products');
+select pg_temp.check((public.check_coupon('NOPE', :store1, 48, 0)->>'ok')::boolean = false, 'unknown code refused');
+insert into t select 'o_promo', (public.place_order(:store1,
+  (select jsonb_agg(x) from (
+     select jsonb_build_object('product_id', id, 'quantity', case when name = 'وجبة برغر لحم' then 2 else 1 end) x
+     from products where store_id = :store1 and name in ('وجبة برغر لحم','بطاطا مقلية')) q),
+  'delivery', :home, 'أحمد', '+970590000002', 'cash', null, null, 'welcome10')).id;
+select pg_temp.check((select subtotal = 48 and delivery_fee = 10 and delivery_discount = 10 and coupon_discount = 10
+                      and total = 38 and store_commission_amount = 4.80 and coupon_code = 'WELCOME10'
+                      from orders where id = (select id from t where k = 'o_promo')),
+                     'free delivery (store) + 10 ₪ coupon: 48 - 10 + 10 - 10 = 38, commission unchanged');
+do $$ begin
+  perform public.place_order('50000000-0000-0000-0000-000000000001',
+    (select jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 2)) from products
+      where store_id = '50000000-0000-0000-0000-000000000001' and name = 'وجبة برغر لحم'),
+    'delivery', 'ad000000-0000-0000-0000-000000000001', 'أحمد', '+970590000002', 'cash', null, null, 'WELCOME10');
+  raise exception 'FAILED: coupon used twice';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  one use per customer (%)', sqlerrm;
+end $$;
+reset role;
+update orders set courier_id = :cap1, status = 'delivered' where id = (select id from t where k = 'o_promo');
+select public.record_order_finance((select id from t where k = 'o_promo'));
+select pg_temp.check((select sum(amount) from ledger_entries
+                       where order_id = (select id from t where k = 'o_promo') and entry_type = 'promo_courier_credit') = 20,
+                     'cash order: platform owes the captain the 20 ₪ he did not collect');
+select pg_temp.check((select sum(amount) from ledger_entries
+                       where order_id = (select id from t where k = 'o_promo') and entry_type = 'promo_store') = -10,
+                     'the store pays for its free delivery');
+select pg_temp.check((select sum(amount) from ledger_entries
+                       where order_id = (select id from t where k = 'o_promo') and entry_type = 'promo_platform') = -10,
+                     'the platform pays for its coupon');
+update orders set delivery_fee = 12 where id = (select id from t where k = 'o_promo');
+select pg_temp.check((select total = 40 and delivery_discount = 10 from orders where id = (select id from t where k = 'o_promo')),
+                     'changing the fee later keeps the discounts in the total');
+update platform_settings set coupons_enabled = false, free_delivery_enabled = false where id;
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),
