@@ -90,6 +90,7 @@ class L {
         'change_request_expired' => 'لم يرد الزبون على التعديل',
         'new_product' => 'منتج جديد للمراجعة',
         'new_offer' => 'عرض جديد للمراجعة',
+        'store_no_owner' => 'متجر بدون صاحب',
         _ => t,
       };
 
@@ -103,6 +104,7 @@ class L {
         'complaint' => Icons.support_agent,
         'license_expired' => Icons.badge_outlined,
         'new_product' || 'new_offer' => Icons.fact_check_outlined,
+        'store_no_owner' => Icons.person_off_outlined,
         _ => Icons.warning_amber_rounded,
       };
 
