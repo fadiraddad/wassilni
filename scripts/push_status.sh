@@ -44,6 +44,23 @@ sql "select o.order_number, o.status, o.picked_up_at is not null as picked_up, o
             (select round(public.distance_m(cp.current_lat, cp.current_lng, o.dropoff_lat, o.dropoff_lng)) from courier_profiles cp
                where cp.user_id = o.courier_id) as captain_to_customer_m
      from orders o order by o.created_at desc limit 5" | jq -c '.[]' || true
+echo "== captain offers (latest orders)"
+sql "select o.order_number, o.kind, o.status, o.fulfillment, o.vehicle_type, o.courier_id is not null as has_captain,
+            o.expected_ready_at, o.dispatch_round_at,
+            (select coalesce(jsonb_agg(jsonb_build_object('status', d.status, 'at', d.offered_at, 'm', d.distance_m) order by d.offered_at), '[]')
+               from dispatch_offers d where d.order_id = o.id) as offers
+     from orders o order by o.created_at desc limit 3" | jq -c '.[]' || true
+echo "== captains"
+sql "select cp.vehicle_type, cp.is_online, cp.is_approved, cp.is_suspended, p.is_active,
+            public.courier_is_busy(cp.user_id) as busy, cp.last_location_at, cp.current_lat is not null as has_location,
+            exists(select 1 from device_tokens t where t.user_id = cp.user_id) as has_phone,
+            (select max(t.updated_at) from device_tokens t where t.user_id = cp.user_id) as phone_seen
+     from courier_profiles cp join profiles p on p.id = cp.user_id" | jq -c '.[]' || true
+echo "== open admin alerts (latest)"
+sql "select type, message, created_at from admin_alerts where status = 'open' order by created_at desc limit 5" | jq -c '.[]' || true
+echo "== dispatch job"
+sql "select status, start_time, left(return_message, 200) as msg from cron.job_run_details
+     where command ilike '%run_dispatch%' order by start_time desc limit 3" | jq -c '.[]' || true
 echo "== push function answers (latest)"
 sql "select created, status_code, left(coalesce(content::text, error_msg), 300) as answer
      from net._http_response order by created desc limit 8" | jq -c '.[]' || true
