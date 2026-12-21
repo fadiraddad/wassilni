@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -21,7 +22,10 @@ class _CourierHomeState extends State<CourierHome> {
   int _tab = 0;
   Backend? _b;
   String? _lastOffer;
-  Timer? _gps;
+  StreamSubscription<Position>? _gps;
+  DateTime _gpsSentAt = DateTime(2000);
+  int _gpsRun = 0;
+  bool _tracking = false;
   bool _muted = false;
 
   @override
@@ -74,23 +78,48 @@ class _CourierHomeState extends State<CourierHome> {
     } catch (_) {}
   }
 
-  /// While online, send the captain's position every 10 seconds (real backend only),
-  /// so the customer sees him move on the map.
+  /// While online, send the captain's position about every 10 seconds (real
+  /// backend only), so the customer sees him move on the map. On Android this
+  /// runs as a foreground service with a fixed notification, so it keeps going
+  /// when the screen is locked or another app is open.
   void _trackLocation(bool online) {
     _gps?.cancel();
+    _gps = null;
+    final run = ++_gpsRun;
+    _tracking = online;
     if (!online || _b!.isDemo) return;
-    Future<void> send() async {
+    () async {
       try {
         var p = await Geolocator.checkPermission();
         if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
         if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return;
-        final pos = await Geolocator.getCurrentPosition();
-        await _b!.courierUpdateLocation(pos.latitude, pos.longitude);
-      } catch (_) {}
-    }
-
-    send();
-    _gps = Timer.periodic(const Duration(seconds: 10), (_) => send());
+      } catch (_) {
+        return;
+      }
+      if (!mounted || run != _gpsRun) return; // went offline meanwhile
+      final LocationSettings settings = defaultTargetPlatform == TargetPlatform.android
+          ? AndroidSettings(
+              accuracy: LocationAccuracy.high,
+              distanceFilter: 0,
+              intervalDuration: const Duration(seconds: 10),
+              foregroundNotificationConfig: const ForegroundNotificationConfig(
+                notificationTitle: '${Brand.name}: أنت متاح للتوصيل',
+                notificationText: 'موقعك بيوصل للزبون حتى لو الشاشة مقفولة',
+                notificationChannelName: 'موقع الكابتن',
+                enableWakeLock: true,
+                setOngoing: true,
+              ),
+            )
+          : const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 10);
+      _gps = Geolocator.getPositionStream(locationSettings: settings).listen((pos) async {
+        final now = DateTime.now();
+        if (now.difference(_gpsSentAt) < const Duration(seconds: 8)) return;
+        _gpsSentAt = now;
+        try {
+          await _b!.courierUpdateLocation(pos.latitude, pos.longitude);
+        } catch (_) {}
+      }, onError: (_) {});
+    }();
   }
 
   @override
@@ -98,7 +127,7 @@ class _CourierHomeState extends State<CourierHome> {
     return Live<CourierMe>(
       load: (b) => b.courierMe(),
       builder: (context, me) {
-        if (_gps == null && me.isOnline) _trackLocation(true);
+        if (!_tracking && me.isOnline) _trackLocation(true);
         final pages = [
           _Today(me: me, muted: _muted, onMute: _toggleMute, onOnline: (v) async {
             OrderAlarm.instance.unlock();
