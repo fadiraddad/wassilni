@@ -261,7 +261,7 @@ class BannerImage extends StatelessWidget {
       onTap: onTap,
       child: photo
           ? LayoutBuilder(builder: (_, c) => ProductThumb(u, size: c.maxWidth, radius: 0, icon: Icons.campaign_outlined))
-          : _DemoBanner(title: banner.title ?? '', seed: u.hashCode),
+          : _DemoBanner(title: banner.title ?? '', seed: int.tryParse(u.substring(u.indexOf(':') + 1)) ?? u.hashCode),
     );
   }
 }
@@ -272,12 +272,14 @@ class _DemoBanner extends StatelessWidget {
   final int seed;
   @override
   Widget build(BuildContext context) {
-    const palettes = [
-      [Color(0xFFFF7900), Color(0xFFFFB347)],
-      [Color(0xFF1E9E5A), Color(0xFF8BD17C)],
-      [Color(0xFF171717), Color(0xFF5A5A5A)],
+    // Each built-in slide gets its own colours and picture.
+    const looks = [
+      ([Color(0xFFFF7900), Color(0xFFFFB347)], Icons.delivery_dining),
+      ([Color(0xFF1E9E5A), Color(0xFF8BD17C)], Icons.storefront),
+      ([Color(0xFF171717), Color(0xFF5A5A5A)], Icons.inventory_2_outlined),
+      ([Color(0xFFD93025), Color(0xFFFF8A65)], Icons.local_offer_outlined),
     ];
-    final p = palettes[seed.abs() % palettes.length];
+    final (p, icon) = looks[seed.abs() % looks.length];
     return Container(
       decoration: BoxDecoration(gradient: LinearGradient(colors: p, begin: Alignment.topRight, end: Alignment.bottomLeft)),
       padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
@@ -286,7 +288,7 @@ class _DemoBanner extends StatelessWidget {
           child: Text(title,
               style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.3)),
         ),
-        const Icon(Icons.delivery_dining, color: Colors.white, size: 96),
+        Icon(icon, color: Colors.white, size: 96),
       ]),
     );
   }

@@ -411,6 +411,7 @@ class HomeBanner {
   final String? title;
   final String? storeId; // tapping opens this store
   final String group; // food | shops | all
+  final String placement; // top | bottom: which home slider it shows in
   final int sortOrder;
   final bool isActive;
   final DateTime? startsAt;
@@ -421,6 +422,7 @@ class HomeBanner {
     this.title,
     this.storeId,
     this.group = 'food',
+    this.placement = 'top',
     this.sortOrder = 0,
     this.isActive = true,
     this.startsAt,
@@ -438,6 +440,7 @@ class HomeBanner {
         title: j['title'],
         storeId: j['store_id'],
         group: j['group_key'] ?? 'food',
+        placement: j['placement'] ?? 'top',
         sortOrder: j['sort_order'] ?? 0,
         isActive: j['is_active'] ?? true,
         startsAt: _dt(j['starts_at']),
@@ -448,19 +451,28 @@ class HomeBanner {
         'title': title,
         'store_id': storeId,
         'group_key': group,
+        'placement': placement,
         'sort_order': sortOrder,
         'is_active': isActive,
         'starts_at': startsAt?.toUtc().toIso8601String(),
         'ends_at': endsAt?.toUtc().toIso8601String(),
       };
   HomeBanner copyWith(
-          {String? imageUrl, String? title, String? storeId, bool clearStore = false, String? group, int? sortOrder, bool? isActive}) =>
+          {String? imageUrl,
+          String? title,
+          String? storeId,
+          bool clearStore = false,
+          String? group,
+          String? placement,
+          int? sortOrder,
+          bool? isActive}) =>
       HomeBanner(
         id: id,
         imageUrl: imageUrl ?? this.imageUrl,
         title: title ?? this.title,
         storeId: clearStore ? null : (storeId ?? this.storeId),
         group: group ?? this.group,
+        placement: placement ?? this.placement,
         sortOrder: sortOrder ?? this.sortOrder,
         isActive: isActive ?? this.isActive,
         startsAt: startsAt,

@@ -557,9 +557,20 @@ insert into home_banners(image_url, title, store_id, sort_order) values
   ('https://x.supabase.co/storage/v1/object/public/home-images/banners/a.jpg', 'عرض', :store1, 1);
 insert into home_banners(image_url, title, is_active) values
   ('https://x.supabase.co/storage/v1/object/public/home-images/banners/b.jpg', 'مخفي', false);
+insert into home_banners(image_url, title, placement) values
+  ('https://x.supabase.co/storage/v1/object/public/home-images/banners/c.jpg', 'تحت', 'bottom');
+do $$ begin
+  insert into home_banners(image_url, placement) values ('https://x.supabase.co/x.jpg', 'middle');
+  raise exception 'FAILED: a banner got an unknown place';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  banners go only top or bottom';
+end $$;
 reset role;
 select pg_temp.as_user(:customer);
-select pg_temp.check((select count(*) from home_banners) = 1, 'customers see only active banners');
+select pg_temp.check((select count(*) from home_banners) = 2, 'customers see only active banners');
+select pg_temp.check((select placement from home_banners where title = 'عرض') = 'top', 'banners default to the top slider');
+select pg_temp.check((select placement from home_banners where title = 'تحت') = 'bottom', 'a banner can go in the bottom slider');
 select pg_temp.check((select image_url is not null from store_categories where slug = 'restaurants'), 'customers see the section photo');
 do $$ begin
   insert into home_banners(image_url) values ('https://evil.example/x.jpg');

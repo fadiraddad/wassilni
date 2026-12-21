@@ -8,6 +8,7 @@ class BannersSection extends StatelessWidget {
   const BannersSection({super.key});
 
   static const _groups = {'food': 'المطاعم', 'shops': 'المتاجر', 'all': 'الاثنين'};
+  static const _places = {'top': 'فوق (أول الصفحة)', 'bottom': 'تحت (بعد المقترحة)'};
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +57,7 @@ class BannersSection extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.w700, color: bn.isActive ? null : Brand.grey)),
                         subtitle: Text([
                           'بصفحة ${_groups[bn.group]}',
+                          bn.placement == 'bottom' ? 'تحت' : 'فوق',
                           if (bn.storeId != null) 'بيفتح ${storeName(bn.storeId)}',
                           if (bn.endsAt != null) 'لغاية ${L.date(bn.endsAt!)}',
                         ].join(' · ')),
@@ -91,6 +93,7 @@ class BannersSection extends StatelessWidget {
     final order = TextEditingController(text: '${bn?.sortOrder ?? count + 1}');
     var image = bn?.imageUrl ?? '';
     var group = bn?.group ?? 'all';
+    var placement = bn?.placement ?? 'top';
     String? storeId = bn?.storeId;
     DateTime? endsAt = bn?.endsAt;
     final active = stores;
@@ -153,6 +156,15 @@ class BannersSection extends StatelessWidget {
                   onSelectionChanged: (v) => set(() => group = v.first),
                 ),
                 const SizedBox(height: 12),
+                const Text('مكانه بالصفحة', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [for (final e in _places.entries) ButtonSegment(value: e.key, label: Text(e.value))],
+                  selected: {placement},
+                  onSelectionChanged: (v) => set(() => placement = v.first),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                     controller: order,
                     keyboardType: TextInputType.number,
@@ -196,6 +208,7 @@ class BannersSection extends StatelessWidget {
       title: title.text.trim().isEmpty ? null : title.text.trim(),
       storeId: storeId,
       group: group,
+      placement: placement,
       sortOrder: int.tryParse(order.text) ?? 0,
       isActive: bn?.isActive ?? true,
       startsAt: bn?.startsAt,
