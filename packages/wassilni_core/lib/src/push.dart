@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'backend.dart';
 
@@ -21,6 +23,33 @@ class PushConfig {
 /// is closed. Android only for now; the iPhone needs an Apple key first.
 class Push {
   static bool _started = false;
+
+  /// Put on each app's MaterialApp, so an alert that arrives while the app is
+  /// open shows as a bar inside the app (Android shows nothing by itself then).
+  static final messenger = GlobalKey<ScaffoldMessengerState>();
+
+  // These already ring inside the app (store new order, captain new task).
+  static const _ringsInApp = {'new_order', 'dispatch_offer'};
+
+  static void _showInApp(RemoteMessage m) {
+    final n = m.notification;
+    final title = n?.title ?? '';
+    final body = n?.body ?? '';
+    if (title.isEmpty && body.isEmpty) return;
+    if (_ringsInApp.contains(m.data['type'])) return;
+    HapticFeedback.heavyImpact();
+    SystemSound.play(SystemSoundType.alert);
+    messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 6),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (title.isNotEmpty) Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (body.isNotEmpty) Text(body),
+        ]),
+      ));
+  }
 
   static Future<void> start(Backend backend) async {
     if (_started || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
@@ -59,6 +88,7 @@ class Push {
       }
     }
 
+    FirebaseMessaging.onMessage.listen(_showInApp);
     backend.addListener(sync);
     unawaited(sync());
     fm.onTokenRefresh.listen((t) {
