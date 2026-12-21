@@ -31,7 +31,7 @@ class H(BaseHTTPRequestHandler):
             v=lines[-1]
             try: v=json.loads(v)
             except Exception: pass
-            out=[{"names":v,"phone":v,"p":v}] if not isinstance(v,dict) else [v]
+            out=[{"names":v,"phone":v,"p":v,"data":v}] if not isinstance(v,dict) else [{**v,"data":v}]
         return self._send(200,out)
     def log_message(self,*a): pass
 HTTPServer(('127.0.0.1', PORT), H).serve_forever()
