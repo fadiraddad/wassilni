@@ -9,7 +9,10 @@ API="${SUPABASE_API_BASE:-https://api.supabase.com}/v1/projects/$REF"
 sql() { curl -sS -X POST "$API/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   -H 'Content-Type: application/json' --data-binary "$(jq -n --arg q "$1" '{query: $q}')"; }
 echo "== latest orders"
-sql "select order_number, status, created_at, courier_id is not null as has_captain from orders order by created_at desc limit 5" | jq -c '.[]' || true
+sql "select o.order_number, o.status, o.created_at, o.courier_id is not null as has_captain, s.name as store,
+            s.owner_id is not null as store_has_owner,
+            exists(select 1 from device_tokens t where t.user_id = s.owner_id) as owner_phone
+     from orders o left join stores s on s.id = o.store_id order by o.created_at desc limit 5" | jq -c '.[]' || true
 echo "== push config"
 sql "select (select count(*) from wassilni_meta.push_config) as configured,
             (select count(*) from pg_extension where extname = 'pg_net') as pg_net" | jq -c .
