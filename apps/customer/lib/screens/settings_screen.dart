@@ -28,9 +28,9 @@ class SettingsScreen extends StatelessWidget {
         item(Icons.smartphone, 'تغيير رقم الهاتف',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePhoneScreen()))),
         item(Icons.account_circle_outlined, 'تغيير الاسم / البريد الإلكتروني', () => editNameAndEmail(context)),
-        if (savedCardsEnabled(context))
-          item(Icons.credit_card, 'بطاقاتي',
-              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedCardsScreen()))),
+        SavedCardsGate(
+            child: item(Icons.credit_card, 'بطاقاتي',
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedCardsScreen())))),
         item(Icons.translate, 'تغيير لغة التطبيق', () => _language(context)),
         item(Icons.notifications_none, 'الإشعارات',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()))),

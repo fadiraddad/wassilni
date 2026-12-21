@@ -168,6 +168,12 @@ class _FormState extends State<_Form> {
               onChanged: (v) => setState(() => s.cardPaymentEnabled = v),
             ),
             SwitchListTile(
+              title: const Text('«بطاقاتي» في تطبيق الزبون'),
+              subtitle: const Text('يظهر قسم حفظ البطاقات في قائمة الزبون'),
+              value: s.savedCardsEnabled,
+              onChanged: (v) => setState(() => s.savedCardsEnabled = v),
+            ),
+            SwitchListTile(
               title: const Text('خدمة إرسال الطرود للزبائن'),
               value: s.personalParcelEnabled,
               onChanged: (v) => setState(() => s.personalParcelEnabled = v),

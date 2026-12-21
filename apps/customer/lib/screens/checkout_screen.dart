@@ -203,7 +203,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             value: 'card', title: Text('بطاقة (Visa) عند الاستلام'), secondary: Icon(Icons.credit_card)),
                     ]),
                   ),
-                  if (savedCardsEnabled(context))
+                  if (settings.savedCardsEnabled)
                     ListTile(
                       enabled: false,
                       leading: const Icon(Icons.credit_score_outlined),

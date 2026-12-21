@@ -45,6 +45,7 @@ select pg_temp.as_user(:customer);
 select pg_temp.check((select count(*) from stores) = 0, 'customer cannot read the raw stores table (commission hidden)');
 select pg_temp.check((select count(*) from platform_settings) = 0, 'customer cannot read private settings');
 select pg_temp.check((select support_whatsapp from public_settings) is not null, 'customer reads public settings');
+select pg_temp.check((select saved_cards_enabled from public_settings) = false, '«بطاقاتي» is off until the admin turns it on');
 
 create temp table t(k text primary key, id uuid);
 grant all on t to public;
