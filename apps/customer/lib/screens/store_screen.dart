@@ -37,14 +37,14 @@ class StoreScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: IconButton.filled(
                             style: IconButton.styleFrom(backgroundColor: Colors.white),
-                            tooltip: fav ? 'شيل من المفضلة' : 'ضيف للمفضلة',
+                            tooltip: fav ? tr('شيل من المفضلة') : tr('ضيف للمفضلة'),
                             icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? Brand.danger : Brand.black),
                             onPressed: () {
                               favorites.toggle(store.id);
                               ScaffoldMessenger.of(context)
                                 ..hideCurrentSnackBar()
                                 ..showSnackBar(SnackBar(
-                                    content: Text(fav ? 'انشال من المحلات المفضلة' : 'انضاف للمحلات المفضلة ❤️')));
+                                    content: Text(fav ? tr('انشال من المحلات المفضلة') : tr('انضاف للمحلات المفضلة ❤️'))));
                             },
                           ),
                         );
@@ -57,7 +57,7 @@ class StoreScreen extends StatelessWidget {
                           tabAlignment: TabAlignment.start,
                           labelColor: Brand.orange,
                           indicatorColor: Brand.orange,
-                          labelStyle: const TextStyle(fontFamily: Brand.font, fontWeight: FontWeight.w800),
+                          labelStyle: const TextStyle(fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback, fontWeight: FontWeight.w800),
                           tabs: [for (final s in sections) Tab(text: s.name)],
                         )
                       : null,
@@ -72,7 +72,7 @@ class StoreScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: const Color(0xFFFFEDEB), borderRadius: BorderRadius.circular(12)),
                         child: Text(
-                            '${store.reopenText ?? 'المتجر مغلق حاليًا.'} بتقدر تضيف للسلة وتجهّز طلبك، وبنذكّرك أول ما يفتح.',
+                            tr('{0} بتقدر تضيف للسلة وتجهّز طلبك، وبنذكّرك أول ما يفتح.', [store.reopenText ?? tr('المتجر مغلق حاليًا.')]),
                             style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
                       ),
                     for (final p in products.where((p) => p.sectionId == sec.id)) _ProductTile(store: store, product: p, addons: addons),
@@ -93,7 +93,7 @@ class StoreScreen extends StatelessWidget {
                       child: Row(children: [
                         CircleAvatar(radius: 14, backgroundColor: Colors.white, child: Text('$n', style: const TextStyle(color: Brand.orange, fontWeight: FontWeight.w800))),
                         const SizedBox(width: 10),
-                        const Text('عرض السلة'),
+                        Text(tr('عرض السلة')),
                         const Spacer(),
                         Text(L.money(carts.subtotal(store.id) - carts.discount(store.id))),
                       ]),
@@ -131,7 +131,7 @@ class _Header extends StatelessWidget {
             Wrap(spacing: 6, runSpacing: 4, children: [
               Pill(s.statusLabel, color: s.isOpen ? Brand.success : (s.isBusy ? Brand.orange : Brand.danger)),
               Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: dark ? Colors.white : Brand.black),
-              Pill('${s.avgPrepMinutes + 10}–${s.avgPrepMinutes + 20} دقيقة',
+              Pill(tr('{0}–{1} دقيقة', [s.avgPrepMinutes + 10, s.avgPrepMinutes + 20]),
                   color: dark ? Colors.white : Brand.black, icon: Icons.schedule),
               if (storeDeliveryOffers.value[s.id] case final o?)
                 Pill(o.label, color: dark ? Colors.white : Brand.success, icon: Icons.delivery_dining),
@@ -187,11 +187,11 @@ class _ProductTile extends StatelessWidget {
                 if (p.hasSizes)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('الأحجام: ${p.sizes.map((z) => z.code).join(' · ')}',
+                    child: Text(tr('الأحجام: {0}', [p.sizes.map((z) => z.code).join(' · ')]),
                         style: const TextStyle(fontSize: 12, color: Brand.grey)),
                   ),
                 Row(children: [
-                  if (p.hasSizes) const Text('من ', style: TextStyle(fontSize: 12, color: Brand.grey)),
+                  if (p.hasSizes) Text(tr('من '), style: TextStyle(fontSize: 12, color: Brand.grey)),
                   Text(L.money(p.finalPrice), style: const TextStyle(fontWeight: FontWeight.w900, color: Brand.orange)),
                   if (p.discountPct > 0) ...[
                     const SizedBox(width: 6),
@@ -204,7 +204,7 @@ class _ProductTile extends StatelessWidget {
               ]),
             ),
             if (!p.isAvailable)
-              const Pill('غير متوفر', color: Brand.grey)
+              Pill(tr('غير متوفر'), color: Brand.grey)
             else if (p.hasOptions)
               Badge(
                 isLabelVisible: qty > 0,
@@ -269,7 +269,7 @@ class _ProductTile extends StatelessWidget {
     if (!store.isOpen) {
       context.backend.remindWhenOpen(store.id);
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أضفناه للسلة. المتجر مغلق حاليًا، بنبعتلك إشعار أول ما يفتح 🔔')));
+          SnackBar(content: Text(tr('أضفناه للسلة. المتجر مغلق حاليًا، بنبعتلك إشعار أول ما يفتح 🔔'))));
     }
   }
 }
@@ -320,8 +320,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
             if (p.description != null) Text(p.description!, style: const TextStyle(color: Brand.grey)),
             if (p.hasSizes) ...[
               const SizedBox(height: 14),
-              const Text('الحجم', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const Text('اختر حجم واحد', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+              Text(tr('الحجم'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(tr('اختر حجم واحد'), style: TextStyle(color: Brand.grey, fontSize: 12.5)),
               for (final z in p.sizes)
                 RadioListTile<String>(
                   contentPadding: EdgeInsets.zero,
@@ -330,14 +330,14 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   onChanged: z.isAvailable ? (_) => setState(() => _size = z) : null,
                   title: Text(L.sizeLabel(z.code),
                       style: TextStyle(fontWeight: FontWeight.w700, color: z.isAvailable ? null : Brand.grey)),
-                  secondary: Text(z.isAvailable ? L.money(z.price * (1 - p.discountPct / 100)) : 'غير متوفر',
+                  secondary: Text(z.isAvailable ? L.money(z.price * (1 - p.discountPct / 100)) : tr('غير متوفر'),
                       style: TextStyle(fontWeight: FontWeight.w800, color: z.isAvailable ? Brand.black : Brand.grey)),
                 ),
             ],
             if (_offered.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text('الإضافات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const Text('اختياري', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+              Text(tr('الإضافات'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(tr('اختياري'), style: TextStyle(color: Brand.grey, fontSize: 12.5)),
               for (final a in _offered)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -361,7 +361,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                           Navigator.pop(context, true);
                         }
                       : null,
-                  child: Text(canAdd ? 'أضف للسلة · ${L.money(line.unitFinal * _qty)}' : 'كل الأحجام غير متوفرة'),
+                  child: Text(canAdd ? tr('أضف للسلة · {0}', [L.money(line.unitFinal * _qty)]) : tr('كل الأحجام غير متوفرة')),
                 ),
               ),
             ]),

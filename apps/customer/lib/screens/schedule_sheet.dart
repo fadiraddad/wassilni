@@ -15,9 +15,9 @@ String dayLabel(DateTime d) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final diff = DateTime(d.year, d.month, d.day).difference(today).inDays;
-  if (diff == 0) return 'اليوم';
-  if (diff == 1) return 'بكرة';
-  const names = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  if (diff == 0) return tr('اليوم');
+  if (diff == 1) return tr('بكرة');
+  final names = [tr('الإثنين'), tr('الثلاثاء'), tr('الأربعاء'), tr('الخميس'), tr('الجمعة'), tr('السبت'), tr('الأحد')];
   return '${names[d.weekday - 1]} ${d.day}/${d.month}';
 }
 
@@ -49,9 +49,9 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final slots = snap.data!;
             if (slots.isEmpty) {
-              return const Padding(
+              return Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('ما في أوقات متاحة للجدولة بهالمتجر خلال الأسبوع الجاي', textAlign: TextAlign.center),
+                child: Text(tr('ما في أوقات متاحة للجدولة بهالمتجر خلال الأسبوع الجاي'), textAlign: TextAlign.center),
               );
             }
             final days = <DateTime>[];
@@ -68,13 +68,13 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(widget.fulfillment == 'pickup' ? 'إيمتى بدك تستلم طلبك؟' : 'إيمتى بدك يوصلك الطلب؟',
+                child: Text(widget.fulfillment == 'pickup' ? tr('إيمتى بدك تستلم طلبك؟') : tr('إيمتى بدك يوصلك الطلب؟'),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
               const SizedBox(height: 4),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('المتجر بيجهّز طلبك على الموعد، وبتوصلك إشعارات متل أي طلب', style: TextStyle(color: Brand.grey)),
+                child: Text(tr('المتجر بيجهّز طلبك على الموعد، وبتوصلك إشعارات متل أي طلب'), style: TextStyle(color: Brand.grey)),
               ),
               const SizedBox(height: 12),
               SizedBox(

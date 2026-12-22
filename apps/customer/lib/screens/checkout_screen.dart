@@ -45,10 +45,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() {
         _coupon = q.ok ? q : null;
         _couponBasis = q.ok ? basis : null;
-        _couponError = q.ok ? null : q.message;
+        _couponError = q.ok ? null : tr(q.message);
       });
     } catch (e) {
-      if (mounted) setState(() => _couponError = e is AppException ? e.message : '$e');
+      if (mounted) setState(() => _couponError = e is AppException ? tr(e.message) : '$e');
     } finally {
       if (mounted) setState(() => _couponBusy = false);
     }
@@ -106,7 +106,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('سلة مشترياتك')),
+      appBar: AppBar(title: Text(tr('سلة مشترياتك'))),
       body: ValueListenableBuilder<Address?>(
         valueListenable: selectedAddress,
         builder: (context, addr, _) => Live<(Store, PlatformSettings, double?, List<Area>, StoreDeliveryOffer?)>(
@@ -126,7 +126,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               listenable: carts,
               builder: (context, _) {
                 final lines = carts.lines(store.id);
-                if (lines.isEmpty) return const Center(child: Text('السلة فارغة'));
+                if (lines.isEmpty) return Center(child: Text(tr('السلة فارغة')));
                 final sub = carts.subtotal(store.id);
                 final disc = carts.discount(store.id);
                 final serves = addr == null || store.serves(addr.areaId);
@@ -146,7 +146,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(color: const Color(0xFFFFF8D6), borderRadius: BorderRadius.circular(12)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('انتبه، صار تغيير على سلتك:', style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text(tr('انتبه، صار تغيير على سلتك:'), style: TextStyle(fontWeight: FontWeight.w800)),
                         for (final w in _warnings) Text('• $w'),
                       ]),
                     ),
@@ -159,7 +159,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           title: Text(l.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text([
                             if (l.addonsText != null) l.addonsText!,
-                            'السعر: ${L.money(l.unitFinal)}',
+                            tr('السعر: {0}', [L.money(l.unitFinal)]),
                           ].join('\n')),
                           isThreeLine: l.addonsText != null,
                           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -172,9 +172,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   SegmentedButton<String>(
                     showSelectedIcon: false,
                     segments: [
-                      const ButtonSegment(value: 'delivery', label: Text('توصيل'), icon: Icon(Icons.delivery_dining)),
+                      ButtonSegment(value: 'delivery', label: Text(tr('توصيل')), icon: Icon(Icons.delivery_dining)),
                       if (store.pickupEnabled)
-                        const ButtonSegment(value: 'pickup', label: Text('استلام من المتجر'), icon: Icon(Icons.storefront)),
+                        ButtonSegment(value: 'pickup', label: Text(tr('استلام من المتجر')), icon: Icon(Icons.storefront)),
                     ],
                     selected: {_fulfillment},
                     onSelectionChanged: (v) => setState(() => _fulfillment = v.first),
@@ -184,42 +184,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.location_on, color: Brand.orange),
-                        title: Text(addr == null ? 'اختر عنوان التوصيل' : addr.label),
+                        title: Text(addr == null ? tr('اختر عنوان التوصيل') : addr.label),
                         subtitle: addr == null
                             ? null
                             : Text('${areas.where((a) => a.id == addr.areaId).firstOrNull?.name ?? ''} · ${addr.details}'),
-                        trailing: const Text('تغيير', style: TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
+                        trailing: Text(tr('تغيير'), style: TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
                         onTap: () => pickAddress(context),
                       ),
                     ),
                   if (!serves)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 6),
-                      child: Text('هذا المتجر لا يوصّل إلى هذه المنطقة', style: TextStyle(color: Brand.danger)),
+                      child: Text(tr('هذا المتجر لا يوصّل إلى هذه المنطقة'), style: TextStyle(color: Brand.danger)),
                     ),
                   const SizedBox(height: 12),
-                  TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم الكامل')),
+                  TextField(controller: _name, decoration: InputDecoration(labelText: tr('الاسم الكامل'))),
                   const SizedBox(height: 10),
                   TextField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
                     textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(
-                        labelText: 'رقم الهاتف', helperText: 'يظهر للإدارة والكابتن فقط، المتجر يرى اسمك فقط'),
+                    decoration: InputDecoration(
+                        labelText: tr('رقم الهاتف'), helperText: tr('يظهر للإدارة والكابتن فقط، المتجر يرى اسمك فقط')),
                   ),
                   const SizedBox(height: 10),
-                  TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات للمتجر (اختياري)')),
+                  TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: tr('ملاحظات للمتجر (اختياري)'))),
                   if (store.scheduledOrdersEnabled) ...[
                     const SizedBox(height: 16),
-                    Text(_fulfillment == 'pickup' ? 'وقت الاستلام' : 'وقت التوصيل',
+                    Text(_fulfillment == 'pickup' ? tr('وقت الاستلام') : tr('وقت التوصيل'),
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
                         child: _WhenOption(
                           icon: Icons.bolt,
-                          title: 'بأسرع وقت',
-                          subtitle: store.isOpen ? 'خلال ${store.avgPrepMinutes + 15} دقيقة تقريبًا' : 'المتجر مسكّر هلأ',
+                          title: tr('بأسرع وقت'),
+                          subtitle: store.isOpen ? tr('خلال {0} دقيقة تقريبًا', [store.avgPrepMinutes + 15]) : tr('المتجر مسكّر هلأ'),
                           selected: _scheduled == null,
                           enabled: store.isOpen,
                           onTap: () => setState(() => _scheduled = null),
@@ -229,8 +229,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Expanded(
                         child: _WhenOption(
                           icon: Icons.event_outlined,
-                          title: 'حدّد وقت',
-                          subtitle: _scheduled == null ? 'اليوم أو لبعدين' : scheduleLabel(_scheduled!),
+                          title: tr('حدّد وقت'),
+                          subtitle: _scheduled == null ? tr('اليوم أو لبعدين') : scheduleLabel(_scheduled!),
                           selected: _scheduled != null,
                           onTap: () async {
                             final t = await pickScheduleTime(context, store, _fulfillment, _scheduled);
@@ -241,15 +241,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ]),
                   ],
                   const SizedBox(height: 16),
-                  const Text('طريقة الدفع', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(tr('طريقة الدفع'), style: TextStyle(fontWeight: FontWeight.w800)),
                   RadioGroup<String>(
                     groupValue: _payment,
                     onChanged: (v) => setState(() => _payment = v!),
                     child: Column(children: [
-                      const RadioListTile(value: 'cash', title: Text('نقدًا عند الاستلام'), secondary: Icon(Icons.payments_outlined)),
+                      RadioListTile(value: 'cash', title: Text(tr('نقدًا عند الاستلام')), secondary: Icon(Icons.payments_outlined)),
                       if (settings.cardPaymentEnabled)
-                        const RadioListTile(
-                            value: 'card', title: Text('بطاقة (Visa) عند الاستلام'), secondary: Icon(Icons.credit_card)),
+                        RadioListTile(
+                            value: 'card', title: Text(tr('بطاقة (Visa) عند الاستلام')), secondary: Icon(Icons.credit_card)),
                     ]),
                   ),
                   if (settings.savedCardsEnabled)
@@ -257,13 +257,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       enabled: false,
                       leading: const Icon(Icons.credit_score_outlined),
                       title: Text(defaultCardId.value == null
-                          ? 'الدفع أونلاين ببطاقة محفوظة'
-                          : 'الدفع أونلاين بالبطاقة •••• ${savedCards.value.firstWhere((c) => c.id == defaultCardId.value).last4}'),
-                      subtitle: const Text('قريبًا'),
+                          ? tr('الدفع أونلاين ببطاقة محفوظة')
+                          : tr('الدفع أونلاين بالبطاقة •••• {0}', [savedCards.value.firstWhere((c) => c.id == defaultCardId.value).last4])),
+                      subtitle: Text(tr('قريبًا')),
                     ),
                   if (settings.couponsEnabled) ...[
                     const SizedBox(height: 12),
-                    const Text('عندك كود خصم؟', style: TextStyle(fontWeight: FontWeight.w800)),
+                    Text(tr('عندك كود خصم؟'), style: TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
@@ -273,10 +273,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           textDirection: TextDirection.ltr,
                           enabled: coupon == null,
                           decoration: InputDecoration(
-                            hintText: 'مثلًا WELCOME10',
+                            hintText: tr('مثلًا WELCOME10'),
                             prefixIcon: const Icon(Icons.confirmation_number_outlined),
                             errorText: _couponError ??
-                                (_coupon != null && coupon == null ? 'تغيّرت السلة، اضغط «تطبيق» مرة تانية' : null),
+                                (_coupon != null && coupon == null ? tr('تغيّرت السلة، اضغط «تطبيق» مرة تانية') : null),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
@@ -287,14 +287,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               onPressed: _couponBusy
                                   ? null
                                   : () => _applyCoupon(store.id, sub - disc, deliveryFee - storeDeliveryOff, basis),
-                              child: Text(_couponBusy ? '...' : 'تطبيق'),
+                              child: Text(_couponBusy ? '...' : tr('تطبيق')),
                             )
                           : TextButton(
                               onPressed: () => setState(() {
                                 _coupon = null;
                                 _couponCtl.clear();
                               }),
-                              child: const Text('إزالة'),
+                              child: Text(tr('إزالة')),
                             ),
                     ]),
                     if (coupon != null)
@@ -302,15 +302,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                             coupon.isDelivery
-                                ? '✓ الكود ${coupon.code}: توصيل مجاني'
-                                : '✓ الكود ${coupon.code}: خصم ${L.money(coupon.discount)}',
+                                ? tr('✓ الكود {0}: توصيل مجاني', [coupon.code])
+                                : tr('✓ الكود {0}: خصم {1}', [coupon.code, L.money(coupon.discount)]),
                             style: const TextStyle(color: Brand.success, fontWeight: FontWeight.w700)),
                       ),
                   ],
                   if (deliveryOffer != null && _fulfillment == 'delivery' && storeDeliveryOff == 0 && deliveryOffer.minOrder > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Text('🛵 ضيف ${L.money(deliveryOffer.minOrder - (sub - disc))} كمان وبتاخد ${deliveryOffer.label}',
+                      child: Text(tr('🛵 ضيف {0} كمان وبتاخد {1}', [L.money(deliveryOffer.minOrder - (sub - disc)), deliveryOffer.label]),
                           style: const TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
                     ),
                   const SizedBox(height: 8),
@@ -318,20 +318,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(children: [
-                        const Align(
+                        Align(
                             alignment: AlignmentDirectional.centerStart,
-                            child: Text('ملخص الفاتورة', style: TextStyle(fontWeight: FontWeight.w800))),
+                            child: Text(tr('ملخص الفاتورة'), style: TextStyle(fontWeight: FontWeight.w800))),
                         const SizedBox(height: 6),
-                        KeyValue('مجموع المنتجات', L.money(sub)),
-                        if (disc > 0) KeyValue('الخصم', '- ${L.money(disc)}', color: Brand.success),
+                        KeyValue(tr('مجموع المنتجات'), L.money(sub)),
+                        if (disc > 0) KeyValue(tr('الخصم'), '- ${L.money(disc)}', color: Brand.success),
                         if (_fulfillment == 'delivery')
-                          KeyValue('رسوم التوصيل', fee == null ? (addr == null ? 'اختر العنوان' : 'غير متاح') : L.money(fee)),
+                          KeyValue(tr('رسوم التوصيل'), fee == null ? (addr == null ? tr('اختر العنوان') : tr('غير متاح')) : L.money(fee)),
                         if (deliveryOff > 0)
-                          KeyValue(deliveryOff >= deliveryFee ? 'توصيل مجاني 🛵' : 'خصم التوصيل', '- ${L.money(deliveryOff)}',
+                          KeyValue(deliveryOff >= deliveryFee ? tr('توصيل مجاني 🛵') : tr('خصم التوصيل'), '- ${L.money(deliveryOff)}',
                               color: Brand.success),
-                        if (couponOff > 0) KeyValue('كوبون ${coupon!.code}', '- ${L.money(couponOff)}', color: Brand.success),
+                        if (couponOff > 0) KeyValue(tr('كوبون {0}', [coupon!.code]), '- ${L.money(couponOff)}', color: Brand.success),
                         const Divider(height: 20),
-                        KeyValue('الإجمالي', L.money(total), bold: true),
+                        KeyValue(tr('الإجمالي'), L.money(total), bold: true),
                       ]),
                     ),
                   ),
@@ -341,8 +341,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                           store.scheduledOrdersEnabled
-                              ? 'المتجر مغلق حاليًا. اختار «حدّد وقت» وجدول طلبك لوقت بيكون فيه فاتح.'
-                              : 'المتجر مغلق حاليًا، ما بتقدر تأكد الطلب قبل ما يفتح. سلتك محفوظة وبنذكّرك.',
+                              ? tr('المتجر مغلق حاليًا. اختار «حدّد وقت» وجدول طلبك لوقت بيكون فيه فاتح.')
+                              : tr('المتجر مغلق حاليًا، ما بتقدر تأكد الطلب قبل ما يفتح. سلتك محفوظة وبنذكّرك.'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
                     ),
@@ -351,7 +351,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     onPressed: _busy || blocked || !serves || (_fulfillment == 'delivery' && addr != null && fee == null)
                         ? null
                         : () => _place(store, fee),
-                    child: Text(_busy ? 'جارٍ الإرسال...' : '${_scheduled == null ? 'تأكيد الطلب' : 'جدولة الطلب'} · ${L.money(total)}'),
+                    child: Text(_busy ? tr('جارٍ الإرسال...') : '${_scheduled == null ? tr('تأكيد الطلب') : tr('جدولة الطلب')} · ${L.money(total)}'),
                   ),
                 ]);
               },

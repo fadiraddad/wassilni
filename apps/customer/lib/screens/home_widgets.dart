@@ -59,12 +59,12 @@ class StoreTile extends StatelessWidget {
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: discountPct > 0
-                    ? _Badge(icon: Icons.discount, text: 'تخفيض حتى ${discountPct.toStringAsFixed(0)}%')
+                    ? _Badge(icon: Icons.discount, text: tr('تخفيض حتى {0}%', [discountPct.toStringAsFixed(0)]))
                     : ValueListenableBuilder(
                         valueListenable: storeDeliveryOffers,
                         builder: (context, offers, _) => offers[s.id] == null
                             ? const SizedBox.shrink()
-                            : _Badge(icon: Icons.delivery_dining, text: offers[s.id]!.kind == 'free' ? 'توصيل مجاني' : 'توصيل بنص السعر'),
+                            : _Badge(icon: Icons.delivery_dining, text: offers[s.id]!.kind == 'free' ? tr('توصيل مجاني') : tr('توصيل بنص السعر')),
                       ),
               ),
             ),
@@ -87,13 +87,13 @@ class StoreTile extends StatelessWidget {
             const Divider(height: 14),
             Row(children: [
               if (isNew) ...[
-                const Text('جديد!', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(tr('جديد!'), style: TextStyle(fontWeight: FontWeight.w800)),
                 const Text(' ✨'),
               ] else ...[
                 const Icon(Icons.star_rounded, size: 18, color: Brand.black),
                 const SizedBox(width: 2),
                 if (s.ratingCount == 0)
-                  const Text('لا يوجد تقييم', style: TextStyle(fontSize: 13))
+                  Text(tr('لا يوجد تقييم'), style: TextStyle(fontSize: 13))
                 else ...[
                   Text(s.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(width: 4),
@@ -327,7 +327,7 @@ class HomeSectionTitle extends StatelessWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: onSeeAll,
-              child: const Text('عرض الكل', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(tr('عرض الكل'), style: TextStyle(fontWeight: FontWeight.w800)),
             ),
         ]),
       );
@@ -392,7 +392,7 @@ class _StoreGridState extends State<StoreGrid> {
             ),
             onPressed: () => setState(() => _shown += 4),
             icon: const Icon(Icons.keyboard_arrow_down),
-            label: const Text('اعرض المزيد', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            label: Text(tr('اعرض المزيد'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ),
       ]),
     );

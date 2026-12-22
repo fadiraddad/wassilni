@@ -31,7 +31,7 @@ class _ParcelScreenState extends State<ParcelScreen> {
     setState(() => _busy = true);
     Order? o;
     await runAction(context, () async {
-      if (_from == null || _to == null) throw AppException('اختر منطقة الاستلام والتسليم');
+      if (_from == null || _to == null) throw AppException(tr('اختر منطقة الاستلام والتسليم'));
       o = await b.createParcel(
         pickup: Place(areaId: _from!, text: _pickupText.text.trim()),
         dropoff: Place(areaId: _to!, text: _dropoffText.text.trim()),
@@ -70,7 +70,7 @@ class _ParcelScreenState extends State<ParcelScreen> {
                 ),
             ]),
             const SizedBox(height: 8),
-            TextField(controller: text, decoration: const InputDecoration(hintText: 'وصف المكان بالتفصيل')),
+            TextField(controller: text, decoration: InputDecoration(hintText: tr('وصف المكان بالتفصيل'))),
           ]),
         ),
       );
@@ -78,36 +78,36 @@ class _ParcelScreenState extends State<ParcelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إرسال طرد')),
+      appBar: AppBar(title: Text(tr('إرسال طرد'))),
       body: Live<(List<Area>, PlatformSettings, double?)>(
         load: (b) async =>
             (await b.areas(), await b.settings(), (_from != null && _to != null) ? await b.quoteFee(_from!, _to!) : null),
         builder: (context, d) {
           final (areas, settings, fee) = d;
           if (!settings.personalParcelEnabled) {
-            return const Center(child: Text('خدمة إرسال الطرود متوقفة حاليًا'));
+            return Center(child: Text(tr('خدمة إرسال الطرود متوقفة حاليًا')));
           }
           return ListView(padding: const EdgeInsets.all(16), children: [
-            const Text('الكابتن بيستلم الغرض منك وبيوصله لأي حدا داخل مناطق التوصيل.', style: TextStyle(color: Brand.grey)),
+            Text(tr('الكابتن بيستلم الغرض منك وبيوصله لأي حدا داخل مناطق التوصيل.'), style: TextStyle(color: Brand.grey)),
             const SizedBox(height: 12),
-            _areaPicker('من وين نستلم؟', areas, _from, (v) => setState(() => _from = v), _pickupText),
+            _areaPicker(tr('من وين نستلم؟'), areas, _from, (v) => setState(() => _from = v), _pickupText),
             const SizedBox(height: 8),
-            _areaPicker('لوين نوصّل؟', areas, _to, (v) => setState(() => _to = v), _dropoffText),
+            _areaPicker(tr('لوين نوصّل؟'), areas, _to, (v) => setState(() => _to = v), _dropoffText),
             const SizedBox(height: 12),
-            TextField(controller: _recipient, decoration: const InputDecoration(labelText: 'اسم المستلم')),
+            TextField(controller: _recipient, decoration: InputDecoration(labelText: tr('اسم المستلم'))),
             const SizedBox(height: 8),
             TextField(
                 controller: _recipientPhone,
                 keyboardType: TextInputType.phone,
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'رقم هاتف المستلم')),
+                decoration: InputDecoration(labelText: tr('رقم هاتف المستلم'))),
             const SizedBox(height: 8),
             TextField(
               controller: _description,
-              decoration: const InputDecoration(labelText: 'شو محتويات الطرد؟ (إلزامي)', hintText: 'مثال: أوراق، ملابس، علبة حلو'),
+              decoration: InputDecoration(labelText: tr('شو محتويات الطرد؟ (إلزامي)'), hintText: tr('مثال: أوراق، ملابس، علبة حلو')),
             ),
             const SizedBox(height: 12),
-            const Text('حجم الطرد', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text(tr('حجم الطرد'), style: TextStyle(fontWeight: FontWeight.w800)),
             RadioGroup<String>(
               groupValue: _size,
               onChanged: (v) => setState(() => _size = v!),
@@ -120,29 +120,29 @@ class _ParcelScreenState extends State<ParcelScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: const Color(0xFFFFF8D6), borderRadius: BorderRadius.circular(12)),
-                child: const Text('الطرود الكبيرة جدًا بتحتاج سيارة. بعد ما تبعت الطلب، الإدارة بتتواصل معك لتتفقوا على السعر، وبيظهرلك السعر لتأكده.'),
+                child: Text(tr('الطرود الكبيرة جدًا بتحتاج سيارة. بعد ما تبعت الطلب، الإدارة بتتواصل معك لتتفقوا على السعر، وبيظهرلك السعر لتأكده.')),
               ),
-            SwitchListTile(title: const Text('قابل للكسر'), value: _fragile, onChanged: (v) => setState(() => _fragile = v)),
-            const Text('مين بيدفع أجرة التوصيل؟', style: TextStyle(fontWeight: FontWeight.w800)),
+            SwitchListTile(title: Text(tr('قابل للكسر')), value: _fragile, onChanged: (v) => setState(() => _fragile = v)),
+            Text(tr('مين بيدفع أجرة التوصيل؟'), style: TextStyle(fontWeight: FontWeight.w800)),
             RadioGroup<String>(
               groupValue: _payer,
               onChanged: (v) => setState(() => _payer = v!),
-              child: const Column(children: [
-                RadioListTile(value: 'customer', title: Text('أنا (نقدًا للكابتن عند الاستلام)'), dense: true),
-                RadioListTile(value: 'recipient', title: Text('المستلم (نقدًا عند التسليم)'), dense: true),
+              child: Column(children: [
+                RadioListTile(value: 'customer', title: Text(tr('أنا (نقدًا للكابتن عند الاستلام)')), dense: true),
+                RadioListTile(value: 'recipient', title: Text(tr('المستلم (نقدًا عند التسليم)')), dense: true),
               ]),
             ),
-            TextField(controller: _notes, decoration: const InputDecoration(labelText: 'ملاحظات إضافية')),
+            TextField(controller: _notes, decoration: InputDecoration(labelText: tr('ملاحظات إضافية'))),
             const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: KeyValue(
-                  'أجرة التوصيل',
+                  tr('أجرة التوصيل'),
                   _size == 'oversized'
-                      ? 'تُحدد بالاتفاق'
+                      ? tr('تُحدد بالاتفاق')
                       : fee == null
-                          ? (_from == null || _to == null ? 'اختر المناطق' : 'غير متاح')
+                          ? (_from == null || _to == null ? tr('اختر المناطق') : tr('غير متاح'))
                           : L.money(fee),
                   bold: true,
                 ),
@@ -152,7 +152,7 @@ class _ParcelScreenState extends State<ParcelScreen> {
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               onPressed: _busy ? null : _submit,
-              child: const Text('اطلب كابتن'),
+              child: Text(tr('اطلب كابتن')),
             ),
           ]);
         },

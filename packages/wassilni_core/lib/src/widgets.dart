@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'i18n.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'backend.dart';
@@ -76,18 +77,18 @@ class _LiveState<T> extends State<Live<T>> {
     if (_error != null && _data == null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.wifi_off, size: 40, color: Brand.grey),
-            const SizedBox(height: 8),
-            Text('$_error', textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: _reload, child: const Text('إعادة المحاولة')),
+            Icon(Icons.wifi_off, size: 40, color: Brand.grey),
+            SizedBox(height: 8),
+            Text(tr('$_error'), textAlign: TextAlign.center),
+            SizedBox(height: 8),
+            OutlinedButton(onPressed: _reload, child: Text(tr('إعادة المحاولة'))),
           ]),
         ),
       );
     }
-    if (_data == null) return const Center(child: CircularProgressIndicator());
+    if (_data == null) return Center(child: CircularProgressIndicator());
     return widget.builder(context, _data as T);
   }
 }
@@ -100,7 +101,7 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
     if (success != null) messenger.showSnackBar(SnackBar(content: Text(success)));
     return true;
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e is AppException ? e.message : '$e'), backgroundColor: Brand.danger));
+    messenger.showSnackBar(SnackBar(content: Text(e is AppException ? tr(e.message) : '$e'), backgroundColor: Brand.danger));
     return false;
   }
 }
@@ -114,7 +115,7 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = L.statusColor(status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
       child: Text(L.orderStatus(status, kind: kind, fulfillment: fulfillment),
           style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12)),
@@ -129,10 +130,10 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 3)],
+          if (icon != null) ...[Icon(icon, size: 13, color: color), SizedBox(width: 3)],
           Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
         ]),
       );
@@ -154,7 +155,7 @@ class Logo extends StatelessWidget {
         SizedBox(width: size * .35),
         Text(Brand.name,
             style: TextStyle(
-                fontFamily: Brand.font,
+                fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback,
                 fontSize: size,
                 fontWeight: FontWeight.w800,
                 color: light ? Colors.white : Brand.black,
@@ -169,12 +170,12 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+        padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              if (subtitle != null) Text(subtitle!, style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              if (subtitle != null) Text(subtitle!, style: TextStyle(color: Brand.grey, fontSize: 12.5)),
             ]),
           ),
           if (trailing != null) trailing!,
@@ -190,10 +191,10 @@ class KeyValue extends StatelessWidget {
   final Color? color;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: EdgeInsets.symmetric(vertical: 3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(k, style: const TextStyle(color: Brand.grey))),
-          const SizedBox(width: 12),
+          Expanded(child: Text(k, style: TextStyle(color: Brand.grey))),
+          SizedBox(width: 12),
           Flexible(
             child: Text(v,
                 textAlign: TextAlign.end,
@@ -212,17 +213,17 @@ class DemoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!BackendScope.of(context).isDemo) return child;
     return Banner(
-      message: 'تجريبي',
+      message: tr('تجريبي'),
       location: BannerLocation.topStart,
       color: Brand.black,
-      textStyle: const TextStyle(fontFamily: Brand.font, fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+      textStyle: TextStyle(fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback, fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
       child: child,
     );
   }
 }
 
 Future<String?> askText(BuildContext context,
-    {required String title, String? hint, String? initial, String ok = 'حفظ', bool required = true, int lines = 1}) {
+    {required String title, String? hint, String? initial, String? ok, bool required = true, int lines = 1}) {
   final c = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -231,31 +232,31 @@ Future<String?> askText(BuildContext context,
       content: TextField(
           controller: c, autofocus: true, maxLines: lines, decoration: InputDecoration(hintText: hint)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء'))),
         FilledButton(
           onPressed: () {
             if (required && c.text.trim().isEmpty) return;
             Navigator.pop(ctx, c.text.trim());
           },
-          child: Text(ok),
+          child: Text(ok ?? tr('حفظ')),
         ),
       ],
     ),
   );
 }
 
-Future<bool> confirm(BuildContext context, String title, {String? body, String ok = 'تأكيد', bool danger = false}) async {
+Future<bool> confirm(BuildContext context, String title, {String? body, String? ok, bool danger = false}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
       content: body == null ? null : Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('رجوع'))),
         FilledButton(
             style: danger ? FilledButton.styleFrom(backgroundColor: Brand.danger) : null,
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ok)),
+            child: Text(ok ?? tr('تأكيد'))),
       ],
     ),
   );
@@ -345,18 +346,18 @@ Future<void> changePhoto(BuildContext context, {required String? current, requir
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
           leading: const Icon(Icons.photo_library_outlined),
-          title: const Text('اختيار صورة من الجهاز'),
+          title: Text(tr('اختيار صورة من الجهاز')),
           onTap: () => Navigator.pop(ctx, 'gallery'),
         ),
         ListTile(
           leading: const Icon(Icons.photo_camera_outlined),
-          title: const Text('تصوير بالكاميرا'),
+          title: Text(tr('تصوير بالكاميرا')),
           onTap: () => Navigator.pop(ctx, 'camera'),
         ),
         if (current != null)
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Brand.danger),
-            title: const Text('إزالة الصورة', style: TextStyle(color: Brand.danger)),
+            title: Text(tr('إزالة الصورة'), style: TextStyle(color: Brand.danger)),
             onTap: () => Navigator.pop(ctx, 'remove'),
           ),
       ]),
@@ -364,7 +365,7 @@ Future<void> changePhoto(BuildContext context, {required String? current, requir
   );
   if (choice == null || !context.mounted) return;
   if (choice == 'remove') {
-    await runAction(context, () => save(null), success: 'تمت إزالة الصورة');
+    await runAction(context, () => save(null), success: tr('تمت إزالة الصورة'));
     return;
   }
   final x = await ImagePicker().pickImage(
@@ -375,7 +376,7 @@ Future<void> changePhoto(BuildContext context, {required String? current, requir
     final bytes = await x.readAsBytes();
     final type = switch (x.mimeType) { 'image/png' => 'image/png', 'image/webp' => 'image/webp', _ => 'image/jpeg' };
     await save(await b.uploadMyPhoto(bytes, contentType: type));
-  }, success: 'تم تحديث الصورة');
+  }, success: tr('تم تحديث الصورة'));
 }
 
 /// Picks a photo from the device and uploads it with [upload]. Returns its address, or null.

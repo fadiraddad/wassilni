@@ -13,6 +13,7 @@ class Brand {
   static const danger = Color(0xFFD93025);
   static const info = Color(0xFF1A73E8);
   static const font = 'packages/wassilni_core/Cairo';
+  static const fontFallback = ['packages/wassilni_core/NotoSansHebrew'];
   /// The app name lives HERE only (plus platform_name in the admin settings).
   /// Change it in one place when the final name is chosen.
   static const name = 'وصّللي';
@@ -29,7 +30,7 @@ ThemeData wassilniTheme() {
     surface: Colors.white,
     error: Brand.danger,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: Brand.font);
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback);
   return base.copyWith(
     scaffoldBackgroundColor: Brand.surface,
     appBarTheme: const AppBarTheme(
@@ -38,7 +39,7 @@ ThemeData wassilniTheme() {
       elevation: 0,
       scrolledUnderElevation: 1,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: Brand.font, fontSize: 18, fontWeight: FontWeight.w700, color: Brand.black),
+      titleTextStyle: TextStyle(fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback, fontSize: 18, fontWeight: FontWeight.w700, color: Brand.black),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -51,7 +52,7 @@ ThemeData wassilniTheme() {
         backgroundColor: Brand.orange,
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontFamily: Brand.font, fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: const TextStyle(fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback, fontWeight: FontWeight.w700, fontSize: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
@@ -60,7 +61,7 @@ ThemeData wassilniTheme() {
         foregroundColor: Brand.black,
         minimumSize: const Size(48, 44),
         side: const BorderSide(color: Color(0xFFDDDDDD)),
-        textStyle: const TextStyle(fontFamily: Brand.font, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
@@ -76,7 +77,7 @@ ThemeData wassilniTheme() {
     ),
     chipTheme: base.chipTheme.copyWith(
       // the colour must be set: a style without one made chip labels invisible on Android
-      labelStyle: const TextStyle(fontFamily: Brand.font, color: Brand.black, fontWeight: FontWeight.w600),
+      labelStyle: const TextStyle(fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback, color: Brand.black, fontWeight: FontWeight.w600),
       backgroundColor: Colors.white,
       side: const BorderSide(color: Color(0xFFE5E5E5)),
     ),

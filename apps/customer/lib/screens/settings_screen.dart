@@ -23,18 +23,18 @@ class SettingsScreen extends StatelessWidget {
         );
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: const Text('الإعدادات')),
+      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('الإعدادات'))),
       body: ListView(padding: const EdgeInsets.symmetric(vertical: 24), children: [
-        item(Icons.smartphone, 'تغيير رقم الهاتف',
+        item(Icons.smartphone, tr('تغيير رقم الهاتف'),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePhoneScreen()))),
-        item(Icons.account_circle_outlined, 'تغيير الاسم / البريد الإلكتروني', () => editNameAndEmail(context)),
+        item(Icons.account_circle_outlined, tr('تغيير الاسم / البريد الإلكتروني'), () => editNameAndEmail(context)),
         SavedCardsGate(
-            child: item(Icons.credit_card, 'بطاقاتي',
+            child: item(Icons.credit_card, tr('بطاقاتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedCardsScreen())))),
-        item(Icons.translate, 'تغيير لغة التطبيق', () => _language(context)),
-        item(Icons.notifications_none, 'الإشعارات',
+        item(Icons.translate, tr('تغيير لغة التطبيق'), () => _language(context)),
+        item(Icons.notifications_none, tr('الإشعارات'),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()))),
-        item(Icons.delete_outline, 'حذف الحساب', () => _delete(context), color: Brand.danger),
+        item(Icons.delete_outline, tr('حذف الحساب'), () => _delete(context), color: Brand.danger),
       ]),
     );
   }
@@ -44,17 +44,19 @@ class SettingsScreen extends StatelessWidget {
         showDragHandle: true,
         builder: (ctx) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('لغة التطبيق', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              child: Text(tr('لغة التطبيق'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             ),
             RadioGroup<String>(
-              groupValue: 'ar',
-              onChanged: (_) {},
-              child: const Column(children: [
-                RadioListTile(value: 'ar', title: Text('العربية')),
-                RadioListTile(value: 'he', enabled: false, title: Text('עברית'), subtitle: Text('قريبًا')),
-                RadioListTile(value: 'en', enabled: false, title: Text('English'), subtitle: Text('قريبًا')),
+              groupValue: AppLang.current.value,
+              onChanged: (v) {
+                Navigator.pop(ctx);
+                if (v != null) AppLang.set(v);
+              },
+              child: Column(children: [
+                for (final code in AppLang.supported)
+                  RadioListTile(value: code, title: Text(AppLang.names[code]!)),
               ]),
             ),
             const SizedBox(height: 12),
@@ -63,15 +65,14 @@ class SettingsScreen extends StatelessWidget {
       );
 
   Future<void> _delete(BuildContext context) async {
-    final sure = await confirm(context, 'حذف حسابك؟',
-        body: 'بننحذف اسمك ورقمك وعناوينك، وما بتقدر ترجعهم. طلباتك القديمة بتضل بدون اسمك عشان حسابات المتاجر. '
-            'إذا رجعت بتقدر تسجل من جديد بنفس الرقم.',
-        ok: 'احذف حسابي',
+    final sure = await confirm(context, tr('حذف حسابك؟'),
+        body: tr('بننحذف اسمك ورقمك وعناوينك، وما بتقدر ترجعهم. طلباتك القديمة بتضل بدون اسمك عشان حسابات المتاجر. إذا رجعت بتقدر تسجل من جديد بنفس الرقم.'),
+        ok: tr('احذف حسابي'),
         danger: true);
     if (!sure || !context.mounted) return;
     final nav = Navigator.of(context);
     final b = context.backend;
-    final ok = await runAction(context, b.deleteMyAccount, success: 'انحذف حسابك');
+    final ok = await runAction(context, b.deleteMyAccount, success: tr('انحذف حسابك'));
     if (ok) {
       selectedAddress.value = null;
       Onboarding.setGuest(false);
@@ -93,25 +94,25 @@ Future<void> editNameAndEmail(BuildContext context) async {
     builder: (ctx) => Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(ctx).bottom + 20),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('تعديل الملف الشخصي', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        Text(tr('تعديل الملف الشخصي'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         const SizedBox(height: 16),
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
+        TextField(controller: name, decoration: InputDecoration(labelText: tr('الاسم'))),
         const SizedBox(height: 12),
         TextField(
           controller: email,
           keyboardType: TextInputType.emailAddress,
           textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
+          decoration: InputDecoration(labelText: tr('البريد الإلكتروني (اختياري)')),
         ),
         const SizedBox(height: 12),
         TextField(
           enabled: false,
           controller: TextEditingController(text: u?.phone ?? ''),
           textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'رقم الهاتف', helperText: 'لتغييره: الإعدادات ← تغيير رقم الهاتف'),
+          decoration: InputDecoration(labelText: tr('رقم الهاتف'), helperText: tr('لتغييره: الإعدادات ← تغيير رقم الهاتف')),
         ),
         const SizedBox(height: 20),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('حفظ'))),
       ]),
     ),
   );
@@ -119,7 +120,7 @@ Future<void> editNameAndEmail(BuildContext context) async {
   final n = name.text.trim();
   await runAction(
       context, () => b.updateMyProfile(name: n.isEmpty ? null : n, email: email.text.trim()),
-      success: 'تم الحفظ');
+      success: tr('تم الحفظ'));
 }
 
 /// New number → SMS code → saved.
@@ -146,7 +147,7 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
   Future<void> _send() async {
     final to = normalizePhone(_phone.text);
     if (!isValidMobile(to)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب رقم جوال صحيح، مثل 059XXXXXXX')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('اكتب رقم جوال صحيح، مثل 059XXXXXXX'))));
       return;
     }
     setState(() => _busy = true);
@@ -176,7 +177,7 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
     setState(() => _busy = true);
     final b = context.backend;
     final nav = Navigator.of(context);
-    final ok = await runAction(context, () => b.confirmPhoneChange(_sentTo!, _code.text), success: 'تغيّر رقمك');
+    final ok = await runAction(context, () => b.confirmPhoneChange(_sentTo!, _code.text), success: tr('تغيّر رقمك'));
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) nav.pop();
@@ -187,9 +188,9 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
     final b = BackendScope.of(context);
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: const Text('تغيير رقم الهاتف')),
+      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('تغيير رقم الهاتف'))),
       body: ListView(padding: const EdgeInsets.all(24), children: [
-        Text('رقمك الحالي: ', style: const TextStyle(color: Brand.grey)),
+        Text(tr('رقمك الحالي: '), style: const TextStyle(color: Brand.grey)),
         Text(b.currentUser?.phone ?? '', textDirection: TextDirection.ltr, textAlign: TextAlign.end,
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         const SizedBox(height: 20),
@@ -199,17 +200,17 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
             autofocus: true,
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'الرقم الجديد', hintText: '05X XXX XXXX'),
+            decoration: InputDecoration(labelText: tr('الرقم الجديد'), hintText: '05X XXX XXXX'),
             onSubmitted: (_) => _send(),
           ),
           const SizedBox(height: 20),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
             onPressed: _busy ? null : _send,
-            child: const Text('أرسل رمز للرقم الجديد'),
+            child: Text(tr('أرسل رمز للرقم الجديد')),
           ),
         ] else ...[
-          Text('بعتنا رمز من 6 أرقام للرقم $_sentTo', style: const TextStyle(color: Brand.grey)),
+          Text(tr('بعتنا رمز من 6 أرقام للرقم {0}', [_sentTo]), style: const TextStyle(color: Brand.grey)),
           const SizedBox(height: 12),
           TextField(
             controller: _code,
@@ -218,23 +219,23 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
             textDirection: TextDirection.ltr,
             maxLength: 6,
             autofillHints: const [AutofillHints.oneTimeCode],
-            decoration: const InputDecoration(labelText: 'رمز التحقق'),
+            decoration: InputDecoration(labelText: tr('رمز التحقق')),
             onChanged: (v) {
               if (v.trim().length == 6) _confirm();
             },
           ),
           Row(children: [
-            TextButton(onPressed: () => setState(() => _sentTo = null), child: const Text('تغيير الرقم')),
+            TextButton(onPressed: () => setState(() => _sentTo = null), child: Text(tr('تغيير الرقم'))),
             const Spacer(),
             _wait > 0
-                ? Text('إعادة الإرسال بعد $_wait ث', style: const TextStyle(color: Brand.grey))
-                : TextButton(onPressed: _busy ? null : _send, child: const Text('ابعت الرمز مرة ثانية')),
+                ? Text(tr('إعادة الإرسال بعد {0} ث', [_wait]), style: const TextStyle(color: Brand.grey))
+                : TextButton(onPressed: _busy ? null : _send, child: Text(tr('ابعت الرمز مرة ثانية'))),
           ]),
           const SizedBox(height: 12),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
             onPressed: _busy ? null : _confirm,
-            child: const Text('تأكيد'),
+            child: Text(tr('تأكيد')),
           ),
         ],
         if (b.isDemo) ...[
@@ -242,7 +243,7 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(12)),
-            child: const Text('نسخة تجريبية: الرمز هو 123456'),
+            child: Text(tr('نسخة تجريبية: الرمز هو 123456')),
           ),
         ],
       ]),
@@ -259,22 +260,22 @@ class NotificationSettingsScreen extends StatelessWidget {
     final u = b.currentUser;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: const Text('الإشعارات')),
+      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('الإشعارات'))),
       body: ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
-        const SwitchListTile(
+        SwitchListTile(
           value: true,
           onChanged: null,
-          title: Text('تحديثات طلباتي', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('قبول الطلب، طلوع الكابتن، والوصول. دايمًا شغالة عشان ما يفوتك إشي.'),
+          title: Text(tr('تحديثات طلباتي'), style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(tr('قبول الطلب، طلوع الكابتن، والوصول. دايمًا شغالة عشان ما يفوتك إشي.')),
         ),
         SwitchListTile(
           value: u?.notifyOffers ?? true,
           onChanged: u == null
               ? null
               : (v) => runAction(context, () => context.backend.updateMyProfile(notifyOffers: v),
-                  success: v ? 'رح توصلك العروض' : 'ما رح توصلك العروض'),
-          title: const Text('العروض والخصومات', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: const Text('عروض جديدة من المطاعم والمتاجر'),
+                  success: v ? tr('رح توصلك العروض') : tr('ما رح توصلك العروض')),
+          title: Text(tr('العروض والخصومات'), style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(tr('عروض جديدة من المطاعم والمتاجر')),
         ),
       ]),
     );

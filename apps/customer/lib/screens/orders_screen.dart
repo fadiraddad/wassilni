@@ -15,16 +15,16 @@ class OrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     if (BackendScope.of(context).currentUser == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('طلباتي')),
-        body: const GuestPrompt(
-            icon: Icons.receipt_long_outlined, title: 'سجّل دخولك لتشوف طلباتك', hint: 'وتتابع طلبك لحد ما يوصل لعندك'),
+        appBar: AppBar(title: Text(tr('طلباتي'))),
+        body: GuestPrompt(
+            icon: Icons.receipt_long_outlined, title: tr('سجّل دخولك لتشوف طلباتك'), hint: tr('وتتابع طلبك لحد ما يوصل لعندك')),
       );
     }
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('طلباتي'),
+          title: Text(tr('طلباتي')),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(56),
             child: Container(
@@ -38,8 +38,8 @@ class OrdersScreen extends StatelessWidget {
                 indicator: BoxDecoration(color: Brand.orange, borderRadius: BorderRadius.circular(20)),
                 labelColor: Colors.white,
                 unselectedLabelColor: Brand.black,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontFamily: Brand.font),
-                tabs: const [Tab(text: 'طلباتي الحالية'), Tab(text: 'سجل الطلبات')],
+                labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback),
+                tabs: [Tab(text: tr('طلباتي الحالية')), Tab(text: tr('سجل الطلبات'))],
               ),
             ),
           ),
@@ -52,15 +52,15 @@ class OrdersScreen extends StatelessWidget {
                     icon: Icons.receipt_long_outlined,
                     title: empty,
                     hint: hint,
-                    action: 'اطلب هلأ',
+                    action: tr('اطلب هلأ'),
                     onAction: () => HomeShell.goTo(context, HomeShell.food),
                   )
                 : ListView(padding: const EdgeInsets.all(16), children: [
                     for (final o in l) Padding(padding: const EdgeInsets.only(bottom: 8), child: _OrderTile(o)),
                   ]);
             return TabBarView(children: [
-              list(orders.where((o) => o.isActive).toList(), 'ما عندك طلبات حالية', 'أي طلب بتعمله بتتابعه من هون'),
-              list(orders.where((o) => o.isFinished).toList(), 'لسا ما في طلبات قديمة', 'طلباتك اللي خلصت بتنحفظ هون'),
+              list(orders.where((o) => o.isActive).toList(), tr('ما عندك طلبات حالية'), tr('أي طلب بتعمله بتتابعه من هون')),
+              list(orders.where((o) => o.isFinished).toList(), tr('لسا ما في طلبات قديمة'), tr('طلباتك اللي خلصت بتنحفظ هون')),
             ]);
           },
         ),
@@ -80,9 +80,9 @@ class _OrderTile extends StatelessWidget {
             backgroundColor: Brand.orangeSoft,
             child: Icon(o.isParcel ? Icons.inventory_2_outlined : Icons.storefront, color: Brand.orange),
           ),
-          title: Text(o.isParcel ? 'طرد إلى ${o.recipientName}' : (o.storeName ?? ''),
+          title: Text(o.isParcel ? tr('طرد إلى {0}', [o.recipientName]) : (o.storeName ?? ''),
               style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('#${o.number} · ${o.scheduledFor != null && !o.isFinished ? 'مجدول ${scheduleLabel(o.scheduledFor!)}' : L.dateTime(o.createdAt)} · ${L.money(o.total)}'),
+          subtitle: Text('#${o.number} · ${o.scheduledFor != null && !o.isFinished ? tr('مجدول {0}', [scheduleLabel(o.scheduledFor!)]) : L.dateTime(o.createdAt)} · ${L.money(o.total)}'),
           trailing: StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment),
         ),
       );

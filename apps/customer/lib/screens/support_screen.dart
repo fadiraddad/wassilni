@@ -9,7 +9,7 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('المساعدة والدعم')),
+      appBar: AppBar(title: Text(tr('المساعدة والدعم'))),
       body: Live<(PlatformSettings, List<Complaint>)>(
         load: (b) async => (await b.settings(), await b.myComplaints()),
         builder: (context, d) {
@@ -20,8 +20,8 @@ class SupportScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.mail_outline, color: Brand.orange)),
-                title: Text('مراسلة إدارة ${Brand.name}', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('أرسل رسالة أو شكوى مباشرة للإدارة'),
+                title: Text(tr('مراسلة إدارة {0}', [Brand.name]), style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(tr('أرسل رسالة أو شكوى مباشرة للإدارة')),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ComplaintForm())),
               ),
             ),
@@ -29,7 +29,7 @@ class SupportScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const CircleAvatar(backgroundColor: Color(0xFFE7F8EE), child: Icon(Icons.chat, color: Color(0xFF25D366))),
-                title: const Text('دردشة واتساب', style: TextStyle(fontWeight: FontWeight.w800)),
+                title: Text(tr('دردشة واتساب'), style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(s.supportWhatsapp, textDirection: TextDirection.ltr, textAlign: TextAlign.end),
                 onTap: () {
                   final n = s.supportWhatsapp.replaceAll(RegExp(r'\D'), '');
@@ -39,7 +39,7 @@ class SupportScreen extends StatelessWidget {
             ),
             if (complaints.isNotEmpty) ...[
               const SizedBox(height: 20),
-              const Text('رسائلي', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(tr('رسائلي'), style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               for (final c in complaints)
                 Card(
@@ -81,18 +81,18 @@ class _ComplaintFormState extends State<ComplaintForm> {
   Widget build(BuildContext context) {
     final o = widget.order;
     return Scaffold(
-      appBar: AppBar(title: const Text('مراسلة الإدارة')),
+      appBar: AppBar(title: Text(tr('مراسلة الإدارة'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        if (o != null) Text('بخصوص الطلب #${o.number}', style: const TextStyle(color: Brand.grey)),
+        if (o != null) Text(tr('بخصوص الطلب #{0}', [o.number]), style: const TextStyle(color: Brand.grey)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final c in ['late_order', 'missing_items', 'bad_behavior', 'payment', 'app_problem', 'other'])
             ChoiceChip(label: Text(L.complaintCategory(c)), selected: _category == c, onSelected: (_) => setState(() => _category = c)),
         ]),
         const SizedBox(height: 12),
-        TextField(controller: _subject, decoration: const InputDecoration(labelText: 'العنوان')),
+        TextField(controller: _subject, decoration: InputDecoration(labelText: tr('العنوان'))),
         const SizedBox(height: 8),
-        TextField(controller: _body, maxLines: 5, decoration: const InputDecoration(labelText: 'اكتب رسالتك')),
+        TextField(controller: _body, maxLines: 5, decoration: InputDecoration(labelText: tr('اكتب رسالتك'))),
         const SizedBox(height: 16),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -105,11 +105,11 @@ class _ComplaintFormState extends State<ComplaintForm> {
                   body: _body.text,
                   category: _category,
                   orderId: o?.id),
-              success: 'وصلت رسالتك للإدارة، بنرد عليك بأقرب وقت',
+              success: tr('وصلت رسالتك للإدارة، بنرد عليك بأقرب وقت'),
             );
             if (ok) nav.pop();
           },
-          child: const Text('إرسال'),
+          child: Text(tr('إرسال')),
         ),
       ]),
     );

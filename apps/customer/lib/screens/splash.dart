@@ -77,7 +77,7 @@ class _SplashIntroState extends State<SplashIntro> with SingleTickerProviderStat
                                       fontSize: 48,
                                       fontWeight: FontWeight.w900,
                                       color: onOrange ? Colors.white : Brand.orange,
-                                      fontFamily: Brand.font)),
+                                      fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback)),
                             ]),
                           ),
                         ),
@@ -88,7 +88,7 @@ class _SplashIntroState extends State<SplashIntro> with SingleTickerProviderStat
                             offset: Offset(0, 12 * (1 - slogan)),
                             child: const Text(Brand.slogan,
                                 style: TextStyle(
-                                    color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: Brand.font)),
+                                    color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback)),
                           ),
                         ),
                       ]),

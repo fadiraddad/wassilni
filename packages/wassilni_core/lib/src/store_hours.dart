@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'i18n.dart';
 import 'labels.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -16,7 +17,7 @@ class StoreHoursScreen extends StatefulWidget {
 
 class _StoreHoursScreenState extends State<StoreHoursScreen> {
   // Saturday first, as the week is read here. weekday: 0 = Sunday.
-  static const _days = [(6, 'السبت'), (0, 'الأحد'), (1, 'الإثنين'), (2, 'الثلاثاء'), (3, 'الأربعاء'), (4, 'الخميس'), (5, 'الجمعة')];
+  static List<(int, String)> get _days => [(6, tr('السبت')), (0, tr('الأحد')), (1, tr('الإثنين')), (2, tr('الثلاثاء')), (3, tr('الأربعاء')), (4, tr('الخميس')), (5, tr('الجمعة'))];
   final _on = <int, bool>{};
   final _opens = <int, TimeOfDay>{};
   final _closes = <int, TimeOfDay>{};
@@ -61,7 +62,7 @@ class _StoreHoursScreenState extends State<StoreHoursScreen> {
     final t = await showTimePicker(
       context: context,
       initialTime: opening ? _opens[day]! : _closes[day]!,
-      helpText: opening ? 'وقت الفتح' : 'وقت الإغلاق',
+      helpText: opening ? tr('وقت الفتح') : tr('وقت الإغلاق'),
     );
     if (t != null) setState(() => (opening ? _opens : _closes)[day] = t);
   }
@@ -81,21 +82,21 @@ class _StoreHoursScreenState extends State<StoreHoursScreen> {
         if (_on[d]!) StoreHours(d, _hm(_opens[d]!), _hm(_closes[d]!))
     ];
     final ok = await runAction(context, () => context.backend.saveStoreHours(widget.storeId, _enabled, hours),
-        success: _enabled ? 'تم الحفظ. المتجر رح يفتح ويسكر لحاله حسب المواعيد' : 'تم حفظ المواعيد');
+        success: _enabled ? tr('تم الحفظ. المتجر رح يفتح ويسكر لحاله حسب المواعيد') : tr('تم حفظ المواعيد'));
     if (ok && mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.storeName == null ? 'مواعيد الدوام' : 'مواعيد الدوام · ${widget.storeName}')),
+      appBar: AppBar(title: Text(widget.storeName == null ? tr('مواعيد الدوام') : tr('مواعيد الدوام · {0}', [widget.storeName]))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
               Card(
                 child: SwitchListTile(
-                  title: const Text('افتح وسكّر لحاله حسب المواعيد', style: TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: const Text('بتقدر دايمًا تسكّر أو تحط «مشغول» بإيدك. إذا سكّرت، المتجر بيرجع يفتح لحاله على موعد الفتح الجاي.'),
+                  title: Text(tr('افتح وسكّر لحاله حسب المواعيد'), style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(tr('بتقدر دايمًا تسكّر أو تحط «مشغول» بإيدك. إذا سكّرت، المتجر بيرجع يفتح لحاله على موعد الفتح الجاي.')),
                   value: _enabled,
                   onChanged: (v) => setState(() => _enabled = v),
                 ),
@@ -114,16 +115,16 @@ class _StoreHoursScreenState extends State<StoreHoursScreen> {
                         ]),
                       ),
                       if (!_on[d]!)
-                        const Expanded(child: Text('عطلة', style: TextStyle(color: Brand.grey)))
+                        Expanded(child: Text(tr('عطلة'), style: TextStyle(color: Brand.grey)))
                       else ...[
                         Expanded(
                           child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                            OutlinedButton(onPressed: () => _pick(d, true), child: Text('من ${_show(_opens[d]!)}')),
-                            OutlinedButton(onPressed: () => _pick(d, false), child: Text('لـ ${_show(_closes[d]!)}')),
+                            OutlinedButton(onPressed: () => _pick(d, true), child: Text(tr('من {0}', [_show(_opens[d]!)]))),
+                            OutlinedButton(onPressed: () => _pick(d, false), child: Text(tr('لـ {0}', [_show(_closes[d]!)]))),
                           ]),
                         ),
                         IconButton(
-                          tooltip: 'نفس الوقت لكل الأيام',
+                          tooltip: tr('نفس الوقت لكل الأيام'),
                           icon: const Icon(Icons.copy_all_outlined),
                           onPressed: () => _copyToAll(d),
                         ),
@@ -132,10 +133,10 @@ class _StoreHoursScreenState extends State<StoreHoursScreen> {
                   ),
                 ),
               const SizedBox(height: 6),
-              const Text('إذا وقت الإغلاق قبل وقت الفتح (مثلًا من 6 م لـ 2 ص) يعني الدوام بيكمل بعد نص الليل.',
+              Text(tr('إذا وقت الإغلاق قبل وقت الفتح (مثلًا من 6 م لـ 2 ص) يعني الدوام بيكمل بعد نص الليل.'),
                   style: TextStyle(color: Brand.grey, fontSize: 12.5)),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _save, child: const Text('حفظ المواعيد')),
+              FilledButton(onPressed: _save, child: Text(tr('حفظ المواعيد'))),
             ]),
     );
   }
@@ -190,38 +191,38 @@ Future<void> changeStoreStatus(BuildContext context,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-            child: Text(storeName == null ? 'حدد حالة العمل' : 'حالة $storeName',
+            child: Text(storeName == null ? tr('حدد حالة العمل') : tr('حالة {0}', [storeName]),
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Text(hoursEnabled ? 'مواعيد الدوام مفعّلة: المتجر بيفتح ويسكّر لحاله' : 'مواعيد الدوام مش مفعّلة',
+            child: Text(hoursEnabled ? tr('مواعيد الدوام مفعّلة: المتجر بيفتح ويسكّر لحاله') : tr('مواعيد الدوام مش مفعّلة'),
                 style: const TextStyle(color: Brand.grey)),
           ),
           option(ctx,
               dot: Brand.success,
-              title: 'مفتوح',
-              sub: 'بيستقبل طلبات',
+              title: tr('مفتوح'),
+              sub: tr('بيستقبل طلبات'),
               selected: status == 'open',
               onTap: () => Navigator.pop(ctx, ('open', null))),
           option(ctx,
               dot: const Color(0xFF8E8CF0),
-              title: 'مشغول',
-              sub: 'ما بتوصلك طلبات جديدة لفترة، وبعدها بيرجع يفتح لحاله. اختار المدة:',
+              title: tr('مشغول'),
+              sub: tr('ما بتوصلك طلبات جديدة لفترة، وبعدها بيرجع يفتح لحاله. اختار المدة:'),
               selected: status == 'busy',
               extra: Padding(
                 padding: const EdgeInsetsDirectional.only(start: 18, top: 8),
                 child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final (m, label) in [(30, 'نص ساعة'), (60, 'ساعة'), (120, 'ساعتين'), (180, '3 ساعات')])
+                  for (final (m, label) in [(30, tr('نص ساعة')), (60, tr('ساعة')), (120, tr('ساعتين')), (180, tr('3 ساعات'))])
                     ActionChip(label: Text(label), onPressed: () => Navigator.pop(ctx, ('busy', m))),
                 ]),
               )),
           option(ctx,
               dot: Brand.danger,
-              title: 'مغلق',
+              title: tr('مغلق'),
               sub: hoursEnabled
-                  ? 'ما بتوصلك طلبات، وبيرجع يفتح لحاله على موعد الفتح الجاي'
-                  : 'ما بتوصلك طلبات لحد ما تفتحه. حدد مواعيد الدوام عشان يفتح لحاله.',
+                  ? tr('ما بتوصلك طلبات، وبيرجع يفتح لحاله على موعد الفتح الجاي')
+                  : tr('ما بتوصلك طلبات لحد ما تفتحه. حدد مواعيد الدوام عشان يفتح لحاله.'),
               selected: status == 'closed',
               onTap: () => Navigator.pop(ctx, ('closed', null))),
           Padding(
@@ -230,7 +231,7 @@ Future<void> changeStoreStatus(BuildContext context,
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.schedule),
-                  label: const Text('مواعيد الدوام'),
+                  label: Text(tr('مواعيد الدوام')),
                   onPressed: () {
                     Navigator.pop(ctx);
                     Navigator.push(context,
@@ -242,7 +243,7 @@ Future<void> changeStoreStatus(BuildContext context,
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.event_busy),
-                  label: const Text('أيام العطلة'),
+                  label: Text(tr('أيام العطلة')),
                   onPressed: () {
                     Navigator.pop(ctx);
                     Navigator.push(context,
@@ -263,9 +264,9 @@ Future<void> changeStoreStatus(BuildContext context,
   final ok = await runAction(context, () async => until = await b.storeSetStatus(storeId, next, minutes: minutes));
   if (!ok || !context.mounted) return;
   final msg = switch (next) {
-    'open' => 'المتجر مفتوح ويستقبل الطلبات',
-    'busy' => 'مشغول لحد ${L.time(until!)}، وبعدها بيرجع يفتح لحاله',
-    _ => until == null ? 'تم إغلاق المتجر' : 'تم الإغلاق. بيرجع يفتح لحاله ${storeWhenText(until!)}',
+    'open' => tr('المتجر مفتوح ويستقبل الطلبات'),
+    'busy' => tr('مشغول لحد {0}، وبعدها بيرجع يفتح لحاله', [L.time(until!)]),
+    _ => until == null ? tr('تم إغلاق المتجر') : tr('تم الإغلاق. بيرجع يفتح لحاله {0}', [storeWhenText(until!)]),
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 }
@@ -299,8 +300,8 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
-      helpText: 'اختار يوم العطلة أو من يوم لِيوم',
-      saveText: 'تم',
+      helpText: tr('اختار يوم العطلة أو من يوم لِيوم'),
+      saveText: tr('تم'),
     );
     if (r == null) return;
     final set = {...?_days};
@@ -312,22 +313,22 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
 
   Future<void> _save(List<DateTime> days) async {
     final b = context.backend;
-    if (await runAction(context, () => b.saveStoreHolidays(widget.storeId, days), success: 'تم حفظ أيام العطلة') && mounted) {
+    if (await runAction(context, () => b.saveStoreHolidays(widget.storeId, days), success: tr('تم حفظ أيام العطلة')) && mounted) {
       setState(() => _days = days);
     }
   }
 
-  static const _weekdays = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  static List<String> get _weekdays => [tr('الإثنين'), tr('الثلاثاء'), tr('الأربعاء'), tr('الخميس'), tr('الجمعة'), tr('السبت'), tr('الأحد')];
 
   @override
   Widget build(BuildContext context) {
     final days = _days;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.storeName == null ? 'أيام العطلة' : 'أيام العطلة · ${widget.storeName}')),
+      appBar: AppBar(title: Text(widget.storeName == null ? tr('أيام العطلة') : tr('أيام العطلة · {0}', [widget.storeName]))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: days == null ? null : _add,
         icon: const Icon(Icons.add),
-        label: const Text('إضافة عطلة'),
+        label: Text(tr('إضافة عطلة')),
       ),
       body: days == null
           ? const Center(child: CircularProgressIndicator())
@@ -337,18 +338,18 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(widget.hoursEnabled
-                      ? 'بيوم العطلة المتجر بيضل مسكّر طول اليوم، والزبائن بيشوفوا متى بيرجع يفتح.'
-                      : 'أيام العطلة بتشتغل مع «مواعيد الدوام». فعّل المواعيد أول عشان المتجر يسكّر ويفتح لحاله.'),
+                      ? tr('بيوم العطلة المتجر بيضل مسكّر طول اليوم، والزبائن بيشوفوا متى بيرجع يفتح.')
+                      : tr('أيام العطلة بتشتغل مع «مواعيد الدوام». فعّل المواعيد أول عشان المتجر يسكّر ويفتح لحاله.')),
                 ),
               ),
               const SizedBox(height: 8),
               if (days.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(32),
                   child: Column(children: [
                     Icon(Icons.event_available, size: 56, color: Brand.grey),
                     SizedBox(height: 8),
-                    Text('ما في أيام عطلة جاية', style: TextStyle(color: Brand.grey)),
+                    Text(tr('ما في أيام عطلة جاية'), style: TextStyle(color: Brand.grey)),
                   ]),
                 )
               else
@@ -360,7 +361,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                             backgroundColor: Color(0xFFFFEDEB), child: Icon(Icons.event_busy, color: Brand.danger)),
                         title: Text('${_weekdays[d.weekday - 1]} ${L.date(d)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         trailing: IconButton(
-                          tooltip: 'حذف',
+                          tooltip: tr('حذف'),
                           icon: const Icon(Icons.close),
                           onPressed: () => _save([...days]..remove(d)),
                         ),
@@ -376,7 +377,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
 String storeWhenText(DateTime t) {
   final now = DateTime.now();
   final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-  final day = switch (days) { 0 => 'اليوم', 1 => 'بكرا', _ => L.date(t) };
-  return '$day الساعة ${L.time(t)}';
+  final day = switch (days) { 0 => tr('اليوم'), 1 => tr('بكرا'), _ => L.date(t) };
+  return tr('{0} الساعة {1}', [day, L.time(t)]);
 }
 

@@ -77,18 +77,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         0 => _PermissionPage(
             key: const ValueKey(0),
             icon: Icons.location_on,
-            title: 'خلّينا نعرف وين أنت',
-            body: 'منستعمل موقعك لنعرض المتاجر القريبة منك، ونوصّل طلبك لباب البيت بالضبط.',
-            allow: 'اسمح بالوصول للموقع',
+            title: tr('خلّينا نعرف وين أنت'),
+            body: tr('منستعمل موقعك لنعرض المتاجر القريبة منك، ونوصّل طلبك لباب البيت بالضبط.'),
+            allow: tr('اسمح بالوصول للموقع'),
             onAllow: _askLocation,
             onSkip: _next,
           ),
         1 => _PermissionPage(
             key: const ValueKey(1),
             icon: Icons.notifications_active,
-            title: 'خلّيك على اطلاع بطلبك',
-            body: 'بنبعتلك إشعار لما المتجر يقبل طلبك، ولما الكابتن يطلع، ولما يوصل لعندك. وكمان العروض الجديدة.',
-            allow: 'فعّل الإشعارات',
+            title: tr('خلّيك على اطلاع بطلبك'),
+            body: tr('بنبعتلك إشعار لما المتجر يقبل طلبك، ولما الكابتن يطلع، ولما يوصل لعندك. وكمان العروض الجديدة.'),
+            allow: tr('فعّل الإشعارات'),
             onAllow: _next, // the phone asks once you sign in
             onSkip: _next,
           ),
@@ -122,7 +122,7 @@ class _PermissionPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(onPressed: onSkip, child: const Text('مش هلأ', style: TextStyle(color: Brand.grey))),
+              child: TextButton(onPressed: onSkip, child: Text(tr('مش هلأ'), style: TextStyle(color: Brand.grey))),
             ),
             const Spacer(),
             Center(
@@ -202,19 +202,19 @@ class _ConsentPageState extends State<_ConsentPage> {
                 _check(
                   value: _marketing,
                   onChanged: (v) => setState(() => _marketing = v),
-                  child: const Text('بدي توصلني العروض والخصومات الجديدة'),
+                  child: Text(tr('بدي توصلني العروض والخصومات الجديدة')),
                 ),
                 _check(
                   value: _terms,
                   onChanged: (v) => setState(() => _terms = v),
                   child: Text.rich(TextSpan(children: [
-                    const TextSpan(text: 'قرأت ووافقت على '),
+                    TextSpan(text: tr('قرأت ووافقت على ')),
                     WidgetSpan(
                       alignment: PlaceholderAlignment.baseline,
                       baseline: TextBaseline.alphabetic,
                       child: GestureDetector(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LegalScreen())),
-                        child: const Text('الشروط والأحكام وسياسة الخصوصية',
+                        child: Text(tr('الشروط والأحكام وسياسة الخصوصية'),
                             style: TextStyle(
                                 color: Brand.orange, fontWeight: FontWeight.w800, decoration: TextDecoration.underline)),
                       ),
@@ -232,7 +232,7 @@ class _ConsentPageState extends State<_ConsentPage> {
                       backgroundColor: Brand.black,
                     ),
                     onPressed: _terms ? () => Onboarding.finishIntro(marketing: _marketing) : null,
-                    child: const Text('لنبدأ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    child: Text(tr('لنبدأ'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   ),
                 ),
               ]),
@@ -366,7 +366,7 @@ class _LoginFlowState extends State<LoginFlow> {
             if (!widget.asSheet && _sentTo == null)
               TextButton(
                 onPressed: () => Onboarding.setGuest(true),
-                child: const Text('أكمل لاحقًا', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(tr('أكمل لاحقًا'), style: TextStyle(fontWeight: FontWeight.w800)),
               ),
           ],
         ),
@@ -376,9 +376,9 @@ class _LoginFlowState extends State<LoginFlow> {
   }
 
   Widget _phonePage(bool demo) => ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-        const Text('شو رقم تلفونك؟', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        Text(tr('شو رقم تلفونك؟'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
-        Text(widget.asSheet ? 'سجّل دخولك لتكمل، وبنبعتلك رمز برسالة SMS' : 'بنبعتلك رمز تحقق برسالة SMS',
+        Text(widget.asSheet ? tr('سجّل دخولك لتكمل، وبنبعتلك رمز برسالة SMS') : tr('بنبعتلك رمز تحقق برسالة SMS'),
             style: const TextStyle(color: Brand.grey, fontSize: 15)),
         const SizedBox(height: 28),
         Directionality(
@@ -390,9 +390,9 @@ class _LoginFlowState extends State<LoginFlow> {
                 _cc = v;
                 _manualCc = true;
               }),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: '970', child: Text('🇵🇸  +970  (جوال / أوريدو)')),
-                PopupMenuItem(value: '972', child: Text('+972  (سلكوم، بارتنر، …)')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: '970', child: Text(tr('🇵🇸  +970  (جوال / أوريدو)'))),
+                PopupMenuItem(value: '972', child: Text(tr('+972  (سلكوم، بارتنر، …)'))),
               ],
               child: Container(
                 height: 56,
@@ -422,11 +422,11 @@ class _LoginFlowState extends State<LoginFlow> {
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), shape: const StadiumBorder()),
           onPressed: _valid && !_busy ? _send : null,
-          child: const Text('أرسل الرمز', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          child: Text(tr('أرسل الرمز'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         ),
         if (!widget.asSheet) ...[
           const SizedBox(height: 14),
-          const Text('بتقدر تتصفح المتاجر بدون تسجيل، ومنطلب رقمك بس لما تطلب.',
+          Text(tr('بتقدر تتصفح المتاجر بدون تسجيل، ومنطلب رقمك بس لما تطلب.'),
               textAlign: TextAlign.center, style: TextStyle(color: Brand.grey, fontSize: 13)),
         ],
         if (demo) ...[
@@ -434,18 +434,18 @@ class _LoginFlowState extends State<LoginFlow> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(12)),
-            child: const Text('نسخة تجريبية: اكتب أي رقم، والرمز هو 123456'),
+            child: Text(tr('نسخة تجريبية: اكتب أي رقم، والرمز هو 123456')),
           ),
         ],
       ]);
 
   Widget _codePage(bool demo) => ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-        const Text('اكتب رمز التحقق', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        Text(tr('اكتب رمز التحقق'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
         Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const Text('بعتنا رمز من 6 أرقام للرقم ', style: TextStyle(color: Brand.grey, fontSize: 15)),
+          Text(tr('بعتنا رمز من 6 أرقام للرقم '), style: TextStyle(color: Brand.grey, fontSize: 15)),
           Text(_sentTo!, textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w800)),
-          TextButton(onPressed: () => setState(() => _sentTo = null), child: const Text('تغيير')),
+          TextButton(onPressed: () => setState(() => _sentTo = null), child: Text(tr('تغيير'))),
         ]),
         const SizedBox(height: 24),
         _CodeBoxes(controller: _code, onChanged: (v) {
@@ -455,26 +455,26 @@ class _LoginFlowState extends State<LoginFlow> {
         const SizedBox(height: 22),
         Center(
           child: _wait > 0
-              ? Text('بتقدر تطلب رمز جديد بعد 00:${_wait.toString().padLeft(2, '0')}',
+              ? Text(tr('بتقدر تطلب رمز جديد بعد 00:{0}', [_wait.toString().padLeft(2, '0')]),
                   style: const TextStyle(color: Brand.grey))
               : TextButton.icon(
                   icon: const Icon(Icons.refresh),
                   onPressed: _busy ? null : _send,
-                  label: const Text('ما وصلني؟ ابعت الرمز مرة ثانية', style: TextStyle(fontWeight: FontWeight.w700)),
+                  label: Text(tr('ما وصلني؟ ابعت الرمز مرة ثانية'), style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
         ),
         const SizedBox(height: 16),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), shape: const StadiumBorder()),
           onPressed: _code.text.length == 6 && !_busy ? _verify : null,
-          child: const Text('تأكيد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          child: Text(tr('تأكيد'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         ),
         if (demo) ...[
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(12)),
-            child: const Text('نسخة تجريبية: الرمز هو 123456'),
+            child: Text(tr('نسخة تجريبية: الرمز هو 123456')),
           ),
         ],
       ]);
@@ -555,22 +555,22 @@ Future<void> askNameIfMissing(BuildContext context) async {
     builder: (ctx) => Padding(
       padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.viewInsetsOf(ctx).bottom + 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('أهلًا فيك 👋 شو اسمك؟', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(tr('أهلًا فيك 👋 شو اسمك؟'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        const Text('عشان الكابتن والمتجر يعرفوا لمين الطلب', style: TextStyle(color: Brand.grey)),
+        Text(tr('عشان الكابتن والمتجر يعرفوا لمين الطلب'), style: TextStyle(color: Brand.grey)),
         const SizedBox(height: 16),
         TextField(
           controller: name,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+          decoration: InputDecoration(labelText: tr('الاسم الكامل')),
           onSubmitted: (_) => Navigator.pop(ctx, true),
         ),
         const SizedBox(height: 16),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('يلا'),
+          child: Text(tr('يلا')),
         ),
       ]),
     ),
@@ -606,7 +606,7 @@ class GuestPrompt extends StatelessWidget {
             style: FilledButton.styleFrom(
                 shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14)),
             onPressed: () => requireLogin(context),
-            child: const Text('سجّل دخول', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('سجّل دخول'), style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ]),
       ),
