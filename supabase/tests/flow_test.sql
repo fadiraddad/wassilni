@@ -759,6 +759,18 @@ update orders set status = 'cancelled' where id = (select id from t where k = 'o
 delete from store_hours where store_id = :store1;
 update stores set hours_enabled = false, scheduled_orders_enabled = false where id = :store1;
 
+-- ---------- admin deletes a product ----------
+select pg_temp.as_user(:admin);
+delete from products where store_id = :store1 and name = 'بطاطا مقلية';
+reset role;
+select pg_temp.check(not exists (select 1 from products where store_id = :store1 and name = 'بطاطا مقلية'), 'admin deletes a product');
+select pg_temp.check((select count(*) > 0 from order_items where product_name = 'بطاطا مقلية' and product_id is null),
+                     'past orders keep the deleted product''s name and price');
+select pg_temp.as_user(:owner1);
+delete from products where store_id = :store1;
+reset role;
+select pg_temp.check((select count(*) > 0 from products where store_id = :store1), 'a store cannot delete products');
+
 -- ---------- customer notifications in the customer's language ----------
 select pg_temp.as_user(:customer);
 select public.set_my_language('he');

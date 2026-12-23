@@ -1542,6 +1542,13 @@ class DemoBackend extends Backend {
   }
 
   @override
+  Future<void> deleteProduct(String productId) async {
+    _requireAdmin();
+    _products.removeWhere((p) => p.id == productId);
+    notifyListeners();
+  }
+
+  @override
   Future<Product> saveProduct(Product product) async {
     _requireAdmin();
     if (product.name.trim().isEmpty) throw AppException('اسم المنتج مطلوب');

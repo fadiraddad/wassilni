@@ -513,6 +513,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     final picked = {...?p?.addonIds};
     var imageUrl = p?.imageUrl;
     var uploading = false;
+    var deleteAsked = false;
     final b0 = context.backend;
     final ok = await showDialog<bool>(
       context: context,
@@ -635,6 +636,16 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
               ),
             ),
             actions: [
+              if (p != null)
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: Brand.danger),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('حذف المنتج'),
+                  onPressed: () {
+                    deleteAsked = true;
+                    Navigator.pop(ctx, false);
+                  },
+                ),
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
               FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ ونشر')),
             ],
@@ -642,6 +653,14 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
         },
       ),
     );
+    if (deleteAsked && p != null && context.mounted) {
+      final sure = await confirm(context, 'حذف «${p.name}»؟',
+          body: 'بيختفي من التطبيق نهائيًا. الطلبات القديمة بتضل محفوظة باسمه وسعره.', ok: 'حذف', danger: true);
+      if (sure && context.mounted) {
+        await runAction(context, () => context.backend.deleteProduct(p.id), success: 'تم حذف المنتج');
+      }
+      return;
+    }
     if (ok != true || !context.mounted) return;
     final sizes = <ProductSize>[];
     for (final c in codes) {

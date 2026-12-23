@@ -703,6 +703,12 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       });
 
   @override
+  Future<void> deleteProduct(String productId) => _act(() async {
+        final gone = await _db.from('products').delete().eq('id', productId).select('id');
+        if (gone.isEmpty) throw AppException('ما قدرنا نحذف المنتج');
+      });
+
+  @override
   Future<String> uploadProductImage(String storeId, Uint8List bytes, {String contentType = 'image/jpeg'}) => _run(() async {
         final ext = switch (contentType) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
         final path = '$storeId/${DateTime.now().millisecondsSinceEpoch}.$ext';
