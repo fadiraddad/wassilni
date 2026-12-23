@@ -2010,3 +2010,89 @@ class StoreDeliveryOffer {
       );
   Map<String, dynamic> toJson() => {'store_id': storeId, 'kind': kind, 'min_order': minOrder, 'funded_by': fundedBy};
 }
+
+/// «ادعُ صاحبك»: what the friend and the inviter get (set by the admin).
+class ReferralProgram {
+  final bool enabled;
+  final Coupon friend; // reward shape only (kind, value, maxDiscount, minOrder)
+  final Coupon inviter;
+  final int validDays;
+  const ReferralProgram({
+    this.enabled = false,
+    this.friend = const Coupon(code: '', kind: 'amount', value: 10),
+    this.inviter = const Coupon(code: '', kind: 'amount', value: 10),
+    this.validDays = 30,
+  });
+  factory ReferralProgram.fromJson(Map<String, dynamic> j) => ReferralProgram(
+        enabled: j['enabled'] ?? false,
+        friend: Coupon(
+          code: '',
+          kind: j['friend_kind'] ?? 'amount',
+          value: _d(j['friend_value'] ?? 0),
+          maxDiscount: _dn(j['friend_max']),
+          minOrder: _d(j['friend_min_order'] ?? 0),
+        ),
+        inviter: Coupon(
+          code: '',
+          kind: j['inviter_kind'] ?? 'amount',
+          value: _d(j['inviter_value'] ?? 0),
+          maxDiscount: _dn(j['inviter_max']),
+          minOrder: _d(j['inviter_min_order'] ?? 0),
+        ),
+        validDays: j['valid_days'] ?? 30,
+      );
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'friend_kind': friend.kind,
+        'friend_value': friend.kind == 'free_delivery' ? 0 : friend.value,
+        'friend_max': friend.kind == 'percent' ? friend.maxDiscount : null,
+        'friend_min_order': friend.minOrder,
+        'inviter_kind': inviter.kind,
+        'inviter_value': inviter.kind == 'free_delivery' ? 0 : inviter.value,
+        'inviter_max': inviter.kind == 'percent' ? inviter.maxDiscount : null,
+        'inviter_min_order': inviter.minOrder,
+        'valid_days': validDays,
+      };
+  ReferralProgram copyWith({bool? enabled, Coupon? friend, Coupon? inviter, int? validDays}) => ReferralProgram(
+        enabled: enabled ?? this.enabled,
+        friend: friend ?? this.friend,
+        inviter: inviter ?? this.inviter,
+        validDays: validDays ?? this.validDays,
+      );
+}
+
+/// A gift coupon that belongs to one customer.
+class GiftCoupon {
+  final String code;
+  final String? title;
+  final Coupon shape;
+  final DateTime? endsAt;
+  final bool used;
+  const GiftCoupon({required this.code, this.title, required this.shape, this.endsAt, this.used = false});
+  bool get expired => endsAt != null && endsAt!.isBefore(DateTime.now());
+  bool get usable => !used && !expired;
+  factory GiftCoupon.fromJson(Map<String, dynamic> j) => GiftCoupon(
+        code: j['code'],
+        title: j['title'],
+        shape: Coupon.fromJson({...j, 'id': ''}),
+        endsAt: _dt(j['ends_at']),
+        used: j['used'] ?? false,
+      );
+}
+
+/// The customer's invite code, how many friends joined, and their gifts.
+class MyReferral {
+  final String code;
+  final int invited;
+  final int rewarded;
+  final bool canRedeem; // new customer who hasn't used a friend's code yet
+  final List<GiftCoupon> coupons;
+  const MyReferral({required this.code, this.invited = 0, this.rewarded = 0, this.canRedeem = false, this.coupons = const []});
+  factory MyReferral.fromJson(Map<String, dynamic> j) => MyReferral(
+        code: j['code'],
+        invited: (j['invited'] as num?)?.toInt() ?? 0,
+        rewarded: (j['rewarded'] as num?)?.toInt() ?? 0,
+        canRedeem: j['can_redeem'] ?? false,
+        coupons: [for (final c in (j['coupons'] as List? ?? const [])) GiftCoupon.fromJson(Map<String, dynamic>.from(c))],
+      );
+}

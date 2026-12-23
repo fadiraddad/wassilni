@@ -624,3 +624,33 @@ arabic,hebrew,english
 موافق، كمّل بدونهم,"מאשר, להמשיך בלעדיהם","OK, continue without them"
 المتجر ما بيقدر يجهّزه كامل، فبينلغى الطلب كله.,"החנות לא יכולה להכין אותה במלואה, ולכן כל ההזמנה תבוטל.","The store can't make all of it, so the whole order will be cancelled."
 ألغِ الطلب,בטל את ההזמנה,Cancel order
+{0} على طلب من {1} وأكثر,{0} בהזמנה מ־{1} ומעלה,{0} on orders of {1} or more
+ابعته لصاحبك على واتساب,שלח לחבר בוואטסאפ,Send it to a friend on WhatsApp
+ادعُ صاحبك,הזמן חבר,Invite a friend
+ادعُ صاحبك وخذوا هدايا,הזמינו חבר וקבלו מתנות,"Invite a friend, you both get gifts"
+استعمل الكود {0} بصفحة الدفع على أول طلب.,השתמש בקוד {0} בעמוד התשלום בהזמנה הראשונה.,Use the code {0} at checkout on your first order.
+استعملتها,מומש,Used
+استعمله,הפעל,Use it
+اكتب الكود,הקלד את הקוד,Type the code
+الصق الكود بخانة «عندك كود خصم؟» بصفحة الدفع.,הדבק את הקוד בשדה «יש לך קוד הנחה?» בעמוד התשלום.,Paste the code in «Have a discount code?» at checkout.
+الكود {0} · لحد {1},קוד {0} · עד {1},Code {0} · until {1}
+انتهت,פג תוקף,Expired
+تم نسخ الكود,הקוד הועתק,Code copied
+تم نسخ الكود، الصقه بصفحة الدفع,"הקוד הועתק, הדבק אותו בעמוד התשלום","Code copied, paste it at checkout"
+انسخنا الرسالة، الصقها لصاحبك,"ההודעה הועתקה, הדבק אותה לחבר","Message copied, paste it to your friend"
+تمام,מעולה,OK
+جرّب {0} للتوصيل! استعمل كودي {1} وبتاخد {2} على أول طلب.,נסה את {0} למשלוחים! השתמש בקוד שלי {1} ותקבל {2} בהזמנה הראשונה.,Try {0} for delivery! Use my code {1} and get {2} on your first order.
+دعوة الأصحاب مش متاحة هلأ,הזמנת חברים לא זמינה כרגע,Inviting friends is not available right now
+سجّل بكودك {0}، و{1} منهم عملوا أول طلب,"{0} נרשמו עם הקוד שלך, ו־{1} מהם ביצעו הזמנה ראשונה","{0} joined with your code, {1} of them made a first order"
+صاحبك بياخد {0} على أول طلب، وإنت بتاخد {1} لما يوصله طلبه.,"החבר שלך מקבל {0} בהזמנה הראשונה, ואתה מקבל {1} כשההזמנה שלו מגיעה.","Your friend gets {0} on their first order, and you get {1} when it arrives."
+عندك كود من صاحبك؟,יש לך קוד מחבר?,Got a code from a friend?
+كودك,הקוד שלך,Your code
+لسا ما حدا سجّل بكودك,עדיין אף אחד לא נרשם עם הקוד שלך,Nobody has joined with your code yet
+للزبائن الجدد قبل أول طلب، ومرة وحدة بس.,"ללקוחות חדשים לפני ההזמנה הראשונה, פעם אחת בלבד.","For new customers before their first order, once only."
+نسخ الكود,העתק קוד,Copy code
+هداياك,המתנות שלך,Your gifts
+وصلتك هدية! 🎁,קיבלת מתנה! 🎁,You got a gift! 🎁
+دعوة الأصحاب غير متاحة حاليًا,הזמנת חברים לא זמינה כרגע,Inviting friends is not available right now
+ما بتقدر تستعمل كودك,אי אפשר להשתמש בקוד שלך,You can’t use your own code
+استعملت كود صاحب من قبل,כבר השתמשת בקוד של חבר,You already used a friend’s code
+كود الصاحب للزبائن الجدد قبل أول طلب,קוד חבר מיועד ללקוחות חדשים לפני ההזמנה הראשונה,A friend’s code is for new customers before their first order

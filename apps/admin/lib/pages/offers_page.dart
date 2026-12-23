@@ -4,6 +4,7 @@ import 'package:wassilni_core/wassilni_core.dart';
 import '../shell.dart';
 import 'banners_section.dart';
 import 'coupons_section.dart';
+import 'referral_section.dart';
 
 class OffersPage extends StatelessWidget {
   const OffersPage({super.key});
@@ -47,6 +48,8 @@ class OffersPage extends StatelessWidget {
             const BannersSection(),
             const SizedBox(height: 20),
             const CouponsSection(),
+            const SizedBox(height: 20),
+            const ReferralSection(),
             const SizedBox(height: 20),
             Text('بانتظار الموافقة (${pending.length})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),

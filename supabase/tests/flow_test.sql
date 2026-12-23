@@ -1023,6 +1023,74 @@ select public.admin_receive_courier_cash(:cap2, public.local_day(), 30);
 reset role;
 select pg_temp.check((select coalesce(sum(amount), 0) from ledger_entries where party_type = 'courier' and party_id = :cap2)
                      = (select bal from cap2_before) - 20, 'returned 30 of a 50 float: he owes 20 more');
+-- ---------- invite a friend ----------
+select pg_temp.as_user(:admin);
+update referral_program set enabled = true, friend_kind = 'percent', friend_value = 20, friend_max = 15,
+                            inviter_kind = 'amount', inviter_value = 10, valid_days = 30;
+reset role;
+select pg_temp.as_user(:customer);
+select public.my_referral()->>'code' as ref_code \gset
+select pg_temp.check(:'ref_code' ~ '^[A-Z0-9]{6}$', 'customer gets a 6-letter invite code');
+select pg_temp.check(public.my_referral()->>'code' = :'ref_code', 'the code stays the same');
+select pg_temp.check(not (public.my_referral()->>'can_redeem')::boolean, 'a customer with orders cannot use a friend code');
+reset role;
+insert into auth.users(id, phone) values ('00000000-0000-0000-0000-000000000099', '970590000099');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000099');
+select pg_temp.check((public.my_referral()->>'can_redeem')::boolean, 'new customer can use a friend code');
+select public.redeem_referral(lower(:'ref_code'))->>'code' as gift_code \gset
+select pg_temp.check(:'gift_code' like 'GIFT-%', 'friend code accepted, gift coupon made');
+do $$ begin
+  perform public.redeem_referral((select referral_code from profiles where id = '00000000-0000-0000-0000-000000000002'));
+  raise exception 'FAILED: friend code used twice';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  a friend code works once';
+end $$;
+-- general coupons are switched off here; the personal gift still works
+select pg_temp.check((public.check_coupon(:'gift_code', :store2, 100, 10)->>'discount')::numeric = 15,
+                     'gift: 20% of 100 capped at 15 ₪, even with general coupons off');
+select pg_temp.check(jsonb_array_length(public.my_referral()->'coupons') = 1, 'the new customer sees the gift');
+reset role;
+select pg_temp.as_user(:customer);
+select pg_temp.check((public.check_coupon(:'gift_code', :store2, 100, 10)->>'ok')::boolean = false,
+                     'someone else cannot use a personal gift');
+select pg_temp.check((select count(*) from coupons where code = :'gift_code') = 0, 'and cannot see it');
+do $$ begin
+  perform public.redeem_referral('ZZZZZZ');
+  raise exception 'FAILED: wrong code accepted';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  unknown friend code refused';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000099');
+insert into t select 'ref1', (public.place_order(:store2,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 4, 'size', 'كبير')),
+  'pickup', null, 'سامي', '+970590000099', 'cash', null, null, :'gift_code')).id;
+select pg_temp.check((select coupon_discount > 0 from orders where id = (select id from t where k = 'ref1')), 'gift used on the first order');
+reset role;
+select pg_temp.check((select count(*) from coupons where owner_id = :customer) = 0, 'no inviter gift before delivery');
+select pg_temp.as_user(:owner2);
+select public.store_accept_order((select id from t where k = 'ref1'), 10);
+select public.store_mark_collected((select id from t where k = 'ref1'));
+reset role;
+select pg_temp.check((select count(*) from coupons where owner_id = :customer and kind = 'amount' and value = 10) = 1,
+                     'first order done: the inviter gets 10 ₪');
+select pg_temp.check((select count(*) from notifications where user_id = :customer and data->>'type' = 'referral_reward') = 1,
+                     'the inviter is told');
+select pg_temp.as_user(:customer);
+select pg_temp.check((select (r->>'invited')::int = 1 and (r->>'rewarded')::int = 1 from public.my_referral() r),
+                     'inviter sees 1 invited, 1 rewarded');
+reset role;
+update orders set status = 'delivered' where id = (select id from t where k = 'ref1');
+select pg_temp.check((select count(*) from coupons where owner_id = :customer) = 1, 'the inviter is rewarded once');
+select pg_temp.as_user(:customer);
+do $$ begin
+  update referral_program set enabled = false;
+  if (select enabled from referral_program) = false then raise exception 'FAILED: customer changed the program'; end if;
+  raise notice 'ok  customers cannot change the program';
+end $$;
+reset role;
 
 \o
 \echo ALL TESTS PASSED

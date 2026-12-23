@@ -812,7 +812,7 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
 
   @override
   Future<List<Coupon>> adminCoupons() => _run(() async =>
-      (await _db.from('coupons').select('*, orders(count)').order('created_at', ascending: false))
+      (await _db.from('coupons').select('*, orders(count)').isFilter('owner_id', null).order('created_at', ascending: false))
           .map(Coupon.fromJson)
           .toList());
 
@@ -823,6 +823,30 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
 
   @override
   Future<void> deleteCoupon(String id) => _act(() => _db.from('coupons').delete().eq('id', id));
+
+  @override
+  Future<ReferralProgram> referralProgram() =>
+      _run(() async => ReferralProgram.fromJson(await _db.from('referral_program').select().single()));
+
+  @override
+  Future<void> saveReferralProgram(ReferralProgram p) =>
+      _act(() => _db.from('referral_program').update(p.toJson()).eq('id', true));
+
+  @override
+  Future<({int invited, int rewarded})> referralStats() => _run(() async {
+        final rows = await _db.from('referrals').select('rewarded_at');
+        return (invited: rows.length, rewarded: rows.where((r) => r['rewarded_at'] != null).length);
+      });
+
+  @override
+  Future<MyReferral> myReferral() =>
+      _run(() async => MyReferral.fromJson(Map<String, dynamic>.from(await _db.rpc('my_referral') as Map)));
+
+  @override
+  Future<String> redeemReferral(String code) => _act(() async {
+        final r = await _db.rpc('redeem_referral', params: {'p_code': code.trim()});
+        return (r as Map)['code'] as String;
+      });
 
   @override
   Future<void> saveDeliveryOffer(String storeId, StoreDeliveryOffer? offer) => _act(() => offer == null

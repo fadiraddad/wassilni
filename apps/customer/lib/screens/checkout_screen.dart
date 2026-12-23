@@ -31,6 +31,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _couponBasis; // the cart it was checked on
   String? _couponError;
   bool _couponBusy = false;
+  bool _hasGift = false; // a personal gift code works even when general coupons are off
 
   Future<void> _applyCoupon(String storeId, double products, double fee, String basis) async {
     final code = _couponCtl.text.trim();
@@ -60,6 +61,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final u = BackendScope.read(context).currentUser;
     _name.text = u?.name ?? '';
     _phone.text = u?.phone ?? '';
+    if (u != null) {
+      BackendScope.read(context).myReferral().then((r) {
+        if (mounted && r.coupons.any((g) => g.usable)) setState(() => _hasGift = true);
+      }).catchError((_) {});
+    }
   }
 
   Future<void> _checkCart(Backend b) async {
@@ -261,7 +267,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           : tr('الدفع أونلاين بالبطاقة •••• {0}', [savedCards.value.firstWhere((c) => c.id == defaultCardId.value).last4])),
                       subtitle: Text(tr('قريبًا')),
                     ),
-                  if (settings.couponsEnabled) ...[
+                  if (settings.couponsEnabled || _hasGift) ...[
                     const SizedBox(height: 12),
                     Text(tr('عندك كود خصم؟'), style: TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
