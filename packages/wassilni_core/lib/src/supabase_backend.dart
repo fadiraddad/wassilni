@@ -963,6 +963,26 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
             'p_notes': notes,
           }));
 
+  @override
+  Future<List<CourierCash>> courierCash(DateTime day) => _run(() async {
+        final rows = await _db.rpc('admin_courier_cash', params: {'p_day': _date(day)}) as List;
+        return rows.map((r) => CourierCash.fromJson(Map<String, dynamic>.from(r))).toList();
+      });
+
+  @override
+  Future<void> giveCourierFloat(String courierId, double amount, {String? notes}) => _act(() => _db.rpc('admin_give_float',
+      params: {'p_courier': courierId, 'p_amount': amount, 'p_notes': notes}));
+
+  @override
+  Future<void> receiveCourierCash(String courierId, DateTime day, double amount, {String method = 'cash', String? notes}) =>
+      _act(() => _db.rpc('admin_receive_courier_cash', params: {
+            'p_courier': courierId,
+            'p_day': _date(day),
+            'p_amount': amount,
+            'p_method': method,
+            'p_notes': notes,
+          }));
+
 
   // ---------------- admin: phase 2 ----------------
   @override
@@ -1215,6 +1235,10 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
   @override
   Future<CourierWallet> courierWallet() =>
       _run(() async => CourierWallet.fromJson(Map<String, dynamic>.from(await _db.rpc('courier_wallet'))));
+
+  @override
+  Future<CourierCash> courierMyCash() =>
+      _run(() async => CourierCash.fromJson(Map<String, dynamic>.from(await _db.rpc('courier_my_cash'))));
 
   @override
   void dispose() {

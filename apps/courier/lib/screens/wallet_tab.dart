@@ -43,6 +43,8 @@ class WalletTab extends StatelessWidget {
               ]),
             ]),
           ),
+          const SizedBox(height: 12),
+          const _TodayCash(),
           const SizedBox(height: 6),
           const Padding(
             padding: EdgeInsets.all(6),
@@ -84,6 +86,55 @@ class WalletTab extends StatelessWidget {
             ),
           ],
         ]);
+      },
+    );
+  }
+}
+
+/// «كاش اليوم»: the float from the admin, cash collected and paid, and what to hand over.
+class _TodayCash extends StatelessWidget {
+  const _TodayCash();
+
+  @override
+  Widget build(BuildContext context) {
+    return Live<CourierCash>(
+      load: (b) => b.courierMyCash(),
+      builder: (context, c) {
+        if (c.floatAmount == 0 && c.collected == 0 && c.paidToStores == 0) return const SizedBox.shrink();
+        Widget line(String label, double v, {Color? color, bool bold = false}) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Expanded(child: Text(label, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500))),
+                Text(L.money(v), style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.w700, color: color)),
+              ]),
+            );
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Row(children: [
+                Icon(Icons.account_balance_wallet_outlined, color: Brand.orange),
+                SizedBox(width: 8),
+                Text('كاش اليوم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ]),
+              const SizedBox(height: 8),
+              line('العهدة من الإدارة', c.floatAmount),
+              line('قبضت من الزبائن', c.collected, color: Brand.success),
+              line('دفعت للمتاجر', c.paidToStores, color: Brand.danger),
+              const Divider(),
+              line('المفروض معك الآن', c.inHand, bold: true),
+              line('حصتك من التوصيل', c.courierShare),
+              line(c.received ? 'سلّمت للإدارة' : 'بتسلّم للإدارة آخر اليوم', c.received ? (c.receivedAmount ?? 0) : c.toHandOver,
+                  bold: true, color: Brand.orange),
+              if (c.openOrders > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('معك ${c.openOrders} طلب لسا ما سلّمته.',
+                      style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+                ),
+            ]),
+          ),
+        );
       },
     );
   }
