@@ -136,6 +136,9 @@ abstract class Backend extends ChangeNotifier {
   Future<void> reorderCategories(List<String> idsInOrder);
   Future<List<Product>> adminProducts({String? storeId, String? approvalStatus});
   Future<Product> saveProduct(Product product);
+
+  /// Removes a product for good (past orders keep its name and price).
+  Future<void> deleteProduct(String productId);
   /// Sizes (empty = one price) and the add-ons offered with this product.
   Future<void> saveProductOptions(String productId, List<ProductSize> sizes, List<String> addonIds);
 
