@@ -196,6 +196,13 @@ abstract class Backend extends ChangeNotifier {
       {required String partyType, required String partyId, required DateTime from, required DateTime to,
       required double amount, required String method, String? notes});
 
+  /// Captains' cash for one day (float, collected, paid to stores, to hand over).
+  Future<List<CourierCash>> courierCash(DateTime day);
+  /// Records today's float («عهدة») for a captain (replaces an earlier one today).
+  Future<void> giveCourierFloat(String courierId, double amount, {String? notes});
+  /// Records the cash a captain handed over for [day]; above the float it settles his balance.
+  Future<void> receiveCourierCash(String courierId, DateTime day, double amount, {String method = 'cash', String? notes});
+
   // ---------------- admin: phase 2 ----------------
   Future<List<StaffMember>> staff();
   Future<void> setStaff({required String phone, required String name, required List<String> permissions});
@@ -264,4 +271,6 @@ abstract class Backend extends ChangeNotifier {
   Future<void> courierDeliver(String orderId);
   Future<void> courierReportIssue(String orderId, String message);
   Future<CourierWallet> courierWallet();
+  /// The captain's own cash sheet for today.
+  Future<CourierCash> courierMyCash();
 }
