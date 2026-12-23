@@ -21,7 +21,7 @@ class PrinterSettings {
     this.host,
     this.port = 9100,
     this.paperMm = 58,
-    this.autoPrint = true,
+    this.printWhen = 'arrive',
     this.copies = 1,
   });
 
@@ -32,7 +32,8 @@ class PrinterSettings {
   final String? host;
   final int port;
   final int paperMm; // 58 | 80
-  final bool autoPrint; // print when the order is accepted
+  /// arrive: as soon as a new order reaches the store · accept: after «قبول» · manual: only the «طباعة» button
+  final String printWhen;
   final int copies;
 
   bool get ready => switch (type) {
@@ -56,7 +57,7 @@ class PrinterSettings {
           String? host,
           int? port,
           int? paperMm,
-          bool? autoPrint,
+          String? printWhen,
           int? copies}) =>
       PrinterSettings(
         type: type ?? this.type,
@@ -65,7 +66,7 @@ class PrinterSettings {
         host: host ?? this.host,
         port: port ?? this.port,
         paperMm: paperMm ?? this.paperMm,
-        autoPrint: autoPrint ?? this.autoPrint,
+        printWhen: printWhen ?? this.printWhen,
         copies: copies ?? this.copies,
       );
 
@@ -76,7 +77,7 @@ class PrinterSettings {
         'host': host,
         'port': port,
         'paperMm': paperMm,
-        'autoPrint': autoPrint,
+        'printWhen': printWhen,
         'copies': copies,
       };
 
@@ -87,7 +88,8 @@ class PrinterSettings {
         host: j['host'],
         port: j['port'] ?? 9100,
         paperMm: j['paperMm'] ?? 58,
-        autoPrint: j['autoPrint'] ?? true,
+        // older saves had autoPrint (print on accept)
+        printWhen: j['printWhen'] ?? (j['autoPrint'] == false ? 'manual' : j['autoPrint'] == true ? 'accept' : 'arrive'),
         copies: j['copies'] ?? 1,
       );
 
@@ -104,6 +106,20 @@ class PrinterSettings {
   }
 
   Future<void> save() => DeviceLists.set(_key, [jsonEncode(toJson())]);
+}
+
+/// Orders already printed automatically on this device, so each prints once.
+class PrintedOrders {
+  static const _key = 'receipt_printed_orders';
+
+  /// true the first time for [orderId] (and remembers it), false after that.
+  static Future<bool> claim(String orderId) async {
+    final list = await DeviceLists.get(_key);
+    if (list.contains(orderId)) return false;
+    final next = [...list, orderId];
+    await DeviceLists.set(_key, next.length > 300 ? next.sublist(next.length - 300) : next);
+    return true;
+  }
 }
 
 /// Bluetooth is only on the phone / tablet apps (not the web demo).

@@ -189,7 +189,7 @@
   - Bluetooth: any paired ESC/POS receipt printer. The printer inside Sunmi-type POS machines shows up as the paired device «InnerPrinter», so it is the same path.
   - Wi-Fi / network: printer IP, port 9100.
   - طباعة التلفون: the phone's own print dialog, for any printer added there (also the web).
-  - Paper 58 or 80 mm, number of copies, and «اطبع لحاله لما أقبل الطلب» (on by default).
+  - Paper 58 or 80 mm, number of copies, and when it prints by itself: «أول ما يوصل الطلب» (default, Obada 2026-12-23), «لما أقبل الطلب» (with the prep time) or only from the «طباعة» button. Each order prints by itself once per device.
 - The receipt is drawn as a picture (receipt printers have no Arabic letters) and sent as an ESC/POS raster image, so Arabic always prints right.
-- Prints automatically after accepting (with the prep time), and from a «طباعة» button on the order card and the order sheet.
+- Prints by itself as chosen above (new orders are caught by the same watcher as the new-order sound, so the app must be open), and from a «طباعة» button on the order card and the order sheet.
 - Receipt: store name, order number, delivery / pickup, scheduled time, customer name, prep time and ready time, items with size, add-ons and notes, products total, discount, payment method, customer notes. No phone numbers or address.

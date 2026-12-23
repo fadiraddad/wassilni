@@ -168,13 +168,23 @@ class _PrinterScreenState extends State<PrinterScreen> {
                   onSelectionChanged: (v) => _set(s.copyWith(paperMm: v.first)),
                 ),
                 const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: s.autoPrint,
-                  onChanged: (v) => _set(s.copyWith(autoPrint: v)),
-                  title: const Text('اطبع لحاله لما أقبل الطلب'),
-                  subtitle: const Text('وبتقدر تطبع أي طلب كمان من زر «طباعة»'),
+                const SizedBox(height: 12),
+                const Text('إيمتى تطبع لحالها؟', style: TextStyle(fontWeight: FontWeight.w800)),
+                RadioGroup<String>(
+                  groupValue: s.printWhen,
+                  onChanged: (v) => _set(s.copyWith(printWhen: v)),
+                  child: const Column(children: [
+                    RadioListTile(
+                      value: 'arrive',
+                      title: Text('أول ما يوصل الطلب'),
+                      subtitle: Text('بتطلع الفاتورة لحالها مع صوت الطلب الجديد. خلّي التطبيق مفتوح.'),
+                    ),
+                    RadioListTile(value: 'accept', title: Text('لما أقبل الطلب'), subtitle: Text('وبتطلع عليها مدة التجهيز')),
+                    RadioListTile(value: 'manual', title: Text('بس لما أضغط «طباعة»')),
+                  ]),
                 ),
+                const Text('وبتقدر تطبع أي طلب بأي وقت من زر «طباعة».', style: TextStyle(color: Brand.grey, fontSize: 12)),
+                const SizedBox(height: 8),
                 Row(children: [
                   const Expanded(child: Text('عدد النسخ', style: TextStyle(fontWeight: FontWeight.w700))),
                   IconButton(
@@ -217,11 +227,22 @@ class _PrinterScreenState extends State<PrinterScreen> {
   }
 }
 
-/// Prints the order if this device has auto print on. Errors show as a message.
+/// After «قبول»: prints when this device prints on accept. Errors show as a message.
 Future<void> autoPrintReceipt(BuildContext context, Order o) async {
   final s = await PrinterSettings.load();
-  if (!s.ready || !s.autoPrint) return;
-  if (!context.mounted) return;
+  if (!s.ready || s.printWhen != 'accept') return;
+  if (!await PrintedOrders.claim('${o.id}:accept') || !context.mounted) return;
+  await printNow(context, o, settings: s);
+}
+
+final _arrivalSeen = <String>{}; // this run, checked before any wait
+
+/// A new order reached the store: prints it once when this device prints on arrival.
+Future<void> printOnArrival(BuildContext context, Order o) async {
+  if (!_arrivalSeen.add(o.id)) return;
+  final s = await PrinterSettings.load();
+  if (!s.ready || s.printWhen != 'arrive') return;
+  if (!await PrintedOrders.claim(o.id) || !context.mounted) return;
   await printNow(context, o, settings: s);
 }
 

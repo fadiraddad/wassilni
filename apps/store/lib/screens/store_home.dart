@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../printing/printer_screen.dart';
 import 'account_tab.dart';
 import 'history_tab.dart';
 import 'menu_tab.dart';
@@ -67,6 +70,9 @@ class _StoreShellState extends State<_StoreShell> {
       final list = await _b!.storeOrders(store.id);
       final pending = list.where((o) => o.status == 'pending_store').map((o) => o.id).toSet();
       final fresh = pending.difference(_known);
+      // the receipt printer, when this device prints new orders as they arrive
+      final toPrint = list.where((o) => fresh.contains(o.id) && o.items.isNotEmpty).toList();
+      if (toPrint.isNotEmpty) unawaited(_printArrived(toPrint));
       if (fresh.isNotEmpty) {
         _muted = false;
         HapticFeedback.heavyImpact();
@@ -81,6 +87,14 @@ class _StoreShellState extends State<_StoreShell> {
       }
       _known = pending;
     } catch (_) {}
+  }
+
+  /// One after the other, so each order prints once.
+  Future<void> _printArrived(List<Order> orders) async {
+    for (final o in orders) {
+      if (!mounted) return;
+      await printOnArrival(context, o);
+    }
   }
 
   Future<void> _enableSound() async {
