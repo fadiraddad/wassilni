@@ -997,5 +997,59 @@ select pg_temp.check((select count(*) from admin_alerts where type = 'store_no_o
                      'order to a store without an owner: admin alerted');
 update stores set owner_id = :owner2 where id = :store2;
 
+-- ---------- captain cash float («عهدة») and the daily cash sheet ----------
+create temp table cash_before as
+  select coalesce(sum(amount), 0) as bal from ledger_entries where party_type = 'courier' and party_id = :cap1;
+select pg_temp.as_user(:admin);
+select public.admin_give_float(:cap1, 100, 'عهدة الصبح');
+create temp table cash_row as
+  select r from public.admin_courier_cash() r where r->>'courier_id' = :cap1;
+reset role;
+select pg_temp.check((select (r->>'float_amount')::numeric = 100 from cash_row), 'float recorded for today');
+select pg_temp.check((select (r->>'in_hand')::numeric = 100 + (r->>'collected')::numeric - (r->>'paid_to_stores')::numeric
+                             and (r->>'to_hand_over')::numeric = (r->>'in_hand')::numeric - (r->>'courier_share')::numeric
+                      from cash_row), 'in hand = float + collected - paid; hands over all but his share');
+select pg_temp.check((select (r->>'collected')::numeric > 0 and (r->>'paid_to_stores')::numeric > 0 from cash_row),
+                     'today''s cash orders counted (collected and paid to stores)');
+select pg_temp.check((select data->>'type' = 'courier_float' from notifications where user_id = :cap1
+                      order by created_at desc limit 1), 'captain notified about the float');
+select pg_temp.as_user(:cap1);
+select pg_temp.check((select (public.courier_my_cash()->>'float_amount')::numeric = 100
+                             and public.courier_my_cash() ? 'to_hand_over' and not public.courier_my_cash() ? 'phone'),
+                     'captain sees his own cash sheet');
+do $$ begin
+  perform public.admin_give_float('00000000-0000-0000-0000-000000000021', 1000);
+  raise exception 'FAILED: captain gave himself a float';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  only the admin team records a float (%)', sqlerrm;
+end $$;
+reset role;
+select pg_temp.as_user(:admin);
+select public.admin_receive_courier_cash(:cap1, public.local_day(), (select (r->>'to_hand_over')::numeric from cash_row), 'cash');
+reset role;
+select pg_temp.check((select coalesce(sum(amount), 0) from ledger_entries where party_type = 'courier' and party_id = :cap1)
+                     = (select bal from cash_before) + (select (r->>'to_hand_over')::numeric - 100 from cash_row),
+                     'cash above the float is settled against his balance');
+select pg_temp.check((select received_at is not null from courier_floats where courier_id = :cap1 and day = public.local_day()),
+                     'float closed for the day');
+select pg_temp.as_user(:admin);
+do $$ begin
+  perform public.admin_receive_courier_cash('00000000-0000-0000-0000-000000000021', public.local_day(), 5);
+  raise exception 'FAILED: received twice';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  cash is received once per day (%)', sqlerrm;
+end $$;
+-- a shortfall below the float becomes a debt on the captain's balance
+select public.admin_give_float(:cap2, 50);
+create temp table cap2_before as
+  select coalesce(sum(amount), 0) as bal from ledger_entries where party_type = 'courier' and party_id = :cap2;
+create temp table cap2_row as select r from public.admin_courier_cash() r where r->>'courier_id' = :cap2;
+select public.admin_receive_courier_cash(:cap2, public.local_day(), 30);
+reset role;
+select pg_temp.check((select coalesce(sum(amount), 0) from ledger_entries where party_type = 'courier' and party_id = :cap2)
+                     = (select bal from cap2_before) - 20, 'returned 30 of a 50 float: he owes 20 more');
+
 \o
 \echo ALL TESTS PASSED
