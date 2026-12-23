@@ -1054,6 +1054,10 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       _act(() => _db.rpc('store_reject_order', params: {'p_order_id': orderId, 'p_reason': reason}));
 
   @override
+  Future<void> storeMarkUnavailable(String orderId, List<String> itemIds) =>
+      _act(() => _db.rpc('store_mark_unavailable', params: {'p_order_id': orderId, 'p_item_ids': itemIds}));
+
+  @override
   Future<void> storeUpdatePrep(String orderId, int minutesFromNow) => _act(
       () => _db.rpc('store_update_prep_time', params: {'p_order_id': orderId, 'p_minutes_from_now': minutesFromNow}));
 

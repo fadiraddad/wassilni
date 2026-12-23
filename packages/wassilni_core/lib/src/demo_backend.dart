@@ -953,13 +953,22 @@ class DemoBackend extends Backend {
   Future<void> respondToChange(String requestId, bool approve) async {
     final e = _changeRequests.entries.firstWhere((e) => e.value.id == requestId);
     final o = _orders.firstWhere((o) => o.id == e.key);
-    _changeRequests[e.key] = ChangeRequest(
-        id: e.value.id,
-        description: e.value.description,
-        newTotal: e.value.newTotal,
-        expiresAt: e.value.expiresAt,
-        status: approve ? 'approved' : 'rejected');
+    if (e.value.status != 'pending') throw AppException('انتهت صلاحية هذا التعديل');
+    _changeRequests[e.key] = e.value.withStatus(approve ? 'approved' : 'rejected');
     final prev = _holdPrev.remove(o.id) ?? 'preparing';
+    if (e.value.fromStore) {
+      if (!approve) {
+        _update(o.id, 'cancelled',
+            note: 'الزبون ما بدّه الطلب بدون الأصناف الناقصة', cancelReason: 'الزبون ما بدّه الطلب بدون الأصناف الناقصة');
+        return;
+      }
+      final left = _itemsWithout(o.items, e.value.removedItemIds);
+      final sub = left.fold<double>(0, (a, i) => a + i.unitPrice * i.quantity);
+      final disc = left.fold<double>(0, (a, i) => a + i.unitPrice * i.quantity - i.lineTotal);
+      _replace(_copy(o, items: left, subtotal: sub, discountTotal: disc, total: e.value.newTotal));
+      _update(o.id, prev, note: 'وافق الزبون على الطلب بدون الأصناف الناقصة');
+      return;
+    }
     final back = prev == 'rejected' ? 'pending_store' : prev;
     if (approve && e.value.newTotal != null) {
       _replace(_copy(o,
@@ -970,6 +979,10 @@ class DemoBackend extends Backend {
     _update(o.id, back,
         note: approve ? 'وافق الزبون على التعديل: ${e.value.description}' : 'رفض الزبون التعديل — بقي الطلب كما هو');
   }
+
+  /// Demo order items carry no ids: the store app names them «#index».
+  List<OrderItem> _itemsWithout(List<OrderItem> items, List<String> ids) =>
+      [for (var k = 0; k < items.length; k++) if (!ids.contains(items[k].id ?? '#$k')) items[k]];
 
   @override
   Future<void> rateOrder(String orderId, int courierStars, {int? storeStars, String? comment}) async {
@@ -1170,6 +1183,7 @@ class DemoBackend extends Backend {
           String? feeOverrideReason,
           List<StatusEvent>? history,
           ChangeRequest? pendingChange,
+          List<OrderItem>? items,
           DateTime? scheduledFor,
           bool clearCourier = false,
           bool? rated}) =>
@@ -1220,7 +1234,7 @@ class DemoBackend extends Backend {
         vehicleType: vehicleType ?? o.vehicleType,
         feeOverrideAt: feeOverrideAt ?? o.feeOverrideAt,
         feeOverrideReason: feeOverrideReason ?? o.feeOverrideReason,
-        items: o.items,
+        items: items ?? o.items,
         history: history ?? o.history,
         pendingChange: pendingChange ?? o.pendingChange,
         rated: rated ?? o.rated,
@@ -2235,6 +2249,36 @@ class DemoBackend extends Backend {
     _update(orderId, 'preparing',
         note: at == null ? 'مدة التجهيز $prepMinutes دقيقة' : 'تم تأكيد الطلب المجدول، مدة التجهيز $prepMinutes دقيقة');
     if (at == null) _simulateCourierForStore(orderId);
+  }
+
+  @override
+  Future<void> storeMarkUnavailable(String orderId, List<String> itemIds) async {
+    final o = _storeOrderFor(orderId);
+    if (o.status != 'pending_store' && o.status != 'preparing') throw AppException('لا يمكن تعديل الطلب في هذه المرحلة');
+    if (_changeRequests[orderId]?.status == 'pending') throw AppException('يوجد تعديل بانتظار رد الزبون');
+    final left = _itemsWithout(o.items, itemIds);
+    if (itemIds.isEmpty || left.length != o.items.length - itemIds.length) throw AppException('اختار الأصناف الناقصة');
+    if (left.isEmpty) throw AppException('كل الأصناف ناقصة؟ ارفض الطلب بدل هيك');
+    final gone = [for (var k = 0; k < o.items.length; k++) if (itemIds.contains(o.items[k].id ?? '#$k')) o.items[k]];
+    final desc = 'غير متوفر عند المتجر: ${gone.map((i) => '${i.quantity}× ${i.name}').join('، ')}';
+    final products = left.fold<double>(0, (a, i) => a + i.lineTotal);
+    final req = ChangeRequest(
+        id: _nid('cr'),
+        description: desc,
+        newTotal: products + o.deliveryFee,
+        expiresAt: DateTime.now().add(Duration(minutes: _settings.modifiedOrderTimeoutMinutes)),
+        source: 'store',
+        removedItemIds: itemIds);
+    _changeRequests[orderId] = req;
+    _holdPrev[orderId] = o.status;
+    _update(orderId, 'on_hold', note: 'بانتظار موافقة الزبون: $desc');
+    // the demo customer agrees after a few seconds
+    if (simulate) {
+      Future.delayed(const Duration(seconds: 6), () {
+        final cur = _changeRequests[orderId];
+        if (cur?.id == req.id && cur?.status == 'pending') respondToChange(req.id, true);
+      });
+    }
   }
 
   @override

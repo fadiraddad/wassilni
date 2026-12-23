@@ -701,6 +701,7 @@ class Address {
 }
 
 class OrderItem {
+  final String? id;
   final String? productId;
   final String name;
   final double unitPrice; // size price + add-ons, before discount
@@ -711,7 +712,8 @@ class OrderItem {
   final String? sizeCode;
   final List<({String name, double price})> addons;
   const OrderItem(
-      {this.productId,
+      {this.id,
+      this.productId,
       required this.name,
       required this.unitPrice,
       this.discountPct = 0,
@@ -721,6 +723,7 @@ class OrderItem {
       this.sizeCode,
       this.addons = const []});
   factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
+      id: j['id'],
       productId: j['product_id'],
       name: j['product_name'],
       unitPrice: _d(j['unit_price']),
@@ -757,14 +760,38 @@ class ChangeRequest {
   final double? newTotal;
   final DateTime expiresAt;
   final String status;
+
+  /// admin: the team proposed it · store: the store marked items it doesn't have.
+  final String source;
+
+  /// Store requests: the order items that leave the order if the customer agrees.
+  final List<String> removedItemIds;
   const ChangeRequest(
-      {required this.id, required this.description, this.newTotal, required this.expiresAt, this.status = 'pending'});
+      {required this.id,
+      required this.description,
+      this.newTotal,
+      required this.expiresAt,
+      this.status = 'pending',
+      this.source = 'admin',
+      this.removedItemIds = const []});
+  bool get fromStore => source == 'store';
   factory ChangeRequest.fromJson(Map<String, dynamic> j) => ChangeRequest(
       id: j['id'],
       description: j['description'],
       newTotal: _dn(j['new_total']),
       expiresAt: _dt(j['expires_at'])!,
-      status: j['status'] ?? 'pending');
+      status: j['status'] ?? 'pending',
+      source: j['source'] ?? 'admin',
+      removedItemIds: [for (final x in (j['removed_item_ids'] as List?) ?? const []) x as String]);
+
+  ChangeRequest withStatus(String s) => ChangeRequest(
+      id: id,
+      description: description,
+      newTotal: newTotal,
+      expiresAt: expiresAt,
+      status: s,
+      source: source,
+      removedItemIds: removedItemIds);
 }
 
 /// Order kinds: store_order | store_courier_request | personal_parcel
