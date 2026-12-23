@@ -182,3 +182,10 @@
 - الزبون بيوافق ← الأصناف بتنشال، والإجمالي والعمولة بينحسبوا من جديد، والطلب بيرجع للمتجر وبيوصله إشعار.
 - الزبون بيرفض أو ما بيرد خلال مهلة «الطلب المعدّل» ← الطلب بينلغى (ما بينفع «يكمل زي ما هو» لأنه في صنف ناقص)، والمتجر والكابتن بيوصلهم إشعار.
 - «اقتراح التعديل» من الإدارة ضل زي ما هو.
+
+## Section and banner names in Hebrew and English (2026-12-23)
+
+- Browse sections have optional `name_he` / `name_en`, typed in «الأقسام» in the admin. The customer sees the name in their app language; empty means Arabic. The built-in sections came with a starting translation.
+- Banners carry the ad text inside the picture, so each banner can have an optional Hebrew and English picture (and title). No picture for the language → the Arabic one.
+- Customer search matches a section in any of its three names.
+- Store names, product names and store menu sections stay as the store wrote them.
