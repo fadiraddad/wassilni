@@ -51,7 +51,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.check.outputs.ready == 'true'
         with:
-          version: latest
+          version: 3.7.0   # pinned: "latest" asks the GitHub API and hits its rate limit
       - name: Deploy the push function
         if: steps.check.outputs.ready == 'true'
         env:
