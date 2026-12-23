@@ -1924,6 +1924,78 @@ class DemoBackend extends Backend {
     notifyListeners();
   }
 
+  // Captain cash floats (demo): same sums as courier_cash_rows in the database.
+  final _floats = <String, ({double amount, double? received, DateTime? receivedAt})>{};
+  String _floatKey(String courierId, DateTime d) => '$courierId|${d.year}-${d.month}-${d.day}';
+  bool _sameDay(DateTime? a, DateTime d) => a != null && a.year == d.year && a.month == d.month && a.day == d.day;
+
+  CourierCash _cashFor(Courier c, DateTime day) {
+    final f = _floats[_floatKey(c.id, day)];
+    final done = _orders.where((o) =>
+        o.courierId == c.id && o.paymentMethod == 'cash' && o.status == 'delivered' && _sameDay(o.deliveredAt, day));
+    final collected = _r2(done.fold(0.0, (a, o) => a + o.total));
+    final paid = _r2(done.where((o) => o.kind == 'store_order').fold(0.0, (a, o) => a + o.subtotal - o.discountTotal));
+    final share = _r2(done.fold(0.0, (a, o) => a + (o.courierEarning ?? 0)));
+    final inHand = _r2((f?.amount ?? 0) + collected - paid);
+    return CourierCash(
+        courierId: c.id,
+        name: c.name,
+        phone: c.phone,
+        floatAmount: f?.amount ?? 0,
+        collected: collected,
+        paidToStores: paid,
+        inHand: inHand,
+        courierShare: share,
+        toHandOver: _r2(inHand - share),
+        deliveries: done.length,
+        openOrders: _orders.where((o) => o.courierId == c.id && o.status == 'picked_up').length,
+        receivedAmount: f?.received,
+        receivedAt: f?.receivedAt);
+  }
+
+  @override
+  Future<List<CourierCash>> courierCash(DateTime day) async {
+    _requireAdmin();
+    return _delay([
+      for (final c in _couriers)
+        if (_floats.containsKey(_floatKey(c.id, day)) ||
+            _orders.any((o) => o.courierId == c.id && _sameDay(o.deliveredAt, day)))
+          _cashFor(c, day)
+    ]);
+  }
+
+  @override
+  Future<void> giveCourierFloat(String courierId, double amount, {String? notes}) async {
+    _requireAdmin();
+    final key = _floatKey(courierId, DateTime.now());
+    if (_floats[key]?.receivedAt != null) throw AppException('تم استلام عهدة اليوم من الكابتن، ما بتقدر تعدّلها');
+    if (amount < 0) throw AppException('المبلغ غير صحيح');
+    _floats[key] = (amount: _r2(amount), received: null, receivedAt: null);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> receiveCourierCash(String courierId, DateTime day, double amount,
+      {String method = 'cash', String? notes}) async {
+    _requireAdmin();
+    final key = _floatKey(courierId, day);
+    final f = _floats[key];
+    if (f?.receivedAt != null) throw AppException('تم تسجيل الاستلام لهاليوم من قبل');
+    final extra = _r2(amount - (f?.amount ?? 0));
+    _floats[key] = (amount: f?.amount ?? 0, received: _r2(amount), receivedAt: DateTime.now());
+    if (extra != 0) {
+      _ledger.add((party: 'courier', id: courierId, amount: extra, at: DateTime.now(), type: 'settlement'));
+      _settlements.add((party: 'courier', id: courierId, amount: -extra, at: DateTime.now(), method: method));
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<CourierCash> courierMyCash() async {
+    _requireCourier();
+    return _delay(_cashFor(_me, DateTime.now()));
+  }
+
   // =====================================================================
   // Money (demo): same rules as record_order_finance in the database
   // =====================================================================

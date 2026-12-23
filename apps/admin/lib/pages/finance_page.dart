@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import '../shell.dart';
+import 'courier_cash_section.dart';
 import 'home_page.dart';
 
 class FinancePage extends StatefulWidget {
@@ -66,6 +67,8 @@ class _FinancePageState extends State<FinancePage> {
             ]);
           }),
           const SizedBox(height: 24),
+          const CourierCashSection(),
+          const SizedBox(height: 16),
           _PartyTable(
             title: 'كشف المتاجر',
             partyType: 'store',
@@ -216,6 +219,41 @@ class _PartyTable extends StatelessWidget {
             ),
           ]),
         ),
+        // Phones: one line per party (balance always visible, tap the name for the statement).
+        if (MediaQuery.sizeOf(context).width < 700)
+          Column(children: [
+            for (final r in rows) ...[
+              const Divider(height: 1),
+              ListTile(
+                onTap: () => _statement(context, r),
+                title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('$countLabel: ${r.count} · $amountLabel: ${L.money(r.amount)}'),
+                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(L.money(r.balance.abs()),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: r.balance < 0 ? Brand.danger : r.balance > 0 ? Brand.success : null)),
+                  Text(r.balance < 0 ? 'عليه للمنصة' : r.balance > 0 ? 'له عند المنصة' : 'مسوّى',
+                      style: const TextStyle(fontSize: 11.5, color: Brand.grey)),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                child: Row(children: [
+                  TextButton.icon(
+                      icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                      onPressed: () => _statement(context, r),
+                      label: const Text('كشف حساب')),
+                  if (r.balance != 0)
+                    TextButton.icon(
+                        icon: const Icon(Icons.handshake_outlined, size: 18),
+                        onPressed: () => _settle(context, r),
+                        label: const Text('تسجيل تسوية')),
+                ]),
+              ),
+            ],
+          ])
+        else
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
@@ -229,18 +267,14 @@ class _PartyTable extends StatelessWidget {
             rows: [
               for (final r in rows)
                 DataRow(cells: [
-                  DataCell(Text(r.name)),
+                  DataCell(Text(r.name), onTap: () => _statement(context, r)),
                   DataCell(Text('${r.count}')),
                   DataCell(Text(L.money(r.amount))),
                   DataCell(Text(L.money(r.balance),
                       style: TextStyle(
                           fontWeight: FontWeight.w800, color: r.balance < 0 ? Brand.danger : r.balance > 0 ? Brand.success : null))),
                   DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
-                    TextButton(
-                        onPressed: () => showDialog(
-                            context: context,
-                            builder: (_) => _StatementDialog(partyType: partyType, party: r, from: from, to: to)),
-                        child: const Text('كشف حساب')),
+                    TextButton(onPressed: () => _statement(context, r), child: const Text('كشف حساب')),
                     if (r.balance != 0) TextButton(onPressed: () => _settle(context, r), child: const Text('تسجيل تسوية')),
                   ])),
                 ]),
@@ -250,6 +284,9 @@ class _PartyTable extends StatelessWidget {
       ]),
     );
   }
+
+  void _statement(BuildContext context, PartyBalance r) => showDialog(
+      context: context, builder: (_) => _StatementDialog(partyType: partyType, party: r, from: from, to: to));
 
   Future<void> _settle(BuildContext context, PartyBalance r) async {
     var method = 'cash';

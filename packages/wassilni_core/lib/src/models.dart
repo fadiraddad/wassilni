@@ -1682,6 +1682,54 @@ class CourierToday {
       );
 }
 
+/// A captain's cash for one day: float («عهدة»), cash collected from customers,
+/// cash paid to stores, and what he should hand over (all but his own share).
+class CourierCash {
+  final String courierId;
+  final String name;
+  final String phone;
+  final double floatAmount;
+  final double collected;
+  final double paidToStores;
+  final double inHand;
+  final double courierShare;
+  final double toHandOver;
+  final int deliveries;
+  final int openOrders;
+  final double? receivedAmount;
+  final DateTime? receivedAt;
+  const CourierCash(
+      {this.courierId = '',
+      this.name = '',
+      this.phone = '',
+      this.floatAmount = 0,
+      this.collected = 0,
+      this.paidToStores = 0,
+      this.inHand = 0,
+      this.courierShare = 0,
+      this.toHandOver = 0,
+      this.deliveries = 0,
+      this.openOrders = 0,
+      this.receivedAmount,
+      this.receivedAt});
+  bool get received => receivedAt != null;
+  factory CourierCash.fromJson(Map<String, dynamic> j) => CourierCash(
+        courierId: j['courier_id'] ?? '',
+        name: j['courier_name'] ?? '',
+        phone: j['phone'] ?? '',
+        floatAmount: _d(j['float_amount']),
+        collected: _d(j['collected']),
+        paidToStores: _d(j['paid_to_stores']),
+        inHand: _d(j['in_hand']),
+        courierShare: _d(j['courier_share']),
+        toHandOver: _d(j['to_hand_over']),
+        deliveries: j['deliveries'] ?? 0,
+        openOrders: j['open_orders'] ?? 0,
+        receivedAmount: j['received_amount'] == null ? null : _d(j['received_amount']),
+        receivedAt: j['received_at'] == null ? null : DateTime.parse(j['received_at']).toLocal(),
+      );
+}
+
 /// Captain wallet: balance and daily totals, never order details or percentages.
 class CourierWallet {
   final double balance; // + the platform owes the captain, - the captain owes the platform
