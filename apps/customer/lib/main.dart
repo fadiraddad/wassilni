@@ -92,9 +92,21 @@ class _GateState extends State<_Gate> {
     }
   }
 
+  String? _languageSent; // «user|lang» last saved on the account
+
+  /// Notifications are written in the language saved on the account.
+  void _syncLanguage(Backend b, String? userId) {
+    if (userId == null || b.isDemo) return;
+    final key = '$userId|${AppLang.current.value}';
+    if (key == _languageSent) return;
+    _languageSent = key;
+    unawaited(b.setMyLanguage(AppLang.current.value).catchError((_) => _languageSent = null));
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = BackendScope.of(context).currentUser;
+    _syncLanguage(BackendScope.read(context), user?.id);
     return DemoBanner(
       child: ListenableBuilder(
         listenable: Listenable.merge([Onboarding.seenIntro, Onboarding.guest]),

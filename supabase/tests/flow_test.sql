@@ -759,6 +759,38 @@ update orders set status = 'cancelled' where id = (select id from t where k = 'o
 delete from store_hours where store_id = :store1;
 update stores set hours_enabled = false, scheduled_orders_enabled = false where id = :store1;
 
+-- ---------- customer notifications in the customer's language ----------
+select pg_temp.as_user(:customer);
+select public.set_my_language('he');
+reset role;
+select public.notify_user(:customer, 'الكابتن استلم طلبك', 'طلبك رقم 1042 في الطريق إليك', '{"type":"picked_up","sound":""}');
+select pg_temp.check((select title = 'השליח אסף את ההזמנה שלך' and body = 'ההזמנה שלך מס׳ 1042 בדרך אליך'
+                             and data->>'type' = 'picked_up'
+                      from notifications where user_id = :customer order by created_at desc, id limit 1),
+                     'Hebrew customer: notification in Hebrew, type kept');
+update profiles set language = 'en' where id = :customer;
+select public.notify_user(:customer, 'تم إلغاء طلبك', 'تم إلغاء الطلب رقم 1043: المتجر مسكّر', '{"type":"order_cancelled"}');
+select pg_temp.check((select title = 'Your order was cancelled' and body = 'Order #1043 was cancelled: المتجر مسكّر'
+                      from notifications where user_id = :customer order by created_at desc, id limit 1),
+                     'English customer: two-part pattern keeps the reason');
+select public.notify_user(:owner1, 'هناك طلبية من وصّللي', 'طلب جديد رقم 1044', '{"type":"new_order"}');
+select pg_temp.check((select title = 'هناك طلبية من وصّللي' from notifications where user_id = :owner1
+                      order by created_at desc, id limit 1), 'store notifications stay Arabic');
+select pg_temp.check(public.translate_text('نص ما إله ترجمة', 'en') = 'نص ما إله ترجمة', 'no match: Arabic kept');
+select pg_temp.check(public.translate_text('{x} — الإجمالي الجديد 55 ₪', 'en') is not null, 'regex characters in text are safe');
+update profiles set language = 'ar' where id = :customer;
+select public.notify_user(:customer, 'الكابتن اقترب من موقعك', 'جهّز حالك، طلبك رقم 1 صار قريب', '{}');
+select pg_temp.check((select title = 'الكابتن اقترب من موقعك' from notifications where user_id = :customer
+                      order by created_at desc, id limit 1), 'Arabic customer unchanged');
+do $$ begin
+  perform public.set_my_language('fr');
+  raise exception 'FAILED: unknown language accepted';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  unknown language refused';
+end $$;
+delete from notifications where (user_id in (:customer, :owner1) and body like '%104_%') or body like 'جهّز حالك، طلبك رقم 1 صار قريب';
+
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);
 select public.admin_set_store_categories(:store2, array[(select id from store_categories where slug = 'ice_cream'),

@@ -169,3 +169,9 @@
 - Server error messages are translated on the phone by the same table (fixed messages only; messages with a product name stay Arabic).
 - Times: Arabic ص/م, Hebrew 24-hour, English AM/PM. Hebrew letters come from Noto Sans Hebrew (OFL), as a fallback to Cairo.
 - Store, captain and admin apps stay Arabic. Push notification texts are still Arabic (next step: the push function picks the customer's language).
+
+## Customer notifications in the customer's language (2026-12-23)
+- The customer app saves the chosen language on the account (`profiles.language`, `set_my_language`) when the customer signs in or changes it.
+- `notification_texts` holds the customer notifications as Arabic patterns with `{0}`… and their Hebrew and English; a trigger on `notifications` translates title and body when the row is saved. Type, sound and order id are untouched, so push and the apps behave the same. No match, or an Arabic customer: the text stays Arabic.
+- Only customer notifications are in the table, so store, captain and admin notifications stay Arabic. Which notifications a customer gets is unchanged.
+- To change a wording, edit the row in `notification_texts` (admins with the settings permission).
