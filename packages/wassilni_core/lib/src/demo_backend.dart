@@ -1624,6 +1624,9 @@ class DemoBackend extends Backend {
   }
 
   @override
+  Future<void> setMyLanguage(String lang) async {}
+
+  @override
   Future<List<DateTime>> scheduledSlots(String storeId, String fulfillment) async {
     final store = _stores.firstWhere((s) => s.id == storeId);
     if (!store.scheduledOrdersEnabled) return _delay(const <DateTime>[]);
