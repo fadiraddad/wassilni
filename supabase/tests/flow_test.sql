@@ -107,7 +107,15 @@ select pg_temp.as_user(:owner1);
 select pg_temp.check((select count(*) from orders) = 0, 'store cannot read the raw orders table (phone/location hidden)');
 select pg_temp.check((select customer_name = 'أحمد' and products_total = 48 from store_orders
                       where id = (select id from t where k = 'o1')), 'store sees customer name and products total only');
+select pg_temp.check((select count(*) from order_items where order_id = (select id from t where k = 'o1')) > 0,
+                     'store sees the items of a new order');
 select public.store_accept_order((select id from t where k = 'o1'), 15);
+select pg_temp.check((select count(*) from order_items where order_id = (select id from t where k = 'o1')) > 0,
+                     'store still sees the items after accepting');
+reset role;
+select pg_temp.as_user(:owner2);
+select pg_temp.check((select count(*) from order_items where order_id = (select id from t where k = 'o1')) = 0,
+                     'another store cannot see the items');
 reset role;
 select pg_temp.check((select courier_id = :cap1 from dispatch_offers where status = 'offered'),
                      'captain called as soon as the store accepts (15 min preparation)');
@@ -759,6 +767,83 @@ update orders set status = 'cancelled' where id = (select id from t where k = 'o
 delete from store_hours where store_id = :store1;
 update stores set hours_enabled = false, scheduled_orders_enabled = false where id = :store1;
 
+-- ---------- store: «صنف مش متوفر» ----------
+create or replace function pg_temp.place_burger_fries() returns uuid language sql as $f$
+  select (public.place_order('50000000-0000-0000-0000-000000000001'::uuid,
+    (select jsonb_agg(x) from (
+       select jsonb_build_object('product_id', id, 'quantity', case when name = 'وجبة برغر لحم' then 2 else 1 end) x
+       from products where store_id = '50000000-0000-0000-0000-000000000001'::uuid and name in ('وجبة برغر لحم','بطاطا مقلية')) q),
+    'delivery', (select id from addresses where customer_id = auth.uid() order by created_at limit 1), 'أحمد', '+970590000002', 'cash')).id
+$f$;
+select pg_temp.as_user(:customer);
+insert into t select 'o_miss', pg_temp.place_burger_fries();
+insert into t select 'o_miss2', pg_temp.place_burger_fries();
+insert into t select 'o_miss3', pg_temp.place_burger_fries();
+reset role;
+insert into t select 'fries', id from order_items where order_id = (select id from t where k = 'o_miss') and product_name = 'بطاطا مقلية';
+select pg_temp.as_user(:owner2);
+do $$ begin
+  perform public.store_mark_unavailable((select id from t where k = 'o_miss'), array[(select id from t where k = 'fries')]);
+  raise exception 'FAILED: another store marked items';
+exception when others then if sqlerrm like 'FAILED%' then raise; end if; raise notice 'ok  another store cannot mark items';
+end $$;
+reset role;
+select pg_temp.as_user(:owner1);
+do $$ begin
+  perform public.store_mark_unavailable((select id from t where k = 'o_miss'),
+    (select array_agg(id) from order_items where order_id = (select id from t where k = 'o_miss')));
+  raise exception 'FAILED: all items marked';
+exception when others then if sqlerrm like 'FAILED%' then raise; end if; raise notice 'ok  all items missing → refused (reject instead)';
+end $$;
+select public.store_mark_unavailable((select id from t where k = 'o_miss'), array[(select id from t where k = 'fries')]);
+reset role;
+select pg_temp.check((select status = 'on_hold' and total = 58 from orders where id = (select id from t where k = 'o_miss')),
+                     'missing item: order on hold, nothing changed yet');
+select pg_temp.check((select new_total = 50 and source = 'store' and description = 'غير متوفر عند المتجر: 1× بطاطا مقلية'
+                      from order_change_requests where order_id = (select id from t where k = 'o_miss')),
+                     'missing item: new total worked out (2×20 + fee 10 = 50)');
+select pg_temp.check((select body = 'غير متوفر عند المتجر: 1× بطاطا مقلية — الإجمالي الجديد 50.00 ₪' from notifications
+                      where user_id = :customer and data->>'type' = 'change_request' order by created_at desc limit 1),
+                     'customer told what is missing and the new total');
+select pg_temp.check(public.translate_text('غير متوفر عند المتجر: 1× بطاطا مقلية — الإجمالي الجديد 50.00 ₪', 'en')
+                     = 'Not available at the store: 1× بطاطا مقلية — new total 50.00 ₪', 'missing-item notification translates');
+select pg_temp.as_user(:customer);
+select public.respond_change_request((select id from order_change_requests where order_id = (select id from t where k = 'o_miss')), true);
+reset role;
+select pg_temp.check((select status = 'pending_store' and subtotal = 40 and discount_total = 0 and total = 50
+                             and store_commission_amount = 4.00 from orders where id = (select id from t where k = 'o_miss')),
+                     'approved: item removed, totals and commission recalculated, back to the store');
+select pg_temp.check((select count(*) = 1 from order_items where order_id = (select id from t where k = 'o_miss')),
+                     'approved: the missing item left the order');
+select pg_temp.check((select count(*) = 1 from notifications where user_id = :owner1 and data->>'type' = 'change_approved'),
+                     'store told the customer approved');
+-- rejected after the store accepted → cancelled
+select pg_temp.as_user(:owner1);
+select public.store_accept_order((select id from t where k = 'o_miss2'), 10);
+select public.store_mark_unavailable((select id from t where k = 'o_miss2'),
+  array[(select id from order_items where order_id = (select id from t where k = 'o_miss2') and product_name = 'بطاطا مقلية')]);
+reset role;
+select pg_temp.as_user(:customer);
+select public.respond_change_request((select id from order_change_requests where order_id = (select id from t where k = 'o_miss2')), false);
+reset role;
+select pg_temp.check((select status = 'cancelled' and cancelled_by_role = 'customer' and total = 58
+                      from orders where id = (select id from t where k = 'o_miss2')), 'rejected: order cancelled, totals untouched');
+select pg_temp.check((select count(*) = 2 from order_items where order_id = (select id from t where k = 'o_miss2')),
+                     'rejected: items untouched');
+-- no answer in time → cancelled, even if the platform keeps admin changes as they were
+update platform_settings set modified_order_timeout_action = 'keep_original' where id;
+select pg_temp.as_user(:owner1);
+select public.store_mark_unavailable((select id from t where k = 'o_miss3'),
+  array[(select id from order_items where order_id = (select id from t where k = 'o_miss3') and product_name = 'بطاطا مقلية')]);
+reset role;
+update order_change_requests set expires_at = now() - interval '1 second' where order_id = (select id from t where k = 'o_miss3');
+select public.run_dispatch();
+select pg_temp.check((select status = 'cancelled' and cancelled_by_role = 'system' from orders where id = (select id from t where k = 'o_miss3')),
+                     'no answer: order cancelled');
+update platform_settings set modified_order_timeout_action = 'cancel' where id;
+update orders set status = 'cancelled' where id = (select id from t where k = 'o_miss');
+update dispatch_offers set status = 'withdrawn' where status = 'offered'
+   and order_id in (select id from t where k like 'o_miss%');
 -- ---------- admin deletes a product ----------
 select pg_temp.as_user(:admin);
 delete from products where store_id = :store1 and name = 'بطاطا مقلية';

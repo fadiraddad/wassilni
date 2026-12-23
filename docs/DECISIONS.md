@@ -175,3 +175,10 @@
 - `notification_texts` holds the customer notifications as Arabic patterns with `{0}`… and their Hebrew and English; a trigger on `notifications` translates title and body when the row is saved. Type, sound and order id are untouched, so push and the apps behave the same. No match, or an Arabic customer: the text stays Arabic.
 - Only customer notifications are in the table, so store, captain and admin notifications stay Arabic. Which notifications a customer gets is unchanged.
 - To change a wording, edit the row in `notification_texts` (admins with the settings permission).
+
+## «صنف مش متوفر» من المتجر (2026-12-23)
+- المتجر بيعلّم على الأصناف الناقصة بطلب جديد أو قيد التجهيز (لازم يضل صنف واحد على الأقل، وإلا بيرفض الطلب).
+- السيرفر بيحسب الإجمالي الجديد (مع الخصومات والكوبون والتوصيل)، والطلب بيصير «معلّق» وبيوصل الزبون إشعار بلغته.
+- الزبون بيوافق ← الأصناف بتنشال، والإجمالي والعمولة بينحسبوا من جديد، والطلب بيرجع للمتجر وبيوصله إشعار.
+- الزبون بيرفض أو ما بيرد خلال مهلة «الطلب المعدّل» ← الطلب بينلغى (ما بينفع «يكمل زي ما هو» لأنه في صنف ناقص)، والمتجر والكابتن بيوصلهم إشعار.
+- «اقتراح التعديل» من الإدارة ضل زي ما هو.

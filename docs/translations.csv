@@ -618,3 +618,9 @@ arabic,hebrew,english
 مجدول {0},מתוזמן {0},Scheduled {0}
 طلب مجدول، جاهز للاستلام {0},"הזמנה מתוזמנת, מוכנה לאיסוף {0}","Scheduled order, ready for pickup {0}"
 طلب مجدول، بيوصلك {0},"הזמנה מתוזמנת, תגיע אליך {0}","Scheduled order, arriving {0}"
+المتجر ما عنده كل الأصناف,בחנות אין את כל הפריטים,The store doesn't have everything
+هدول مش متوفرين وبينشالوا من طلبك:,הפריטים האלה לא זמינים ויוסרו מההזמנה:,These aren't available and will be removed from your order:
+لا، ألغِ الطلب,"לא, בטל את ההזמנה","No, cancel the order"
+موافق، كمّل بدونهم,"מאשר, להמשיך בלעדיהם","OK, continue without them"
+المتجر ما بيقدر يجهّزه كامل، فبينلغى الطلب كله.,"החנות לא יכולה להכין אותה במלואה, ולכן כל ההזמנה תבוטל.","The store can't make all of it, so the whole order will be cancelled."
+ألغِ الطلب,בטל את ההזמנה,Cancel order
