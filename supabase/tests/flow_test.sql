@@ -107,7 +107,15 @@ select pg_temp.as_user(:owner1);
 select pg_temp.check((select count(*) from orders) = 0, 'store cannot read the raw orders table (phone/location hidden)');
 select pg_temp.check((select customer_name = 'أحمد' and products_total = 48 from store_orders
                       where id = (select id from t where k = 'o1')), 'store sees customer name and products total only');
+select pg_temp.check((select count(*) from order_items where order_id = (select id from t where k = 'o1')) > 0,
+                     'store sees the items of a new order');
 select public.store_accept_order((select id from t where k = 'o1'), 15);
+select pg_temp.check((select count(*) from order_items where order_id = (select id from t where k = 'o1')) > 0,
+                     'store still sees the items after accepting');
+reset role;
+select pg_temp.as_user(:owner2);
+select pg_temp.check((select count(*) from order_items where order_id = (select id from t where k = 'o1')) = 0,
+                     'another store cannot see the items');
 reset role;
 select pg_temp.check((select courier_id = :cap1 from dispatch_offers where status = 'offered'),
                      'captain called as soon as the store accepts (15 min preparation)');
