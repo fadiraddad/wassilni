@@ -23,7 +23,8 @@ class _OrdersTabState extends State<OrdersTab> {
         final fresh = list.where((o) => o.status == 'pending_store').toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         final prep = list.where((o) => o.status == 'preparing' && !o.waitsForSchedule).toList();
         final sched = list.where((o) => o.waitsForSchedule).toList()..sort((a, b) => a.prepStartsAt!.compareTo(b.prepStartsAt!));
-        final ready = list.where((o) => o.status != 'pending_store' && o.status != 'preparing').toList();
+        final held = list.where((o) => o.status == 'on_hold').toList();
+        final ready = list.where((o) => o.status != 'pending_store' && o.status != 'preparing' && o.status != 'on_hold').toList();
         void tap(String f) => setState(() => _filter = _filter == f ? null : f);
         final counters = Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
@@ -81,6 +82,10 @@ class _OrdersTabState extends State<OrdersTab> {
               if (fresh.isNotEmpty && (_filter == null || _filter == 'new')) ...[
                 _Header('طلبات جديدة', fresh.length, Brand.orange),
                 for (final o in fresh) _NewOrderCard(order: o),
+              ],
+              if (held.isNotEmpty && _filter == null) ...[
+                _Header('بانتظار رد الزبون', held.length, Brand.orange),
+                for (final o in held) _ActiveCard(order: o),
               ],
               if (prep.isNotEmpty && (_filter == null || _filter == 'prep')) ...[
                 _Header('قيد التجهيز', prep.length, const Color(0xFFB26A00)),
@@ -217,6 +222,15 @@ class _NewOrderCard extends StatelessWidget {
               child: Text('تأخر الرد، تم إبلاغ الإدارة', style: TextStyle(color: Brand.danger, fontSize: 12.5)),
             );
           }),
+          if (o.items.length > 1)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.remove_shopping_cart_outlined),
+                label: const Text('صنف مش متوفر'),
+                onPressed: () => markUnavailable(context, o),
+              ),
+            ),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -287,12 +301,24 @@ class _ActiveCard extends StatelessWidget {
                 Expanded(child: Text('الكابتن: ${o.courierName}', style: const TextStyle(fontWeight: FontWeight.w700))),
                 if (o.courierPhone != null) ContactButtons(phone: o.courierPhone!),
               ]),
-            ] else if (o.fulfillment == 'delivery' && o.status != 'pending_store')
+            ] else if (o.fulfillment == 'delivery' && o.status != 'pending_store' && o.status != 'on_hold')
               const Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text('جاري تعيين كابتن...', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
               ),
             const SizedBox(height: 10),
+            if (o.status == 'on_hold')
+              const Text('بانتظار رد الزبون على تعديل الطلب، لا تكمّل التجهيز هلأ',
+                  style: TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
+            if (o.status == 'preparing' && !own && o.items.length > 1)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.remove_shopping_cart_outlined),
+                  label: const Text('صنف مش متوفر'),
+                  onPressed: () => markUnavailable(context, o),
+                ),
+              ),
             if (o.status == 'preparing')
               Row(children: [
                 OutlinedButton(onPressed: () => delayOrder(context, o), child: const Text('تأخير')),

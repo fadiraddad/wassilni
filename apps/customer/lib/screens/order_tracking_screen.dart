@@ -117,9 +117,16 @@ class _TrackingBody extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(tr('تعديل مقترح على طلبك'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(tr(o.pendingChange!.fromStore ? 'المتجر ما عنده كل الأصناف' : 'تعديل مقترح على طلبك'),
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 4),
-                    Text(o.pendingChange!.description),
+                    if (o.pendingChange!.fromStore) ...[
+                      Text(tr('هدول مش متوفرين وبينشالوا من طلبك:')),
+                      for (final i in o.items.indexed)
+                        if (o.pendingChange!.removedItemIds.contains(i.$2.id ?? '#${i.$1}'))
+                          Text('• ${i.$2.quantity}× ${i.$2.fullText}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ] else
+                      Text(o.pendingChange!.description),
                     if (o.pendingChange!.newTotal != null)
                       Text(tr('الإجمالي الجديد: {0}', [L.money(o.pendingChange!.newTotal!)]), style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 10),
@@ -127,14 +134,21 @@ class _TrackingBody extends StatelessWidget {
                       Expanded(
                         child: FilledButton(
                           onPressed: () => runAction(context, () => b.respondToChange(o.pendingChange!.id, true), success: tr('تمت الموافقة')),
-                          child: Text(tr('موافق')),
+                          child: Text(tr(o.pendingChange!.fromStore ? 'موافق، كمّل بدونهم' : 'موافق')),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () => runAction(context, () => b.respondToChange(o.pendingChange!.id, false)),
-                          child: Text(tr('لا، خليه زي ما هو')),
+                          onPressed: () async {
+                            if (o.pendingChange!.fromStore &&
+                                !await confirm(context, tr('إلغاء الطلب؟'),
+                                    body: tr('المتجر ما بيقدر يجهّزه كامل، فبينلغى الطلب كله.'), ok: tr('ألغِ الطلب'), danger: true)) {
+                              return;
+                            }
+                            if (context.mounted) await runAction(context, () => b.respondToChange(o.pendingChange!.id, false));
+                          },
+                          child: Text(tr(o.pendingChange!.fromStore ? 'لا، ألغِ الطلب' : 'لا، خليه زي ما هو')),
                         ),
                       ),
                     ]),
