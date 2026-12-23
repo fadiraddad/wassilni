@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../printing/printer.dart';
+import '../printing/printer_screen.dart';
+
 /// «صفحة المتجر»: cover and logo, rating and hours, sales, the period's account and settings.
 class AccountTab extends StatelessWidget {
   const AccountTab({super.key, required this.store});
@@ -153,6 +156,17 @@ class AccountTab extends StatelessWidget {
             subtitle: const Text('أيام بيضل فيها المتجر مسكّر'),
             trailing: const Icon(Icons.chevron_left),
             onTap: () => push(HolidaysScreen(storeId: store.id, hoursEnabled: store.hoursEnabled)),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.print_outlined, color: Brand.orange)),
+            title: const Text('طابعة الفواتير', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: FutureBuilder<PrinterSettings>(
+              future: PrinterSettings.load(),
+              builder: (_, s) => Text(s.data?.summary ?? ''),
+            ),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => push(const PrinterScreen()),
           ),
         ]),
       ),

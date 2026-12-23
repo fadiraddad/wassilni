@@ -182,3 +182,14 @@
 - الزبون بيوافق ← الأصناف بتنشال، والإجمالي والعمولة بينحسبوا من جديد، والطلب بيرجع للمتجر وبيوصله إشعار.
 - الزبون بيرفض أو ما بيرد خلال مهلة «الطلب المعدّل» ← الطلب بينلغى (ما بينفع «يكمل زي ما هو» لأنه في صنف ناقص)، والمتجر والكابتن بيوصلهم إشعار.
 - «اقتراح التعديل» من الإدارة ضل زي ما هو.
+
+## Receipt printing in the store app (2026-12-23)
+
+- «طابعة الفواتير» in صفحة المتجر, saved on the device (each phone / tablet / POS machine has its own printer):
+  - Bluetooth: any paired ESC/POS receipt printer. The printer inside Sunmi-type POS machines shows up as the paired device «InnerPrinter», so it is the same path.
+  - Wi-Fi / network: printer IP, port 9100.
+  - طباعة التلفون: the phone's own print dialog, for any printer added there (also the web).
+  - Paper 58 or 80 mm, number of copies, and «اطبع لحاله لما أقبل الطلب» (on by default).
+- The receipt is drawn as a picture (receipt printers have no Arabic letters) and sent as an ESC/POS raster image, so Arabic always prints right.
+- Prints automatically after accepting (with the prep time), and from a «طباعة» button on the order card and the order sheet.
+- Receipt: store name, order number, delivery / pickup, scheduled time, customer name, prep time and ready time, items with size, add-ons and notes, products total, discount, payment method, customer notes. No phone numbers or address.
