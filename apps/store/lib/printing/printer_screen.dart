@@ -259,6 +259,8 @@ Future<void> printNow(BuildContext context, Order o, {PrinterSettings? settings}
   final s = settings ?? await PrinterSettings.load();
   if (!s.ready) {
     messenger.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 4),
       content: const Text('ما في طابعة مضبوطة على هالجهاز'),
       action: context.mounted
           ? SnackBarAction(
