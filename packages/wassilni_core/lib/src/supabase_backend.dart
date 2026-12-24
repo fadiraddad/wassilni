@@ -1342,6 +1342,21 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       _db.rpc('admin_review_courier_documents', params: {'p_id': id, 'p_approve': approve, 'p_reason': reason}));
 
   @override
+  Future<int> deleteCourierDocuments(String courierId) => _run(() async {
+        // the function checks the permission and that the captain is not active, so it goes first
+        final n = await _db.rpc('admin_delete_courier_documents', params: {'p_courier': courierId}) as int;
+        final bucket = _db.storage.from('courier-docs');
+        for (var round = 0; round < 50; round++) {
+          final files = await bucket.list(path: courierId);
+          final paths = [for (final f in files) if (f.id != null) '$courierId/${f.name}'];
+          if (paths.isEmpty) break;
+          await bucket.remove(paths);
+        }
+        notifyListeners();
+        return n;
+      });
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();

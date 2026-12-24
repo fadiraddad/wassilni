@@ -301,4 +301,8 @@ abstract class Backend extends ChangeNotifier {
   /// A link to show a document photo (private: valid for an hour).
   Future<String> courierDocumentUrl(String path);
   Future<void> reviewCourierDocuments(String id, {required bool approve, String? reason});
+
+  /// Admin team: wipes a suspended (or not approved) captain's photos and licence/ID numbers.
+  /// Returns how many sendings were removed.
+  Future<int> deleteCourierDocuments(String courierId);
 }

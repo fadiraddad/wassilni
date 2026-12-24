@@ -2928,6 +2928,20 @@ class DemoBackend extends Backend {
     notifyListeners();
   }
 
+  @override
+  Future<int> deleteCourierDocuments(String courierId) async {
+    _requirePerm('couriers');
+    final c = _couriers.indexWhere((k) => k.id == courierId);
+    if (c < 0) throw AppException('الكابتن غير موجود');
+    final k = _couriers[c];
+    if (k.isApproved && !k.isSuspended) throw AppException('وقّف الكابتن أول، وبعدين احذف صوره');
+    final before = _courierDocs.length;
+    _courierDocs.removeWhere((d) => d.courierId == courierId);
+    _couriers[c] = k.copyWith(documentsStatus: 'pending');
+    notifyListeners();
+    return _delay(before - _courierDocs.length);
+  }
+
   void _seedCourierHistory(DateTime now) {
     // what a captain usually finds in «الإشعارات»
     _notifications.addAll([

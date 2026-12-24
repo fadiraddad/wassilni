@@ -253,3 +253,8 @@
 - Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
 - The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
 - The admin panel shows the same logo in the side menu and at sign-in. Its browser tab shows the W alone; added to a phone's home screen it is «Wassilli Admin», orange on light orange with ADMIN.
+
+## Deleting a captain's licence and ID photos (2026-12-24)
+- In «الكباتن», a captain who is suspended or not approved has «حذف صور الرخصة والهوية». It removes every photo he sent (the files in Storage and the rows) and clears the licence and ID numbers on his profile. The audit log records it.
+- An active captain can't have his photos deleted: suspend him first, so nobody keeps driving without a checked licence.
+- The licence expiry date stays on the profile (the expired-licence suspension still reads it). If he comes back, he sends new photos from the app.

@@ -1228,5 +1228,33 @@ exception when raise_exception then
 end $$;
 reset role;
 
+-- deleting a captain's photos
+select pg_temp.as_user(:cap2);
+do $$ begin
+  perform public.admin_delete_courier_documents('00000000-0000-0000-0000-000000000022');
+  raise exception 'FAILED: captain deleted documents through the admin function';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  only the admin team deletes documents';
+end $$;
+select pg_temp.as_user(:admin);
+do $$ begin
+  perform public.admin_delete_courier_documents('00000000-0000-0000-0000-000000000022');
+  raise exception 'FAILED: deleted the photos of an active captain';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  an active captain must be suspended first';
+end $$;
+reset role;
+update courier_profiles set is_suspended = true, suspension_reason = 'ترك العمل' where user_id = :cap2;
+select pg_temp.as_user(:admin);
+select pg_temp.check(public.admin_delete_courier_documents(:cap2) = 2, 'both sendings deleted');
+reset role;
+select pg_temp.check((select count(*) from courier_documents where courier_id = :cap2) = 0, 'no documents left');
+select pg_temp.check((select license_number is null and national_id is null and documents_status = 'pending'
+                      from courier_profiles where user_id = :cap2), 'licence and ID numbers cleared');
+select pg_temp.check((select count(*) from audit_log where action = 'delete_documents') = 1, 'deletion written to the audit log');
+update courier_profiles set is_suspended = false, suspension_reason = null where user_id = :cap2;
+
 \o
 \echo ALL TESTS PASSED

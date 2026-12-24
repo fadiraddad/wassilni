@@ -211,12 +211,36 @@ class _CourierCard extends StatelessWidget {
                     child: const Text('إعادة تفعيل'),
                   ),
                 OutlinedButton(onPressed: () => _edit(context), child: const Text('تعديل')),
+                if (c.isSuspended || !c.isApproved)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: Brand.danger),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('حذف صور الرخصة والهوية'),
+                    onPressed: () => _deleteDocuments(context),
+                  ),
               ]),
             ],
           ]),
         ),
       ),
     );
+  }
+
+  Future<void> _deleteDocuments(BuildContext context) async {
+    final c = courier;
+    final ok = await confirm(context, 'حذف صور ${c.name}؟',
+        body: 'رح تنمسح صور الرخصة والهوية اللي بعتها، ورقم الرخصة ورقم الهوية. ما في رجعة. '
+            'إذا رجع يشتغل، بيبعت صور جديدة من التطبيق.',
+        ok: 'حذف',
+        danger: true);
+    if (!ok || !context.mounted) return;
+    final b = context.backend;
+    var n = 0;
+    final done = await runAction(context, () async => n = await b.deleteCourierDocuments(c.id));
+    if (done && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(n == 0 ? 'ما كان في صور محفوظة. انمسحت أرقام الرخصة والهوية.' : 'انمسحت صور ${c.name}')));
+    }
   }
 
   Future<void> _edit(BuildContext context) async {
