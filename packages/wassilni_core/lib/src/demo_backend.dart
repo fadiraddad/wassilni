@@ -1076,13 +1076,19 @@ class DemoBackend extends Backend {
         final ready = o.fulfillment == 'delivery' ? at.subtract(const Duration(minutes: 15)) : at;
         _replace(_copy(o, prepMinutes: prep, expectedReadyAt: ready));
         _update(id, 'preparing', note: 'تم تأكيد الطلب المجدول، مدة التجهيز $prep دقيقة');
+        _notify('المتجر قبل طلبك', 'تم تأكيد طلبك المجدول رقم ${o.number}', {'type': 'store_accepted', 'order_id': id});
         return;
       }
       final prep = 1; // minutes, short for the demo
       _replace(_copy(o, prepMinutes: prep, expectedReadyAt: DateTime.now().add(Duration(minutes: prep))));
       _update(id, 'preparing', note: 'مدة التجهيز $prep دقيقة');
+      _notify('المتجر قبل طلبك', 'طلبك رقم ${o.number} قيد التجهيز', {'type': 'store_accepted', 'order_id': id});
       if (o.fulfillment == 'pickup') {
-        _later(20, () => _update(id, 'ready'));
+        _later(20, () {
+          _update(id, 'ready');
+          _notify('طلبك جاهز للاستلام', 'طلبك رقم ${o.number} جاهز، تفضّل استلمه من المتجر',
+              {'type': 'ready_for_pickup', 'order_id': id});
+        });
         return;
       }
       _simulateCourier(id, fromStatus: 'preparing');
@@ -1129,6 +1135,8 @@ class DemoBackend extends Backend {
         _recordFinance(_orders.firstWhere((o) => o.id == id));
         if (cur.isParcel) {
           _notify('تم تسليم الطرد', 'تم تسليم طردك رقم ${cur.number} بنجاح', {'type': 'delivered', 'order_id': id});
+        } else {
+          _notify('وصل طلبك', 'تم تسليم طلبك رقم ${cur.number}، بالهنا والعافية', {'type': 'delivered', 'order_id': id});
         }
       });
     });
