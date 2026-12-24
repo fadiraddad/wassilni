@@ -258,3 +258,8 @@
 - In «الكباتن», a captain who is suspended or not approved has «حذف صور الرخصة والهوية». It removes every photo he sent (the files in Storage and the rows) and clears the licence and ID numbers on his profile. The audit log records it.
 - An active captain can't have his photos deleted: suspend him first, so nobody keeps driving without a checked licence.
 - The licence expiry date stays on the profile (the expired-licence suspension still reads it). If he comes back, he sends new photos from the app.
+
+## A missing add-on (2026-12-24)
+- In «صنف مش متوفر», under each item the store can tick a single add-on («ما في كاشو، الصنف موجود») instead of the whole item. Items and add-ons go to the customer in one request with the new total; approve keeps the item without the add-on (price and add-on list updated), reject cancels the order, the same as missing items.
+- Add-ons are named by order item and add-on name (`removed_addons` on the change request). Offer discounts never applied to add-ons, so taking one off lowers the line by its price × quantity.
+- Demo orders for the store now carry the add-ons their products offer, so the store can try it.

@@ -829,6 +829,9 @@ class ChangeRequest {
 
   /// Store requests: the order items that leave the order if the customer agrees.
   final List<String> removedItemIds;
+
+  /// Store requests: single add-ons that leave their item (the item stays).
+  final List<({String itemId, String name})> removedAddons;
   const ChangeRequest(
       {required this.id,
       required this.description,
@@ -836,7 +839,8 @@ class ChangeRequest {
       required this.expiresAt,
       this.status = 'pending',
       this.source = 'admin',
-      this.removedItemIds = const []});
+      this.removedItemIds = const [],
+      this.removedAddons = const []});
   bool get fromStore => source == 'store';
   factory ChangeRequest.fromJson(Map<String, dynamic> j) => ChangeRequest(
       id: j['id'],
@@ -845,7 +849,11 @@ class ChangeRequest {
       expiresAt: _dt(j['expires_at'])!,
       status: j['status'] ?? 'pending',
       source: j['source'] ?? 'admin',
-      removedItemIds: [for (final x in (j['removed_item_ids'] as List?) ?? const []) x as String]);
+      removedItemIds: [for (final x in (j['removed_item_ids'] as List?) ?? const []) x as String],
+      removedAddons: [
+        for (final x in (j['removed_addons'] as List?) ?? const [])
+          (itemId: x['item_id'] as String, name: x['name'] as String)
+      ]);
 
   ChangeRequest withStatus(String s) => ChangeRequest(
       id: id,
@@ -854,7 +862,8 @@ class ChangeRequest {
       expiresAt: expiresAt,
       status: s,
       source: source,
-      removedItemIds: removedItemIds);
+      removedItemIds: removedItemIds,
+      removedAddons: removedAddons);
 }
 
 /// Order kinds: store_order | store_courier_request | personal_parcel
