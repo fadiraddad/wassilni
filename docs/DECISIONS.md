@@ -230,3 +230,4 @@
 - Obada chose a logo from their own concepts: the name «Wassilli» in English, with the W sweeping up in an arc to a location pin. Customer: white on orange. Store: white on black with PARTNER. Captain: orange on white with CAPTAIN. Lettering is outlined from M PLUS Rounded 1c Black (SIL OFL).
 - The name under the icon follows it: Wassilli, Wassilli Partner, Wassilli Captain. Inside the apps the name stays «وصّللي».
 - Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
+- The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
