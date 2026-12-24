@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../export/report_export.dart';
+
 /// «عهدة الكباتن وكاش اليوم»: the float each captain got in the morning, what he
 /// collected and paid in cash, and what he should hand over at the end of the day.
 class CourierCashSection extends StatefulWidget {
@@ -59,11 +61,37 @@ class _CourierCashSectionState extends State<CourierCashSection> {
               ? const Padding(
                   padding: EdgeInsets.all(20),
                   child: Text('ما في عهدة ولا حركة كاش لهاليوم', textAlign: TextAlign.center))
-              : Column(children: [for (final r in rows) _row(context, r)]),
+              : Column(children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ExportMenu(report: () => _doc(rows)),
+                    ),
+                  ),
+                  for (final r in rows) _row(context, r),
+                ]),
         ),
       ]),
     );
   }
+
+  ReportDoc _doc(List<CourierCash> rows) => ReportDoc(
+        title: 'عهدة الكباتن وكاش اليوم',
+        subtitle: L.date(_day),
+        fileName: 'كاش الكباتن ${fileDate(_day)}',
+        sheets: [
+          ReportSheet(
+            name: 'الكباتن',
+            counts: const {1},
+            headers: const ['الكابتن', 'توصيلات', 'العهدة', 'قبض من الزبائن', 'دفع للمتاجر', 'معه الآن', 'حصته من التوصيل', 'بيسلّم', 'استلمنا منه'],
+            rows: [
+              for (final r in rows)
+                [r.name, r.deliveries, r.floatAmount, r.collected, r.paidToStores, r.inHand, r.courierShare, r.toHandOver, r.receivedAmount ?? '']
+            ],
+          ),
+        ],
+      );
 
   Widget _row(BuildContext context, CourierCash r) {
     Widget fig(String label, double v, {Color? color, bool bold = false}) => SizedBox(
