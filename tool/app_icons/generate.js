@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Draws every launcher icon from the SVGs next to this file:
 //   customer.svg / store.svg / courier.svg  the full icon (512x512, first <rect> is the background)
+//   admin.svg                               the admin panel (web only)
 //   notification.svg                        the white W in the Android status bar
-// and the logo without a background for the customer app's opening animation.
+// and the logo without a background for the customer app's opening animation and the admin panel.
 // Needs Playwright with Chromium. Run from the repo root: node tool/app_icons/generate.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -27,11 +28,25 @@ const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
   }
   const scaled = (body, k) => `<g transform="translate(256 256) scale(${k}) translate(-256 -256)">${body}</g>`;
 
-  for (const app of ['customer', 'store', 'courier']) {
+  const load = (app) => {
     const full = inner(read(`${app}.svg`));
     const bg = full.match(/<rect id="bg"[^>]*fill="(#\w+)"/)[1];
     const art = full.replace(/<rect id="bg"[^>]*\/>/, '');
-    const rounded = `<clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><g clip-path="url(#r)">${full}</g>`;
+    return { full, bg, art };
+  };
+  const round = (body) => `<clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><g clip-path="url(#r)">${body}</g>`;
+
+  async function webIcons(app, { full, bg, art }) {
+    const web = `apps/${app}/web`;
+    for (const s of [192, 512]) {
+      await png(round(full), s, `${web}/icons/Icon-${s}.png`);
+      await png(`<rect width="512" height="512" fill="${bg}"/>${scaled(art, 0.88)}`, s, `${web}/icons/Icon-maskable-${s}.png`);
+    }
+  }
+
+  for (const app of ['customer', 'store', 'courier']) {
+    const { full, bg, art } = load(app);
+    const rounded = round(full);
     // Android 8+ shows the middle 72 of 108 units, in the phone's own shape; .93 keeps the pin inside a circle
     const layer = scaled(art, (72 / 108) * 0.93);
 
@@ -59,19 +74,21 @@ const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
       await png(full, Math.round(parseFloat(img.size) * parseInt(img.scale)), `${set}/${img.filename}`);
     }
 
-    const web = `apps/${app}/web`;
-    await png(rounded, 32, `${web}/favicon.png`);
-    for (const s of [192, 512]) {
-      await png(rounded, s, `${web}/icons/Icon-${s}.png`);
-      await png(`<rect width="512" height="512" fill="${bg}"/>${scaled(art, 0.88)}`, s, `${web}/icons/Icon-maskable-${s}.png`);
-    }
+    await png(rounded, 32, `apps/${app}/web/favicon.png`);
+    await webIcons(app, load(app));
   }
 
-  // white logo, cropped to its edges (the splash tints it)
+  // admin panel: the browser tab is too small for the name, so it shows the W alone
+  await webIcons('admin', load('admin'));
+  await png(round(`<rect width="512" height="512" fill="#FF7900"/>${scaled(inner(read('notification.svg')), 0.94)}`), 64, 'apps/admin/web/favicon.png');
+
+  // white logo, cropped to its edges (the apps tint it)
   const logo = inner(read('customer.svg')).replace(/<rect id="bg"[^>]*\/>/, '');
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.setContent(`<style>body{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="43.4 106 432 288" width="1200" height="800">${logo}</svg>`);
-  fs.mkdirSync(path.join(root, 'apps/customer/assets'), { recursive: true });
-  await page.screenshot({ path: path.join(root, 'apps/customer/assets/logo.png'), omitBackground: true });
+  for (const app of ['customer', 'admin']) {
+    fs.mkdirSync(path.join(root, `apps/${app}/assets`), { recursive: true });
+    await page.screenshot({ path: path.join(root, `apps/${app}/assets/logo.png`), omitBackground: true });
+  }
   await browser.close();
 })();
