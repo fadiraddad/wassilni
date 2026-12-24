@@ -231,3 +231,4 @@
 - The name under the icon follows it: Wassilli, Wassilli Partner, Wassilli Captain. Inside the apps the name stays «وصّللي».
 - Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
 - The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
+- The admin panel shows the same logo in the side menu and at sign-in. Its browser tab shows the W alone; added to a phone's home screen it is «Wassilli Admin», orange on light orange with ADMIN.
