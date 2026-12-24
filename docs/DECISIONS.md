@@ -183,6 +183,12 @@
 - الزبون بيرفض أو ما بيرد خلال مهلة «الطلب المعدّل» ← الطلب بينلغى (ما بينفع «يكمل زي ما هو» لأنه في صنف ناقص)، والمتجر والكابتن بيوصلهم إشعار.
 - «اقتراح التعديل» من الإدارة ضل زي ما هو.
 
+## Map pin for the customer's address (2026-12-23)
+
+- «عنوان جديد» opens with a map and a pin fixed in the middle. The customer moves the map until the pin is on their door, or taps the my-location button (GPS) to jump there and fine-tune.
+- The pin's point is saved as the address latitude/longitude, which already goes on the order as the drop-off point for the captain's navigation and the «الكابتن اقترب» notification.
+- The delivery area is picked from the closest area centre while the customer moves the pin, unless they tapped an area themselves.
+- Map tiles are the free OpenStreetMap ones, same as the tracking map.
 ## Section and banner names in Hebrew and English (2026-12-23)
 
 - Browse sections have optional `name_he` / `name_en`, typed in «الأقسام» in the admin. The customer sees the name in their app language; empty means Arabic. The built-in sections came with a starting translation.
