@@ -269,15 +269,24 @@ class _StoreShellState extends State<_StoreShell> with WidgetsBindingObserver {
                   .push(MaterialPageRoute(builder: (_) => RequestCourierScreen(storeId: store.id, storeName: store.name, storeAreaId: store.areaId))),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات الحالية'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'الطلبات السابقة'),
-          NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'المنتجات'),
-          NavigationDestination(icon: Icon(Icons.store_outlined), selectedIcon: Icon(Icons.store), label: 'صفحة المتجر'),
-        ],
+      // labels stay on one line (smaller text) so the four icons line up
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarTheme.of(context).copyWith(
+          labelTextStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+        ),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات الحالية'),
+              NavigationDestination(icon: Icon(Icons.history), label: 'الطلبات السابقة'),
+              NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'المنتجات'),
+              NavigationDestination(icon: Icon(Icons.store_outlined), selectedIcon: Icon(Icons.store), label: 'صفحة المتجر'),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -256,15 +256,18 @@ Future<void> printOnArrival(BuildContext context, Order o) async {
 /// The «طباعة» button.
 Future<void> printNow(BuildContext context, Order o, {PrinterSettings? settings}) async {
   final messenger = ScaffoldMessenger.of(context);
+  // the app's main navigator: still there after the order sheet that called us has closed
+  final nav = Navigator.of(context, rootNavigator: true);
   final s = settings ?? await PrinterSettings.load();
   if (!s.ready) {
+    messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 4),
+      persist: false, // a message with a button would otherwise stay until tapped
       content: const Text('ما في طابعة مضبوطة على هالجهاز'),
-      action: context.mounted
-          ? SnackBarAction(
-              label: 'اضبطها',
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrinterScreen())))
-          : null,
+      action: SnackBarAction(
+          label: 'اضبطها', onPressed: () => nav.push(MaterialPageRoute(builder: (_) => const PrinterScreen()))),
     ));
     return;
   }

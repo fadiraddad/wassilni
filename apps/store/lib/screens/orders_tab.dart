@@ -126,7 +126,13 @@ class _Counter extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Column(children: [
-              Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                // one line in every box, so the four boxes keep the same height
+                child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, style: TextStyle(color: fg, fontWeight: FontWeight.w700))),
+              ),
               Text('$count', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
             ]),
           ),
@@ -383,8 +389,11 @@ class _ScheduledCard extends StatelessWidget {
               const Icon(Icons.alarm, color: _schedColor, size: 20),
               const SizedBox(width: 6),
               Expanded(
-                child: Text('ابدأ التجهيز ${L.dateTime(o.prepStartsAt!)} · جاهز ${L.time(o.expectedReadyAt!)}',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                // two pieces that wrap as whole pieces, so a lone «م» never drops to its own line
+                child: Wrap(spacing: 6, children: [
+                  Text('ابدأ التجهيز ${L.dateTime(o.prepStartsAt!)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text('· جاهز ${L.time(o.expectedReadyAt!)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ]),
               ),
             ]),
             const SizedBox(height: 2),
