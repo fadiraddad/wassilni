@@ -26,7 +26,7 @@ class StoreScreen extends StatelessWidget {
                 SliverAppBar(
                   pinned: true,
                   expandedHeight: 210,
-                  backgroundColor: Colors.white,
+                  backgroundColor: context.card,
                   flexibleSpace: FlexibleSpaceBar(background: _Header(store: store)),
                   actions: [
                     ListenableBuilder(
@@ -36,9 +36,9 @@ class StoreScreen extends StatelessWidget {
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: IconButton.filled(
-                            style: IconButton.styleFrom(backgroundColor: Colors.white),
+                            style: IconButton.styleFrom(backgroundColor: context.card),
                             tooltip: fav ? tr('شيل من المفضلة') : tr('ضيف للمفضلة'),
-                            icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? Brand.danger : Brand.black),
+                            icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? Brand.danger : context.ink),
                             onPressed: () {
                               favorites.toggle(store.id);
                               ScaffoldMessenger.of(context)
@@ -70,7 +70,7 @@ class StoreScreen extends StatelessWidget {
                       Container(
                         margin: const EdgeInsets.all(12),
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: const Color(0xFFFFEDEB), borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: context.tint(const Color(0xFFFFEDEB)), borderRadius: BorderRadius.circular(12)),
                         child: Text(
                             tr('{0} بتقدر تضيف للسلة وتجهّز طلبك، وبنذكّرك أول ما يفتح.', [store.reopenText ?? tr('المتجر مغلق حاليًا.')]),
                             style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
@@ -118,10 +118,10 @@ class _Header extends StatelessWidget {
     final cover = s.coverUrl;
     final dark = cover != null;
     final info = Container(
-      color: dark ? null : Brand.orangeSoft,
+      color: dark ? null : context.soft,
       padding: const EdgeInsets.fromLTRB(16, 70, 16, 56),
       child: Row(children: [
-        ProductThumb(s.logoUrl, size: 72, radius: 20, icon: L.categoryIcon(s.categorySlug), background: Colors.white),
+        ProductThumb(s.logoUrl, size: 72, radius: 20, icon: L.categoryIcon(s.categorySlug), background: context.card),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -130,9 +130,9 @@ class _Header extends StatelessWidget {
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 4, children: [
               Pill(s.statusLabel, color: s.isOpen ? Brand.success : (s.isBusy ? Brand.orange : Brand.danger)),
-              Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: dark ? Colors.white : Brand.black),
+              Pill('⭐ ${s.rating.toStringAsFixed(1)} (${s.ratingCount})', color: dark ? Colors.white : context.ink),
               Pill(tr('{0}–{1} دقيقة', [s.avgPrepMinutes + 10, s.avgPrepMinutes + 20]),
-                  color: dark ? Colors.white : Brand.black, icon: Icons.schedule),
+                  color: dark ? Colors.white : context.ink, icon: Icons.schedule),
               if (storeDeliveryOffers.value[s.id] case final o?)
                 Pill(o.label, color: dark ? Colors.white : Brand.success, icon: Icons.delivery_dining),
             ]),
@@ -172,7 +172,7 @@ class _ProductTile extends StatelessWidget {
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: context.card, borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
             GestureDetector(
               onTap: p.imageUrl == null ? null : () => _showPhoto(context),
@@ -331,7 +331,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   title: Text(L.sizeLabel(z.code),
                       style: TextStyle(fontWeight: FontWeight.w700, color: z.isAvailable ? null : Brand.grey)),
                   secondary: Text(z.isAvailable ? L.money(z.price * (1 - p.discountPct / 100)) : tr('غير متوفر'),
-                      style: TextStyle(fontWeight: FontWeight.w800, color: z.isAvailable ? Brand.black : Brand.grey)),
+                      style: TextStyle(fontWeight: FontWeight.w800, color: z.isAvailable ? context.ink : Brand.grey)),
                 ),
             ],
             if (_offered.isNotEmpty) ...[
@@ -378,7 +378,7 @@ class QtyStepper extends StatelessWidget {
   final ValueChanged<int> onChanged;
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(24)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.add, color: Brand.orange), onPressed: () => onChanged(qty + 1)),
           Text('$qty', style: const TextStyle(fontWeight: FontWeight.w900)),

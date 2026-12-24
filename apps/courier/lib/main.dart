@@ -8,6 +8,7 @@ import 'screens/courier_home.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppTheme.load();
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.courier)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
@@ -23,16 +24,21 @@ class CourierApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BackendScope(
       backend: backend,
-      child: MaterialApp(
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: AppTheme.mode,
+        builder: (context, mode, _) => MaterialApp(
         scaffoldMessengerKey: Push.messenger,
         title: '${Brand.name} — الكباتن',
         debugShowCheckedModeBanner: false,
         theme: wassilniTheme(),
+        darkTheme: wassilniDarkTheme(),
+        themeMode: mode,
         locale: wassilniLocale,
         supportedLocales: const [wassilniLocale],
         localizationsDelegates: wassilniLocalizations,
         builder: phoneFrame,
         home: const _Gate(),
+        ),
       ),
     );
   }

@@ -95,7 +95,7 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: context.tint(bg), borderRadius: BorderRadius.circular(12)),
         child: Column(children: [
           Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
           Text('$count', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),

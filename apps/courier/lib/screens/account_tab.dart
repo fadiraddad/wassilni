@@ -34,7 +34,7 @@ class AccountTab extends StatelessWidget {
         ),
       ),
       Card(
-        color: soon ? const Color(0xFFFFF3E0) : null,
+        color: soon ? context.tint(const Color(0xFFFFF3E0)) : null,
         child: ListTile(
           leading: Icon(Icons.badge_outlined, color: soon ? Brand.orange : Brand.grey),
           title: const Text('الرخصة والهوية'),
@@ -47,6 +47,8 @@ class AccountTab extends StatelessWidget {
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
         ),
       ),
+      const SizedBox(height: 4),
+      const Card(child: ThemeModeTile()),
       const SizedBox(height: 4),
       const SupportCard(),
       const SizedBox(height: 4),

@@ -61,7 +61,7 @@ class _TrackingBody extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(14),
                 margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(color: const Color(0xFFE8F6EE), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: context.tint(const Color(0xFFE8F6EE)), borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   Icon(Icons.check_circle, color: Brand.success),
                   SizedBox(width: 8),
@@ -81,7 +81,7 @@ class _TrackingBody extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(color: const Color(0xFFE8F1FF), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: context.tint(const Color(0xFFE8F1FF)), borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   const Icon(Icons.event_available, color: Brand.info),
                   const SizedBox(width: 8),
@@ -113,7 +113,7 @@ class _TrackingBody extends StatelessWidget {
             // Admin proposed a change → customer decides
             if (o.pendingChange != null)
               Card(
-                color: Brand.orangeSoft,
+                color: context.soft,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -159,7 +159,7 @@ class _TrackingBody extends StatelessWidget {
             // Oversized parcel priced by admin → confirm
             if (o.awaitingPriceConfirmation)
               Card(
-                color: Brand.orangeSoft,
+                color: context.soft,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -185,7 +185,7 @@ class _TrackingBody extends StatelessWidget {
             ),
             if (o.status == 'cancelled' || o.status == 'rejected')
               Card(
-                color: const Color(0xFFFFEDEB),
+                color: context.tint(const Color(0xFFFFEDEB)),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(
@@ -208,7 +208,7 @@ class _TrackingBody extends StatelessWidget {
                 Container(
                   height: 140,
                   margin: const EdgeInsets.only(top: 8),
-                  decoration: BoxDecoration(color: const Color(0xFFEFF4F9), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: context.tint(const Color(0xFFEFF4F9)), borderRadius: BorderRadius.circular(16)),
                   child: Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.map_outlined, size: 36, color: Brand.info),
@@ -362,7 +362,7 @@ class _StepRow extends StatelessWidget {
   final bool isLast;
   @override
   Widget build(BuildContext context) {
-    final c = step.done ? Brand.orange : const Color(0xFFDDDDDD);
+    final c = step.done ? Brand.orange : (context.isDark ? const Color(0xFF555555) : const Color(0xFFDDDDDD));
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(width: 16),
@@ -371,7 +371,7 @@ class _StepRow extends StatelessWidget {
           Container(
             width: 22,
             height: 22,
-            decoration: BoxDecoration(color: step.done ? c : Colors.white, shape: BoxShape.circle, border: Border.all(color: c, width: 2)),
+            decoration: BoxDecoration(color: step.done ? c : context.card, shape: BoxShape.circle, border: Border.all(color: c, width: 2)),
             child: step.done ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
           ),
           if (!isLast) Expanded(child: Container(width: 2, color: c)),
@@ -384,7 +384,7 @@ class _StepRow extends StatelessWidget {
               Text(step.title,
                   style: TextStyle(
                       fontWeight: isCurrent ? FontWeight.w900 : FontWeight.w700,
-                      color: step.done ? Brand.black : Brand.grey,
+                      color: step.done ? context.ink : Brand.grey,
                       fontSize: isCurrent ? 16 : 14)),
               if (step.subtitle.isNotEmpty && (step.done || isCurrent))
                 Text(step.subtitle, style: const TextStyle(color: Brand.grey, fontSize: 12.5)),

@@ -71,8 +71,8 @@ class _IdleMapState extends State<IdleMap> {
                   child: FloatingActionButton.small(
                     heroTag: 'idle-map-me',
                     tooltip: 'موقعي',
-                    backgroundColor: Colors.white,
-                    foregroundColor: Brand.black,
+                    backgroundColor: context.card,
+                    foregroundColor: context.ink,
                     onPressed: () => _locate(move: true),
                     child: const Icon(Icons.my_location),
                   ),

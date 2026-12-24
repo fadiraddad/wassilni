@@ -34,8 +34,8 @@ class AccountScreen extends StatelessWidget {
           child: Center(
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Brand.black,
+                backgroundColor: context.card,
+                foregroundColor: context.ink,
                 elevation: 2,
                 shadowColor: Colors.black26,
                 shape: const StadiumBorder(),

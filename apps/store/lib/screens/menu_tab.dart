@@ -44,13 +44,13 @@ class _MenuTabState extends State<MenuTab> {
               height: 46,
               margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: context.card, borderRadius: BorderRadius.circular(12)),
               child: TabBar(
                 dividerColor: Colors.transparent,
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(color: Brand.orange, borderRadius: BorderRadius.circular(9)),
                 labelColor: Colors.white,
-                unselectedLabelColor: Brand.black,
+                unselectedLabelColor: context.ink,
                 labelStyle: const TextStyle(fontFamily: Brand.font, fontWeight: FontWeight.w800),
                 tabs: [Tab(text: 'المنتجات (${allProducts.length})'), Tab(text: 'الإضافات (${allAddons.length})')],
               ),
@@ -176,7 +176,7 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.card,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -193,7 +193,7 @@ class _ItemCard extends StatelessWidget {
                       ? LayoutBuilder(
                           builder: (_, c) => FittedBox(
                               fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: ProductThumb(image, size: c.maxWidth, radius: 0)))
-                      : Container(color: Brand.orangeSoft, child: Icon(icon, color: Brand.orange, size: 40)),
+                      : Container(color: context.soft, child: Icon(icon, color: Brand.orange, size: 40)),
                 ),
               ),
               const SizedBox(height: 6),
@@ -205,8 +205,8 @@ class _ItemCard extends StatelessWidget {
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  side: BorderSide(color: available ? const Color(0xFFDDEEDD) : const Color(0xFFF5C6C0)),
-                  backgroundColor: available ? const Color(0xFFF3FBF5) : const Color(0xFFFFF1EF),
+                  side: BorderSide(color: context.isDark ? BrandDark.line : (available ? const Color(0xFFDDEEDD) : const Color(0xFFF5C6C0))),
+                  backgroundColor: context.tint(available ? const Color(0xFFF3FBF5) : const Color(0xFFFFF1EF)),
                 ),
                 onPressed: onToggle,
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [

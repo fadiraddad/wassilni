@@ -32,13 +32,13 @@ class _Status extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = last;
     final (Color bg, Color fg, IconData icon, String title, String body) = switch (d?.status) {
-      null => (Brand.surface, Brand.grey, Icons.badge_outlined, 'ما بعتت صور الرخصة والهوية لسا',
+      null => (context.page, Brand.grey, Icons.badge_outlined, 'ما بعتت صور الرخصة والهوية لسا',
           'صوّرهم وابعتهم، والإدارة بتراجعهم.'),
-      'pending' => (Brand.orangeSoft, Brand.orange, Icons.hourglass_top, 'وصلت الصور للإدارة',
+      'pending' => (context.soft, Brand.orange, Icons.hourglass_top, 'وصلت الصور للإدارة',
           'بعتتها ${L.ago(d!.createdAt)}. بيوصلك إشعار لما يراجعوها.'),
-      'approved' => (const Color(0xFFE8F5E9), Brand.success, Icons.verified, 'أوراقك معتمدة',
+      'approved' => (context.tint(const Color(0xFFE8F5E9)), Brand.success, Icons.verified, 'أوراقك معتمدة',
           'الرخصة سارية لـ ${L.date(d!.licenseExpiry)}. لما تجددها ابعت صورها الجديدة من هون.'),
-      _ => (const Color(0xFFFFEBEE), Brand.danger, Icons.error_outline, 'الصور بحاجة لتعديل',
+      _ => (context.tint(const Color(0xFFFFEBEE)), Brand.danger, Icons.error_outline, 'الصور بحاجة لتعديل',
           d!.rejectReason == null ? 'صوّرهم من جديد وابعتهم.' : 'السبب: ${d.rejectReason}'),
     };
     return Container(
@@ -224,9 +224,9 @@ class _SendFormState extends State<_SendForm> {
           child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: Brand.surface,
+              color: context.page,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p != null ? Brand.success : Colors.black12, width: p != null ? 2 : 1),
+              border: Border.all(color: p != null ? Brand.success : context.line, width: p != null ? 2 : 1),
             ),
             child: p != null
                 ? Image.memory(p.bytes, fit: BoxFit.cover)

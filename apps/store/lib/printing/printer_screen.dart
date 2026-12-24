@@ -338,7 +338,7 @@ class _ClosedAppCardState extends State<_ClosedAppCard> with WidgetsBindingObser
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: good ? const Color(0xFFE8F5E9) : Brand.orangeSoft,
+        color: good ? context.tint(const Color(0xFFE8F5E9)) : context.soft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -80,7 +80,7 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: context.page, borderRadius: BorderRadius.circular(14)),
           child: Column(children: [
             Icon(icon, color: color, size: 20),
             const SizedBox(height: 4),

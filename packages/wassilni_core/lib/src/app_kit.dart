@@ -128,7 +128,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(10)),
                     child: Text(tr('نسخة تجريبية: الرمز هو 123456')),
                   ),
                 ],
@@ -205,7 +205,9 @@ class ContactButtons extends StatelessWidget {
         const SizedBox(width: 6),
         IconButton.filledTonal(
           tooltip: tr('واتساب'),
-          style: IconButton.styleFrom(backgroundColor: const Color(0xFFDDF7E5), foregroundColor: const Color(0xFF128C3E)),
+          style: IconButton.styleFrom(
+              backgroundColor: context.tint(const Color(0xFFDDF7E5)),
+              foregroundColor: context.isDark ? const Color(0xFF6FD69A) : const Color(0xFF128C3E)),
           icon: const Icon(Icons.chat),
           onPressed: () => openWhatsApp(phone, whatsappText),
         ),
@@ -266,9 +268,9 @@ class RouteSketch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF4EA),
+        color: context.tint(const Color(0xFFEFF4EA)),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDCE6D3)),
+        border: Border.all(color: context.isDark ? BrandDark.line : const Color(0xFFDCE6D3)),
       ),
       child: Row(children: [
         pin(Icons.storefront, Brand.black, from, fromLat, fromLng),
@@ -302,3 +304,51 @@ extension UserRoleX on AppUser {
       };
 }
 
+
+
+/// «المظهر»: follow the phone, always light, or night (dark).
+class ThemeModeTile extends StatelessWidget {
+  const ThemeModeTile({super.key});
+
+  static String label(ThemeMode m) => switch (m) {
+        ThemeMode.light => tr('فاتح'),
+        ThemeMode.dark => tr('ليلي (غامق)'),
+        _ => tr('حسب التلفون'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, _) => ListTile(
+        leading: Icon(context.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+        title: Text(tr('المظهر')),
+        subtitle: Text(label(mode)),
+        onTap: () => pick(context),
+      ),
+    );
+  }
+
+  static Future<void> pick(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: RadioGroup<ThemeMode>(
+            groupValue: AppTheme.mode.value,
+            onChanged: (m) {
+              if (m != null) AppTheme.set(m);
+              Navigator.pop(ctx);
+            },
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(tr('المظهر'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              ),
+              for (final m in [ThemeMode.system, ThemeMode.light, ThemeMode.dark])
+                RadioListTile<ThemeMode>(value: m, title: Text(label(m))),
+              const SizedBox(height: 12),
+            ]),
+          ),
+        ),
+      );
+}

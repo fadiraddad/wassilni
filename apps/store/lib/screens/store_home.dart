@@ -185,7 +185,7 @@ class _StoreShellState extends State<_StoreShell> with WidgetsBindingObserver {
       body: Column(children: [
         if (store.isBusy || (!store.isOpen && store.closedUntil != null))
           Material(
-            color: store.isBusy ? Brand.orangeSoft : const Color(0xFFEDEDED),
+            color: store.isBusy ? context.soft : context.tint(const Color(0xFFEDEDED)),
             child: ListTile(
               dense: true,
               leading: Icon(store.isBusy ? Icons.hourglass_top : Icons.lock_clock, color: store.isBusy ? Brand.orange : Brand.grey),
@@ -200,8 +200,10 @@ class _StoreShellState extends State<_StoreShell> with WidgetsBindingObserver {
             ),
           ),
         if (store.isSuspended)
-          const MaterialBanner(
-              content: Text('المتجر موقوف من الإدارة حاليًا. تواصل مع الإدارة.'), actions: [SizedBox()], backgroundColor: Color(0xFFFFE3E0)),
+          MaterialBanner(
+              content: const Text('المتجر موقوف من الإدارة حاليًا. تواصل مع الإدارة.'),
+              actions: const [SizedBox()],
+              backgroundColor: context.tint(const Color(0xFFFFE3E0))),
         if (!_alarm.unlocked)
           Material(
             color: Brand.black,

@@ -45,7 +45,7 @@ class _CourierNotificationsScreenState extends State<CourierNotificationsScreen>
                 itemBuilder: (context, i) {
                   final n = list[i];
                   return ListTile(
-                    tileColor: n.read ? null : Brand.orangeSoft,
+                    tileColor: n.read ? null : context.soft,
                     leading: CircleAvatar(backgroundColor: Brand.orange, child: Icon(_icon(n), color: Colors.white)),
                     title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${n.body}\n${L.ago(n.at)}'),

@@ -46,8 +46,8 @@ class SavedCardsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('بطاقاتي'))),
+      backgroundColor: context.card,
+      appBar: AppBar(backgroundColor: context.card, title: Text(tr('بطاقاتي'))),
       body: ListenableBuilder(
         listenable: Listenable.merge([savedCards, defaultCardId]),
         builder: (context, _) {
@@ -114,7 +114,7 @@ class _ComingSoonNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Icon(Icons.lock_outline, color: Brand.orange),
           SizedBox(width: 10),
@@ -285,8 +285,8 @@ class _AddCardScreenState extends State<AddCardScreen> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         );
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('إضافة بطاقة'))),
+      backgroundColor: context.card,
+      appBar: AppBar(backgroundColor: context.card, title: Text(tr('إضافة بطاقة'))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         CardFace(card: preview),
         const SizedBox(height: 24),
