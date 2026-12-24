@@ -106,29 +106,32 @@ class _StoreHoursScreenState extends State<StoreHoursScreen> {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Row(children: [
-                      SizedBox(
-                        width: 92,
-                        child: Row(children: [
-                          Checkbox(value: _on[d], onChanged: (v) => setState(() => _on[d] = v ?? false)),
-                          Flexible(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                        ]),
-                      ),
-                      if (!_on[d]!)
-                        Expanded(child: Text(tr('عطلة'), style: TextStyle(color: Brand.grey)))
-                      else ...[
-                        Expanded(
-                          child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                            OutlinedButton(onPressed: () => _pick(d, true), child: Text(tr('من {0}', [_show(_opens[d]!)]))),
-                            OutlinedButton(onPressed: () => _pick(d, false), child: Text(tr('لـ {0}', [_show(_closes[d]!)]))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(children: [
+                        Checkbox(value: _on[d], onChanged: (v) => setState(() => _on[d] = v ?? false)),
+                        Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
+                        if (_on[d]!)
+                          TextButton.icon(
+                            icon: const Icon(Icons.copy_all_outlined, size: 18),
+                            label: Text(tr('نفس الوقت لكل الأيام'), style: const TextStyle(fontSize: 12.5)),
+                            onPressed: () => _copyToAll(d),
+                          )
+                        else
+                          Text(tr('عطلة'), style: TextStyle(color: Brand.grey)),
+                      ]),
+                      if (_on[d]!)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 8, bottom: 4),
+                          child: Row(children: [
+                            Expanded(
+                                child: OutlinedButton(
+                                    onPressed: () => _pick(d, true), child: Text(tr('من {0}', [_show(_opens[d]!)])))),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: OutlinedButton(
+                                    onPressed: () => _pick(d, false), child: Text(tr('لـ {0}', [_show(_closes[d]!)])))),
                           ]),
                         ),
-                        IconButton(
-                          tooltip: tr('نفس الوقت لكل الأيام'),
-                          icon: const Icon(Icons.copy_all_outlined),
-                          onPressed: () => _copyToAll(d),
-                        ),
-                      ],
                     ]),
                   ),
                 ),
