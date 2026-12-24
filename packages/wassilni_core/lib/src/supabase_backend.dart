@@ -815,6 +815,17 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       _act(() => _db.from('product_categories').insert({'store_id': storeId, 'name': name}));
 
   @override
+  Future<void> renameSection(String sectionId, String name) =>
+      _act(() => _db.from('product_categories').update({'name': name.trim()}).eq('id', sectionId));
+
+  @override
+  Future<void> deleteSection(String sectionId) => _act(() async {
+        final used = await _db.from('products').select('id').eq('category_id', sectionId).limit(1);
+        if ((used as List).isNotEmpty) throw AppException('القسم فيه منتجات. انقلها لقسم تاني أو احذفها أول');
+        await _db.from('product_categories').delete().eq('id', sectionId);
+      });
+
+  @override
   Future<List<Offer>> adminOffers() => _run(() async =>
       (await _db.from('offers').select('*, stores(name)').order('created_at', ascending: false)).map(Offer.fromJson).toList());
 

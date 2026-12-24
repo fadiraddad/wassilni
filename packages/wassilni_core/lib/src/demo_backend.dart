@@ -1701,6 +1701,25 @@ class DemoBackend extends Backend {
     notifyListeners();
   }
 
+  @override
+  Future<void> renameSection(String sectionId, String name) async {
+    _requireAdmin();
+    final i = _sections.indexWhere((s) => s.id == sectionId);
+    final s = _sections[i];
+    _sections[i] = ProductSection(id: s.id, storeId: s.storeId, name: name.trim(), sortOrder: s.sortOrder);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteSection(String sectionId) async {
+    _requireAdmin();
+    if (_products.any((p) => p.sectionId == sectionId)) {
+      throw AppException('القسم فيه منتجات. انقلها لقسم تاني أو احذفها أول');
+    }
+    _sections.removeWhere((s) => s.id == sectionId);
+    notifyListeners();
+  }
+
   CouponQuote _quoteCoupon(String raw, String storeId, double products, double fee) {
     CouponQuote no(String m) => CouponQuote(ok: false, message: m);
     final c = _coupons.where((x) => x.code == raw.trim().toUpperCase()).firstOrNull;

@@ -445,6 +445,34 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
               if (!searching || products.any((p) => p.sectionId == sec.id)) ...[
               Row(children: [
                 Text(sec.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                PopupMenuButton<String>(
+                  tooltip: 'خيارات القسم',
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  onSelected: (v) async {
+                    final b = context.backend;
+                    if (v == 'rename') {
+                      final n = await askText(context, title: 'اسم القسم', initial: sec.name, ok: 'حفظ');
+                      if (n != null && n.trim().isNotEmpty && n.trim() != sec.name && context.mounted) {
+                        await runAction(context, () => b.renameSection(sec.id, n), success: 'تم تغيير اسم القسم');
+                      }
+                    } else {
+                      if (allProducts.any((p) => p.sectionId == sec.id)) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            content: Text('القسم فيه منتجات. انقلها لقسم تاني من «تعديل المنتج» أو احذفها أول')));
+                        return;
+                      }
+                      if (await confirm(context, 'حذف قسم «${sec.name}»؟', ok: 'حذف', danger: true) && context.mounted) {
+                        await runAction(context, () => b.deleteSection(sec.id), success: 'تم حذف القسم');
+                      }
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'rename', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('تغيير الاسم'))),
+                    PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(leading: Icon(Icons.delete_outline, color: Brand.danger), title: Text('حذف القسم'))),
+                  ],
+                ),
                 const Spacer(),
                 TextButton.icon(
                   icon: const Icon(Icons.add),
