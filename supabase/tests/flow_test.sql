@@ -1153,5 +1153,80 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------- captain sends licence and ID photos ----------
+update courier_profiles set is_suspended = true, is_online = false, suspension_reason = 'انتهت رخصة القيادة',
+       license_expiry = current_date - 1 where user_id = :cap2;
+select pg_temp.as_user(:cap2);
+do $$ begin
+  perform public.courier_submit_documents('00000000-0000-0000-0000-000000000021/a.jpg', null,
+    '00000000-0000-0000-0000-000000000022/id.jpg', 'L-9', current_date + 400, '123');
+  raise exception 'FAILED: captain sent photos from another captain''s folder';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  only photos from the captain''s own folder';
+end $$;
+do $$ begin
+  perform public.courier_submit_documents('00000000-0000-0000-0000-000000000022/l.jpg', null,
+    '00000000-0000-0000-0000-000000000022/id.jpg', 'L-9', current_date - 3, '123');
+  raise exception 'FAILED: expired licence accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  licence expiry must be in the future';
+end $$;
+select public.courier_submit_documents('00000000-0000-0000-0000-000000000022/l.jpg', '00000000-0000-0000-0000-000000000022/lb.jpg',
+  '00000000-0000-0000-0000-000000000022/id.jpg', 'L-9', current_date + 400, '123') \gset doc1_
+select pg_temp.check((select count(*) from courier_documents where courier_id = :cap2 and status = 'pending') = 1,
+                     'captain sees his request waiting');
+do $$ begin
+  perform public.admin_review_courier_documents((select id from courier_documents limit 1), true);
+  raise exception 'FAILED: captain approved his own documents';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  captain cannot approve documents';
+end $$;
+reset role;
+select pg_temp.check((select documents_status = 'pending' from courier_profiles where user_id = :cap2), 'profile shows documents pending');
+select pg_temp.check((select count(*) from admin_alerts where type = 'courier_documents' and courier_id = :cap2 and status = 'open') = 1,
+                     'admin team alerted about the new documents');
+select pg_temp.as_user(:cap1);
+select pg_temp.check((select count(*) from courier_documents where courier_id = :cap2) = 0, 'another captain cannot see them');
+select pg_temp.as_user(:customer);
+select pg_temp.check((select count(*) from courier_documents) = 0, 'customer cannot see captain documents');
+select pg_temp.as_user(:admin);
+select pg_temp.check((select count(*) from courier_documents where courier_id = :cap2) = 1, 'admin sees the documents');
+do $$ begin
+  perform public.admin_review_courier_documents((select id from courier_documents where status = 'pending' limit 1), false, ' ');
+  raise exception 'FAILED: rejected without a reason';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  a rejection needs a reason';
+end $$;
+select public.admin_review_courier_documents(:'doc1_courier_submit_documents', false, 'صورة الهوية مش واضحة');
+reset role;
+select pg_temp.check((select documents_status = 'rejected' from courier_profiles where user_id = :cap2), 'rejected');
+select pg_temp.check((select count(*) from notifications where user_id = :cap2 and title = 'أوراقك بحاجة لتعديل'
+                      and body like '%صورة الهوية مش واضحة%') = 1, 'captain told why');
+select pg_temp.as_user(:cap2);
+select public.courier_submit_documents('00000000-0000-0000-0000-000000000022/l2.jpg', null,
+  '00000000-0000-0000-0000-000000000022/id2.jpg', 'L-10', current_date + 700, null) \gset doc2_
+select pg_temp.as_user(:admin);
+select public.admin_review_courier_documents(:'doc2_courier_submit_documents', true);
+reset role;
+select pg_temp.check((select documents_status = 'approved' and license_expiry = current_date + 700 and license_number = 'L-10'
+                      and national_id is not distinct from national_id and not is_suspended and suspension_reason is null
+                      from courier_profiles where user_id = :cap2), 'approved: new licence saved, licence suspension lifted');
+select pg_temp.check((select count(*) from notifications where user_id = :cap2 and title = 'تم اعتماد أوراقك') = 1, 'captain told it is approved');
+select pg_temp.check((select count(*) from admin_alerts where type = 'courier_documents' and courier_id = :cap2 and status = 'open') = 0,
+                     'documents alerts closed');
+select pg_temp.as_user(:admin);
+do $$ begin
+  perform public.admin_review_courier_documents((select id from courier_documents where license_number = 'L-10'), false, 'x');
+  raise exception 'FAILED: reviewed twice';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  a request is reviewed once';
+end $$;
+reset role;
+
 \o
 \echo ALL TESTS PASSED

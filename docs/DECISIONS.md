@@ -224,3 +224,10 @@
 - Each order still prints by itself once per device: the background print and the open app share the printed list (read fresh each time). A background print that fails is released, so the app prints it when it opens. While the app is in front it prints as before.
 - Some phones stop apps in the background to save battery. «طابعة الفواتير» shows whether the app is allowed and opens the battery settings, with a note for Xiaomi's auto-start.
 - «طباعة التلفون» needs the app open (it shows a dialog). iPhone: the app must stay open (Apple doesn't allow this); the push with its sound still arrives.
+
+## Captain licence and ID photos (2026-12-24)
+
+- In the captain app, «حسابي» → «الرخصة والهوية»: he photographs the licence (front, and the back if wanted) and his ID card with the camera or from his photos, picks the licence expiry date, and can add the licence and ID numbers. He sees whether it is waiting, approved, or needs fixing (with the reason).
+- The photos go to a private storage bucket (`courier-docs/<captain id>/…`): only the captain and the admin team with the «الكباتن» permission can open them, through links that last an hour.
+- The admin team gets an alert «أوراق كابتن للمراجعة», and the request shows at the top of «الكباتن» with the photos. «اعتماد» saves the new expiry date and numbers on the captain and lifts a suspension that was only for an expired licence. «رفض مع السبب» sends the reason to the captain. The captain gets a notification either way.
+- A new sending replaces one that is still waiting. Approving the captain's account itself stays a separate button.

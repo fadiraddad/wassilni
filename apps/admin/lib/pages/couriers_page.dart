@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import '../shell.dart';
+import 'courier_documents_section.dart';
 
 class CouriersPage extends StatefulWidget {
   const CouriersPage({super.key});
@@ -31,6 +32,7 @@ class _CouriersPageState extends State<CouriersPage> {
               padding: const EdgeInsets.only(bottom: 12),
               onChanged: (v) => setState(() => _q = v),
             ),
+            const CourierDocumentsSection(),
             if (list.isEmpty && _q.trim().isNotEmpty) NoSearchResults(_q),
             Wrap(spacing: 14, runSpacing: 14, children: [
               for (final c in list) _CourierCard(courier: c, settings: settings),

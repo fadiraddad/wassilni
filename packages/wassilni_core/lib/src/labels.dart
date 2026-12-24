@@ -100,6 +100,7 @@ class L {
         'new_product' => tr('منتج جديد للمراجعة'),
         'new_offer' => tr('عرض جديد للمراجعة'),
         'store_no_owner' => tr('متجر بدون صاحب'),
+        'courier_documents' => tr('أوراق كابتن للمراجعة'),
         _ => t,
       };
 
@@ -114,6 +115,7 @@ class L {
         'license_expired' => Icons.badge_outlined,
         'new_product' || 'new_offer' => Icons.fact_check_outlined,
         'store_no_owner' => Icons.person_off_outlined,
+        'courier_documents' => Icons.badge_outlined,
         _ => Icons.warning_amber_rounded,
       };
 
