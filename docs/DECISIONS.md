@@ -217,3 +217,10 @@
 - Obada asked for two more: «المتجر قبل طلبك» when the store accepts, and «وصل طلبك» when a delivery order is delivered. Pickup orders also get «طلبك جاهز للاستلام» when the store marks them ready (and no «وصل طلبك» when collected).
 - One trigger on `orders` (`orders_customer_notify`) sends them, so it works the same from the store app, the admin and automatic steps. Store orders only; parcels keep their own delivered notification.
 - Hebrew and English texts are in `notification_texts`.
+
+## Printing new orders while the store app is closed (2026-12-24)
+
+- Obada asked for receipts to print even when the app is closed. On Android, the new-order push now wakes the app in the background (`FirebaseMessaging.onBackgroundMessage`): it reads the order with the saved sign-in, and prints it on the Bluetooth or Wi-Fi printer when this device prints «أول ما يوصل الطلب».
+- Each order still prints by itself once per device: the background print and the open app share the printed list (read fresh each time). A background print that fails is released, so the app prints it when it opens. While the app is in front it prints as before.
+- Some phones stop apps in the background to save battery. «طابعة الفواتير» shows whether the app is allowed and opens the battery settings, with a note for Xiaomi's auto-start.
+- «طباعة التلفون» needs the app open (it shows a dialog). iPhone: the app must stay open (Apple doesn't allow this); the push with its sound still arrives.

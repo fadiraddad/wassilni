@@ -34,13 +34,30 @@ class _StoreShell extends StatefulWidget {
   State<_StoreShell> createState() => _StoreShellState();
 }
 
-class _StoreShellState extends State<_StoreShell> {
+class _StoreShellState extends State<_StoreShell> with WidgetsBindingObserver {
   int _tab = 0;
   Backend? _b;
   Set<String> _known = {};
   String? _ring; // banner text while a new order waits
 
   MyStore get store => widget.store;
+
+  bool _onScreen = true; // the app is in front (else a background print handles new orders)
+  List<Order> _pendingOrders = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final was = _onScreen;
+    _onScreen = state == AppLifecycleState.resumed;
+    // back in front: print any waiting order the background could not
+    if (_onScreen && !was && _pendingOrders.isNotEmpty) unawaited(_printArrived(_pendingOrders));
+  }
 
   @override
   void didChangeDependencies() {
@@ -55,6 +72,7 @@ class _StoreShellState extends State<_StoreShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _alarm.stop();
     _b?.removeListener(_watch);
     super.dispose();
@@ -71,8 +89,9 @@ class _StoreShellState extends State<_StoreShell> {
       final pending = list.where((o) => o.status == 'pending_store').map((o) => o.id).toSet();
       final fresh = pending.difference(_known);
       // the receipt printer, when this device prints new orders as they arrive
-      final toPrint = list.where((o) => fresh.contains(o.id) && o.items.isNotEmpty).toList();
-      if (toPrint.isNotEmpty) unawaited(_printArrived(toPrint));
+      _pendingOrders = list.where((o) => o.status == 'pending_store' && o.items.isNotEmpty).toList();
+      final toPrint = _pendingOrders.where((o) => fresh.contains(o.id)).toList();
+      if (toPrint.isNotEmpty && _onScreen) unawaited(_printArrived(toPrint));
       if (fresh.isNotEmpty) {
         _muted = false;
         HapticFeedback.heavyImpact();
