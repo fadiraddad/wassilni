@@ -280,4 +280,25 @@ abstract class Backend extends ChangeNotifier {
   Future<CourierWallet> courierWallet();
   /// The captain's own cash sheet for today.
   Future<CourierCash> courierMyCash();
+
+  // ---- licence and ID photos ----
+  /// The captain's latest sending, or null if he never sent any.
+  Future<CourierDocuments?> myCourierDocuments();
+
+  /// Uploads one photo ([kind]: license_front | license_back | id_card); returns its path.
+  Future<String> uploadCourierDocument(String kind, Uint8List bytes, {String contentType = 'image/jpeg'});
+  Future<void> submitCourierDocuments(
+      {required String licenseFront,
+      String? licenseBack,
+      required String idCard,
+      String? licenseNumber,
+      required DateTime licenseExpiry,
+      String? nationalId});
+
+  /// Admin team: sendings to review (or all of them, newest first).
+  Future<List<CourierDocuments>> courierDocumentRequests({bool pendingOnly = true});
+
+  /// A link to show a document photo (private: valid for an hour).
+  Future<String> courierDocumentUrl(String path);
+  Future<void> reviewCourierDocuments(String id, {required bool approve, String? reason});
 }

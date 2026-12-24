@@ -1668,6 +1668,75 @@ class WalletDay {
 }
 
 /// Captain "today" card: totals only, never per-order earnings.
+/// Licence and ID photos a captain sent, and what the admin team decided.
+class CourierDocuments {
+  final String id;
+  final String courierId;
+  final String courierName;
+  final String courierPhone;
+
+  /// Storage paths (demo: the image itself as a data: link). Show with [Backend.courierDocumentUrl].
+  final String licenseFront;
+  final String? licenseBack;
+  final String idCard;
+  final String? licenseNumber;
+  final DateTime licenseExpiry;
+  final String? nationalId;
+  final String status; // pending | approved | rejected
+  final String? rejectReason;
+  final DateTime createdAt;
+  final DateTime? reviewedAt;
+  const CourierDocuments({
+    required this.id,
+    required this.courierId,
+    this.courierName = '',
+    this.courierPhone = '',
+    required this.licenseFront,
+    this.licenseBack,
+    required this.idCard,
+    this.licenseNumber,
+    required this.licenseExpiry,
+    this.nationalId,
+    this.status = 'pending',
+    this.rejectReason,
+    required this.createdAt,
+    this.reviewedAt,
+  });
+  bool get isPending => status == 'pending';
+  factory CourierDocuments.fromJson(Map<String, dynamic> j, {String name = '', String phone = ''}) => CourierDocuments(
+        id: j['id'],
+        courierId: j['courier_id'],
+        courierName: name,
+        courierPhone: phone,
+        licenseFront: j['license_front'],
+        licenseBack: j['license_back'],
+        idCard: j['id_card'],
+        licenseNumber: j['license_number'],
+        licenseExpiry: DateTime.parse(j['license_expiry']),
+        nationalId: j['national_id'],
+        status: j['status'] ?? 'pending',
+        rejectReason: j['reject_reason'],
+        createdAt: _dt(j['created_at'])!,
+        reviewedAt: _dt(j['reviewed_at']),
+      );
+  CourierDocuments reviewed(bool approve, String? reason) => CourierDocuments(
+        id: id,
+        courierId: courierId,
+        courierName: courierName,
+        courierPhone: courierPhone,
+        licenseFront: licenseFront,
+        licenseBack: licenseBack,
+        idCard: idCard,
+        licenseNumber: licenseNumber,
+        licenseExpiry: licenseExpiry,
+        nationalId: nationalId,
+        status: approve ? 'approved' : 'rejected',
+        rejectReason: approve ? null : reason,
+        createdAt: createdAt,
+        reviewedAt: DateTime.now(),
+      );
+}
+
 class CourierToday {
   final int delivered;
   final int missed; // declined or let expire today

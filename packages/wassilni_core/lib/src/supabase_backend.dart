@@ -1277,6 +1277,71 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
       _run(() async => CourierCash.fromJson(Map<String, dynamic>.from(await _db.rpc('courier_my_cash'))));
 
   @override
+  Future<CourierDocuments?> myCourierDocuments() => _run(() async {
+        final r = await _db
+            .from('courier_documents')
+            .select()
+            .eq('courier_id', _uid)
+            .order('created_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        return r == null ? null : CourierDocuments.fromJson(r);
+      });
+
+  @override
+  Future<String> uploadCourierDocument(String kind, Uint8List bytes, {String contentType = 'image/jpeg'}) =>
+      _run(() async {
+        final ext = switch (contentType) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
+        final path = '$_uid/${DateTime.now().millisecondsSinceEpoch}-$kind.$ext';
+        await _db.storage
+            .from('courier-docs')
+            .uploadBinary(path, bytes, fileOptions: sb.FileOptions(contentType: contentType, upsert: true));
+        return path;
+      });
+
+  @override
+  Future<void> submitCourierDocuments(
+          {required String licenseFront,
+          String? licenseBack,
+          required String idCard,
+          String? licenseNumber,
+          required DateTime licenseExpiry,
+          String? nationalId}) =>
+      _act(() => _db.rpc('courier_submit_documents', params: {
+            'p_license_front': licenseFront,
+            'p_license_back': licenseBack,
+            'p_id_card': idCard,
+            'p_license_number': licenseNumber,
+            'p_license_expiry': _day(licenseExpiry),
+            'p_national_id': nationalId,
+          }));
+
+  @override
+  Future<List<CourierDocuments>> courierDocumentRequests({bool pendingOnly = true}) => _run(() async {
+        var q = _db.from('courier_documents').select();
+        if (pendingOnly) q = q.eq('status', 'pending');
+        final rows = await q.order('created_at', ascending: !pendingOnly).limit(200);
+        final ids = {for (final r in rows) r['courier_id'] as String}.toList();
+        final people = ids.isEmpty
+            ? const <Map<String, dynamic>>[]
+            : await _db.from('profiles').select('id, full_name, phone').inFilter('id', ids);
+        final byId = {for (final p in people) p['id'] as String: p};
+        return [
+          for (final r in rows)
+            CourierDocuments.fromJson(r,
+                name: byId[r['courier_id']]?['full_name'] ?? '', phone: byId[r['courier_id']]?['phone'] ?? '')
+        ];
+      });
+
+  @override
+  Future<String> courierDocumentUrl(String path) =>
+      _run(() => _db.storage.from('courier-docs').createSignedUrl(path, 3600));
+
+  @override
+  Future<void> reviewCourierDocuments(String id, {required bool approve, String? reason}) => _act(() =>
+      _db.rpc('admin_review_courier_documents', params: {'p_id': id, 'p_approve': approve, 'p_reason': reason}));
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
