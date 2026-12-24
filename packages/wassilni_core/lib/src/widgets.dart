@@ -296,6 +296,42 @@ class ProductThumb extends StatelessWidget {
 }
 
 
+/// Opens [url] full screen in its own shape (nothing cut off). Pinch to zoom, tap to close.
+void showFullPhoto(BuildContext context, String url, {String? caption}) {
+  Widget fallback(BuildContext c, Object _, StackTrace? __) =>
+      const Padding(padding: EdgeInsets.all(40), child: Icon(Icons.broken_image_outlined, color: Colors.white70, size: 48));
+  final img = url.startsWith('data:')
+      ? Image.memory(UriData.parse(url).contentAsBytes(), fit: BoxFit.contain, errorBuilder: fallback)
+      : Image.network(url, fit: BoxFit.contain, errorBuilder: fallback);
+  showDialog(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (ctx) => GestureDetector(
+      onTap: () => Navigator.pop(ctx),
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          child: Column(children: [
+            Align(
+              alignment: AlignmentDirectional.topEnd,
+              child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(ctx)),
+            ),
+            Expanded(child: InteractiveViewer(minScale: 1, maxScale: 4, child: Center(child: img))),
+            if (caption != null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(caption,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
+              ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
 /// A round photo (profile or store logo) with a fallback icon, from a web or `data:` address.
 class PhotoCircle extends StatelessWidget {
   const PhotoCircle(this.url, {super.key, this.radius = 28, this.icon = Icons.person, this.onTap});

@@ -232,23 +232,7 @@ class _ProductTile extends StatelessWidget {
     );
   }
 
-  void _showPhoto(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        clipBehavior: Clip.antiAlias,
-        child: GestureDetector(
-          onTap: () => Navigator.pop(ctx),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AspectRatio(aspectRatio: 1, child: LayoutBuilder(builder: (_, c) => ProductThumb(product.imageUrl, size: c.maxWidth, radius: 0))),
-            Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-          ]),
-        ),
-      ),
-    );
-  }
+  void _showPhoto(BuildContext context) => showFullPhoto(context, product.imageUrl!, caption: product.name);
 
   Future<void> _choose(BuildContext context) async {
     var added = false;
@@ -337,7 +321,12 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
           child: ListView(shrinkWrap: true, children: [
             if (p.imageUrl != null) ...[
-              Center(child: ProductThumb(p.imageUrl, size: 180, radius: 18)),
+              Center(
+                child: GestureDetector(
+                  onTap: () => showFullPhoto(context, p.imageUrl!, caption: p.name),
+                  child: ProductThumb(p.imageUrl, size: 180, radius: 18),
+                ),
+              ),
               const SizedBox(height: 12),
             ],
             Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
