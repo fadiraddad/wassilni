@@ -72,7 +72,10 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, d) {
         final (stores, offers, allCats, addresses, areas, banners, settings) = d;
         if (selectedAddress.value == null && addresses.isNotEmpty) {
-          selectedAddress.value = addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first);
+          // after this frame: other widgets that listen can't rebuild while we are building
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            selectedAddress.value ??= addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first);
+          });
         }
         final cats = allCats.where((c) => c.isActive).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
         return Stack(children: [

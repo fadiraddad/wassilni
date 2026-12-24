@@ -1,0 +1,82 @@
+# iPhone check for the customer app: builds it the way the App Store needs (without
+# signing, so no Apple account is used) and walks through it on an iPhone simulator.
+# The pictures are saved with the run as «iphone-screenshots».
+name: iPhone (customer)
+
+on:
+  pull_request:
+    paths:
+      - "apps/customer/**"
+      - "packages/wassilni_core/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # geolocator: leave out the «always» location request; the app only needs «while using»
+  BYPASS_PERMISSION_LOCATION_ALWAYS: "1"
+
+jobs:
+  build:
+    name: iPhone build
+    runs-on: macos-26   # the App Store takes only apps built with Xcode 26 or newer
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/customer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: xcodebuild -version && flutter pub get
+      - name: Release build without signing (demo mode)
+        run: flutter build ios --release --no-codesign
+      - name: Check the built app
+        run: |
+          APP=build/ios/iphoneos/Runner.app
+          plutil -p "$APP/Info.plist"
+          for k in NSLocationWhenInUseUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription; do
+            plutil -extract "$k" raw "$APP/Info.plist" > /dev/null || { echo "::error::$k is missing"; exit 1; }
+          done
+          du -sh "$APP"
+
+  simulator:
+    name: Walk through on an iPhone simulator
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/customer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Start an iPhone simulator
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | (map(select(.name | endswith("Pro Max"))) + .)[0].udid')
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          echo "SIM=$ID" >> "$GITHUB_ENV"
+      - name: Build and install, location already allowed
+        run: |
+          flutter build ios --simulator --debug --target integration_test/app_test.dart
+          xcrun simctl install "$SIM" build/ios/iphonesimulator/Runner.app
+          BUNDLE=$(plutil -extract CFBundleIdentifier raw build/ios/iphonesimulator/Runner.app/Info.plist)
+          xcrun simctl privacy "$SIM" grant location "$BUNDLE"
+      - name: First launch to checkout
+        run: flutter drive -d "$SIM" --driver test_driver/integration_test.dart --target integration_test/app_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: apps/customer/build/screenshots
+          retention-days: 14
