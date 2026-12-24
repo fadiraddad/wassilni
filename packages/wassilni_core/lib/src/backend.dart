@@ -227,9 +227,10 @@ abstract class Backend extends ChangeNotifier {
   Future<void> storeAccept(String orderId, int prepMinutes);
   Future<void> storeReject(String orderId, String reason);
 
-  /// The store doesn't have some items: the customer approves the order without
-  /// them (new total worked out by the server) or it is cancelled.
-  Future<void> storeMarkUnavailable(String orderId, List<String> itemIds);
+  /// The store doesn't have some items (or some add-ons of an item): the customer approves
+  /// the order without them (new total worked out by the server) or it is cancelled.
+  Future<void> storeMarkUnavailable(String orderId, List<String> itemIds,
+      {List<({String itemId, String name})> addons = const []});
   Future<void> storeUpdatePrep(String orderId, int minutesFromNow);
   Future<void> storeMarkReady(String orderId);
   Future<void> storeMarkCollected(String orderId);

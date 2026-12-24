@@ -72,54 +72,82 @@ Future<void> rejectOrder(BuildContext context, Order o) async {
   await runAction(context, () => context.backend.storeReject(o.id, reason), success: 'تم رفض الطلب وإبلاغ الإدارة');
 }
 
-/// Some items are missing: the customer approves the order without them, or it is cancelled.
+/// Some items (or some add-ons of an item) are missing: the customer approves the order without
+/// them, or it is cancelled.
 Future<void> markUnavailable(BuildContext context, Order o) async {
   String idOf(int k) => o.items[k].id ?? '#$k';
-  final picked = await showModalBottomSheet<List<String>>(
+  final picked = await showModalBottomSheet<(List<String>, List<({String itemId, String name})>)>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (ctx) {
       final chosen = <String>{};
+      final addons = <({String itemId, String name})>{};
       return StatefulBuilder(builder: (ctx, setState) {
-        final left = [for (var k = 0; k < o.items.length; k++) if (!chosen.contains(idOf(k))) o.items[k]];
-        final products = left.fold<double>(0, (a, i) => a + i.lineTotal);
+        double cutOf(int k) => o.items[k].addons
+            .where((a) => addons.contains((itemId: idOf(k), name: a.name)))
+            .fold<double>(0, (s, a) => s + a.price);
+        final keptIdx = [for (var k = 0; k < o.items.length; k++) if (!chosen.contains(idOf(k))) k];
+        final products = keptIdx.fold<double>(0, (a, k) => a + o.items[k].lineTotal - cutOf(k) * o.items[k].quantity);
+        // add-ons of an item that is itself missing don't count
+        final liveAddons = [for (final a in addons) if (!chosen.contains(a.itemId)) a];
+        final anything = chosen.isNotEmpty || liveAddons.isNotEmpty;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('شو الناقص بالطلب #${o.number}؟', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const Text('علّم على الأصناف اللي مش موجودة. الزبون بيوافق على الطلب بدونها أو بينلغى الطلب.',
-                  style: TextStyle(color: Brand.grey)),
-              const SizedBox(height: 6),
-              for (var k = 0; k < o.items.length; k++)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: chosen.contains(idOf(k)),
-                  onChanged: (v) => setState(() => v == true ? chosen.add(idOf(k)) : chosen.remove(idOf(k))),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text('${o.items[k].quantity}× ${o.items[k].fullText}'),
-                  subtitle: Text(L.money(o.items[k].lineTotal)),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
+              child: ListView(shrinkWrap: true, children: [
+                Text('شو الناقص بالطلب #${o.number}؟', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const Text('علّم على الصنف إذا كله مش موجود، أو على الإضافة لحالها إذا بس هي خالصة. '
+                    'الزبون بيوافق على الطلب بدونها أو بينلغى الطلب.',
+                    style: TextStyle(color: Brand.grey)),
+                const SizedBox(height: 6),
+                for (var k = 0; k < o.items.length; k++) ...[
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: chosen.contains(idOf(k)),
+                    onChanged: (v) => setState(() => v == true ? chosen.add(idOf(k)) : chosen.remove(idOf(k))),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text('${o.items[k].quantity}× ${o.items[k].fullText}'),
+                    subtitle: Text(L.money(o.items[k].lineTotal)),
+                  ),
+                  if (!chosen.contains(idOf(k)))
+                    for (final ad in o.items[k].addons)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 32),
+                        child: CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: addons.contains((itemId: idOf(k), name: ad.name)),
+                          onChanged: (v) => setState(() => v == true
+                              ? addons.add((itemId: idOf(k), name: ad.name))
+                              : addons.remove((itemId: idOf(k), name: ad.name))),
+                          title: Text('ما في ${ad.name}، الصنف موجود'),
+                          subtitle: Text('- ${L.money(ad.price * o.items[k].quantity)}'),
+                        ),
+                      ),
+                ],
+                const Divider(),
+                if (anything && keptIdx.isNotEmpty) KeyValue('فاتورة المنتجات الجديدة', L.money(products), bold: true),
+                if (keptIdx.isEmpty)
+                  const Text('كل الأصناف ناقصة؟ ارفض الطلب بدل هيك.', style: TextStyle(color: Brand.danger)),
+                const SizedBox(height: 10),
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: !anything || keptIdx.isEmpty ? null : () => Navigator.pop(ctx, (chosen.toList(), liveAddons)),
+                  child: const Text('ابعت للزبون يوافق'),
                 ),
-              const Divider(),
-              if (chosen.isNotEmpty && left.isNotEmpty)
-                KeyValue('فاتورة المنتجات الجديدة', L.money(products), bold: true),
-              if (left.isEmpty)
-                const Text('كل الأصناف ناقصة؟ ارفض الطلب بدل هيك.', style: TextStyle(color: Brand.danger)),
-              const SizedBox(height: 10),
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: chosen.isEmpty || left.isEmpty ? null : () => Navigator.pop(ctx, chosen.toList()),
-                child: const Text('ابعت للزبون يوافق'),
-              ),
-            ]),
+              ]),
+            ),
           ),
         );
       });
     },
   );
   if (picked == null || !context.mounted) return;
-  await runAction(context, () => context.backend.storeMarkUnavailable(o.id, picked),
+  await runAction(context, () => context.backend.storeMarkUnavailable(o.id, picked.$1, addons: picked.$2),
       success: 'بعتنا للزبون، بنخبرك أول ما يرد');
 }
 

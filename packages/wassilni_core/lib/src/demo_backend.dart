@@ -1030,7 +1030,7 @@ class DemoBackend extends Backend {
             note: 'الزبون ما بدّه الطلب بدون الأصناف الناقصة', cancelReason: 'الزبون ما بدّه الطلب بدون الأصناف الناقصة');
         return;
       }
-      final left = _itemsWithout(o.items, e.value.removedItemIds);
+      final left = _withoutAddons(o.items, e.value.removedItemIds, e.value.removedAddons);
       final sub = left.fold<double>(0, (a, i) => a + i.unitPrice * i.quantity);
       final disc = left.fold<double>(0, (a, i) => a + i.unitPrice * i.quantity - i.lineTotal);
       _replace(_copy(o, items: left, subtotal: sub, discountTotal: disc, total: e.value.newTotal));
@@ -1051,6 +1051,30 @@ class DemoBackend extends Backend {
   /// Demo order items carry no ids: the store app names them «#index».
   List<OrderItem> _itemsWithout(List<OrderItem> items, List<String> ids) =>
       [for (var k = 0; k < items.length; k++) if (!ids.contains(items[k].id ?? '#$k')) items[k]];
+
+  /// The items left, with the missing add-ons taken off (price and list).
+  List<OrderItem> _withoutAddons(List<OrderItem> items, List<String> ids, List<({String itemId, String name})> addons) => [
+        for (var k = 0; k < items.length; k++)
+          if (!ids.contains(items[k].id ?? '#$k'))
+            () {
+              final i = items[k];
+              final key = i.id ?? '#$k';
+              final out = i.addons.where((a) => addons.any((x) => x.itemId == key && x.name == a.name));
+              if (out.isEmpty) return i;
+              final cut = out.fold<double>(0, (s, a) => s + a.price);
+              return OrderItem(
+                  id: i.id,
+                  productId: i.productId,
+                  name: i.name,
+                  unitPrice: i.unitPrice - cut,
+                  discountPct: i.discountPct,
+                  quantity: i.quantity,
+                  lineTotal: i.lineTotal - cut * i.quantity,
+                  notes: i.notes,
+                  sizeCode: i.sizeCode,
+                  addons: [for (final a in i.addons) if (!out.contains(a)) a]);
+            }()
+      ];
 
   @override
   Future<void> rateOrder(String orderId, int courierStars, {int? storeStars, String? comment}) async {
@@ -2337,7 +2361,10 @@ class DemoBackend extends Backend {
     final store = _stores.firstWhere((s) => s.id == storeId);
     final items = lines.map((l) {
       final p = _products.firstWhere((p) => p.name == l.$1);
-      return OrderItem(productId: p.id, name: p.name, unitPrice: p.price, quantity: l.$2, lineTotal: p.price * l.$2);
+      // demo customers take every add-on the product offers (so the store sees some)
+      final adds = [for (final a in _addons) if (p.addonIds.contains(a.id)) (name: a.name, price: a.price)];
+      final unit = p.price + adds.fold<double>(0, (s, a) => s + a.price);
+      return OrderItem(productId: p.id, name: p.name, unitPrice: unit, quantity: l.$2, lineTotal: unit * l.$2, addons: adds);
     }).toList();
     final sub = items.fold<double>(0, (a, b) => a + b.lineTotal);
     final fee = fulfillment == 'pickup' ? 0.0 : (_feeFor(store.areaId, area) ?? 10);
@@ -2506,15 +2533,27 @@ class DemoBackend extends Backend {
   }
 
   @override
-  Future<void> storeMarkUnavailable(String orderId, List<String> itemIds) async {
+  Future<void> storeMarkUnavailable(String orderId, List<String> itemIds,
+      {List<({String itemId, String name})> addons = const []}) async {
     final o = _storeOrderFor(orderId);
     if (o.status != 'pending_store' && o.status != 'preparing') throw AppException('لا يمكن تعديل الطلب في هذه المرحلة');
     if (_changeRequests[orderId]?.status == 'pending') throw AppException('يوجد تعديل بانتظار رد الزبون');
-    final left = _itemsWithout(o.items, itemIds);
-    if (itemIds.isEmpty || left.length != o.items.length - itemIds.length) throw AppException('اختار الأصناف الناقصة');
-    if (left.isEmpty) throw AppException('كل الأصناف ناقصة؟ ارفض الطلب بدل هيك');
+    final kept = _itemsWithout(o.items, itemIds);
+    if (itemIds.isEmpty && addons.isEmpty) throw AppException('اختار الأصناف الناقصة');
+    if (kept.length != o.items.length - itemIds.length) throw AppException('اختار الأصناف الناقصة');
+    if (kept.isEmpty) throw AppException('كل الأصناف ناقصة؟ ارفض الطلب بدل هيك');
+    final left = _withoutAddons(o.items, itemIds, addons);
     final gone = [for (var k = 0; k < o.items.length; k++) if (itemIds.contains(o.items[k].id ?? '#$k')) o.items[k]];
-    final desc = 'غير متوفر عند المتجر: ${gone.map((i) => '${i.quantity}× ${i.name}').join('، ')}';
+    String nameOf(String id) {
+      for (var k = 0; k < o.items.length; k++) {
+        if ((o.items[k].id ?? '#$k') == id) return o.items[k].name;
+      }
+      return '';
+    }
+    final desc = 'غير متوفر عند المتجر: ${[
+      ...gone.map((i) => '${i.quantity}× ${i.name}'),
+      ...addons.map((a) => '${a.name} (${nameOf(a.itemId)})'),
+    ].join('، ')}';
     final products = left.fold<double>(0, (a, i) => a + i.lineTotal);
     final req = ChangeRequest(
         id: _nid('cr'),
@@ -2522,7 +2561,8 @@ class DemoBackend extends Backend {
         newTotal: products + o.deliveryFee,
         expiresAt: DateTime.now().add(Duration(minutes: _settings.modifiedOrderTimeoutMinutes)),
         source: 'store',
-        removedItemIds: itemIds);
+        removedItemIds: itemIds,
+        removedAddons: addons);
     _changeRequests[orderId] = req;
     _holdPrev[orderId] = o.status;
     _update(orderId, 'on_hold', note: 'بانتظار موافقة الزبون: $desc');

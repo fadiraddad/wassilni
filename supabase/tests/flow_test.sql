@@ -865,6 +865,36 @@ update platform_settings set modified_order_timeout_action = 'cancel' where id;
 update orders set status = 'cancelled' where id = (select id from t where k = 'o_miss');
 update dispatch_offers set status = 'withdrawn' where status = 'offered'
    and order_id in (select id from t where k like 'o_miss%');
+-- ---------- store: a missing add-on ----------
+select pg_temp.as_user(:customer);
+insert into t select 'o_addon', (public.place_order(:store2,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 2, 'size', 'كبير',
+    'addon_ids', jsonb_build_array('ad0d0000-0000-0000-0000-000000000002', 'ad0d0000-0000-0000-0000-000000000003'))),
+  'pickup', null, 'أحمد', '+970590000002')).id;
+reset role;
+insert into t select 'cup', id from order_items where order_id = (select id from t where k = 'o_addon');
+select pg_temp.as_user(:owner2);
+do $$ begin
+  perform public.store_mark_unavailable((select id from t where k = 'o_addon'), '{}'::uuid[],
+    jsonb_build_array(jsonb_build_object('item_id', (select id from t where k = 'cup'), 'name', 'قشطة')));
+  raise exception 'FAILED: an add-on that is not on the order was marked';
+exception when others then if sqlerrm like 'FAILED%' then raise; end if; raise notice 'ok  only add-ons on the order can be marked';
+end $$;
+select public.store_mark_unavailable((select id from t where k = 'o_addon'), '{}'::uuid[],
+  jsonb_build_array(jsonb_build_object('item_id', (select id from t where k = 'cup'), 'name', 'عسل')));
+reset role;
+select pg_temp.check((select new_total = 36 and description like 'غير متوفر عند المتجر: عسل (فخفخينا)'
+                      from order_change_requests where order_id = (select id from t where k = 'o_addon')),
+                     'missing add-on: new total without it (2 × 18 = 36)');
+select pg_temp.as_user(:customer);
+select public.respond_change_request((select id from order_change_requests where order_id = (select id from t where k = 'o_addon')), true);
+reset role;
+select pg_temp.check((select unit_price = 18 and line_total = 36 and jsonb_array_length(addons) = 1 and addons->0->>'name' = 'كاشو'
+                      from order_items where id = (select id from t where k = 'cup')),
+                     'approved: the add-on left the cup, the cup stays');
+select pg_temp.check((select subtotal = 36 and total = 36 and status = 'pending_store' from orders where id = (select id from t where k = 'o_addon')),
+                     'approved: order totals without the add-on');
+update orders set status = 'cancelled' where id = (select id from t where k = 'o_addon');
 -- ---------- admin deletes a product ----------
 select pg_temp.as_user(:admin);
 delete from products where store_id = :store1 and name = 'بطاطا مقلية';
