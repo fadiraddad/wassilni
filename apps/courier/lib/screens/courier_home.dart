@@ -108,6 +108,7 @@ class _CourierHomeState extends State<CourierHome> {
                 notificationTitle: '${Brand.name}: أنت متاح للتوصيل',
                 notificationText: 'موقعك بيوصل للزبون حتى لو الشاشة مقفولة',
                 notificationChannelName: 'موقع الكابتن',
+                notificationIcon: AndroidResource(name: 'ic_notification', defType: 'drawable'),
                 enableWakeLock: true,
                 setOngoing: true,
               ),

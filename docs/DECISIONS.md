@@ -229,3 +229,10 @@
 
 - While the captain waits for an order, the home screen shows a map: where he is (the phone's GPS, a button to re-centre) and the stores around him, orange when open and grey when closed. Tap a store to see its name. Free OpenStreetMap tiles, like the other maps.
 - A bell in the header with the number of unread notifications opens «الإشعارات»: everything sent to the captain (new task from the admin, cancelled or withdrawn task, the day's float), newest first. Opening it marks them read.
+## App icons and names on the phone (2026-12-24)
+
+- Obada chose a logo from their own concepts: the name «Wassilli» in English, with the W sweeping up in an arc to a location pin. Customer: white on orange. Store: white on black with PARTNER. Captain: orange on white with CAPTAIN. Lettering is outlined from M PLUS Rounded 1c Black (SIL OFL).
+- The name under the icon follows it: Wassilli, Wassilli Partner, Wassilli Captain. Inside the apps the name stays «وصّللي».
+- Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
+- The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
+- The admin panel shows the same logo in the side menu and at sign-in. Its browser tab shows the W alone; added to a phone's home screen it is «Wassilli Admin», orange on light orange with ADMIN.
