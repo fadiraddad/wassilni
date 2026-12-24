@@ -224,3 +224,8 @@
 - Each order still prints by itself once per device: the background print and the open app share the printed list (read fresh each time). A background print that fails is released, so the app prints it when it opens. While the app is in front it prints as before.
 - Some phones stop apps in the background to save battery. «طابعة الفواتير» shows whether the app is allowed and opens the battery settings, with a note for Xiaomi's auto-start.
 - «طباعة التلفون» needs the app open (it shows a dialog). iPhone: the app must stay open (Apple doesn't allow this); the push with its sound still arrives.
+
+## Captain home: map and notifications (2026-12-24)
+
+- While the captain waits for an order, the home screen shows a map: where he is (the phone's GPS, a button to re-centre) and the stores around him, orange when open and grey when closed. Tap a store to see its name. Free OpenStreetMap tiles, like the other maps.
+- A bell in the header with the number of unread notifications opens «الإشعارات»: everything sent to the captain (new task from the admin, cancelled or withdrawn task, the day's float), newest first. Opening it marks them read.
