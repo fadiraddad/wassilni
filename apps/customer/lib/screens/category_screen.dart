@@ -10,7 +10,7 @@ class CategoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(category.name)),
+      appBar: AppBar(title: Text(category.label)),
       body: Live<(List<Store>, List<Area>)>(
         load: (b) async => (await b.stores(categorySlug: category.slug), await b.areas()),
         builder: (context, d) {

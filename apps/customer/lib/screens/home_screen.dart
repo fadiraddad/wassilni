@@ -256,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () => pushSignedIn(context, const ParcelScreen()),
                 ),
                 for (final c in cats)
-                  CategoryTile(label: c.name, imageUrl: c.imageUrl, icon: L.icon(c.icon), onTap: () => openCat(c)),
+                  CategoryTile(label: c.label, imageUrl: c.imageUrl, icon: L.icon(c.icon), onTap: () => openCat(c)),
               ]),
             ),
           ]),
@@ -310,9 +310,9 @@ class _HomeScreenState extends State<HomeScreen> {
             final list = live.where((s) => s.inCategory(c.id)).toList();
             return HomeBand(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                HomeSectionTitle(c.name, onSeeAll: list.length > 1 ? () => openCat(c) : null),
+                HomeSectionTitle(c.label, onSeeAll: list.length > 1 ? () => openCat(c) : null),
                 if (list.isEmpty)
-                  _EmptySection(name: c.name, icon: L.icon(c.icon))
+                  _EmptySection(name: c.label, icon: L.icon(c.icon))
                 else if (food)
                   StoreGrid(count: list.length, itemBuilder: (i) => tile(list[i]))
                 else
