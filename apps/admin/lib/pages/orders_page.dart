@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../export/report_export.dart';
 import '../shell.dart';
 import 'order_details_page.dart';
 
@@ -62,13 +63,49 @@ class _OrdersPageState extends State<OrdersPage> {
                 ? const Center(child: Text('لا يوجد طلبات'))
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                    child: Card(child: OrdersTable(orders: orders)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(children: [
+                        Expanded(child: Text('${orders.length} طلب', style: const TextStyle(color: Brand.grey))),
+                        ExportMenu(report: () => _ordersDoc(orders, _tabs.firstWhere((t) => t.$1 == _group).$2)),
+                      ]),
+                      Expanded(child: Card(child: OrdersTable(orders: orders))),
+                    ]),
                   ),
           ),
         ),
       ]),
     );
   }
+}
+
+ReportDoc _ordersDoc(List<Order> orders, String tab) {
+  final now = DateTime.now();
+  return ReportDoc(
+    title: 'الطلبات: $tab',
+    subtitle: 'حتى ${L.dateTime(now)} · ${orders.length} طلب',
+    fileName: 'الطلبات ${fileDate(now)}',
+    sheets: [
+      ReportSheet(
+        name: 'الطلبات',
+        counts: const {0},
+        headers: const ['رقم الطلب', 'العميل', 'المتجر', 'نوع الطلب', 'المبلغ', 'رسوم التوصيل', 'الدفع', 'الحالة', 'الوقت'],
+        rows: [
+          for (final o in orders)
+            [
+              o.number,
+              o.customerName ?? o.recipientName ?? '-',
+              o.storeName ?? L.kind(o.kind),
+              o.isParcel ? 'طرد' : L.fulfillment(o.fulfillment),
+              o.total,
+              o.deliveryFee,
+              o.paymentMethod == 'card' ? 'بطاقة' : 'نقدًا',
+              L.orderStatus(o.status, kind: o.kind, fulfillment: o.fulfillment),
+              L.dateTime(o.createdAt),
+            ]
+        ],
+      ),
+    ],
+  );
 }
 
 class OrdersTable extends StatelessWidget {

@@ -12,6 +12,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   image_picker: ^1.2.4
+  # report export: Excel and PDF files, downloaded from the browser
+  excel: ^4.0.6
+  file_saver: ^0.7.0
+  pdf: ^3.11.0
+  web: ^1.1.0
   wassilni_core:
     path: ../../packages/wassilni_core
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../export/report_export.dart';
 import '../shell.dart';
 import 'courier_cash_section.dart';
 import 'home_page.dart';
@@ -53,7 +53,10 @@ class _FinancePageState extends State<FinancePage> {
       child: Live<FinanceReport>(
         load: (b) => b.financeReport(from, to),
         builder: (context, r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('من ${L.date(from)} إلى ${L.date(to)}', style: const TextStyle(color: Brand.grey)),
+          Row(children: [
+            Expanded(child: Text('من ${L.date(from)} إلى ${L.date(to)}', style: const TextStyle(color: Brand.grey))),
+            ExportMenu(label: 'تصدير التقرير', report: () => _financeDoc(r, from, to)),
+          ]),
           const SizedBox(height: 10),
           LayoutBuilder(builder: (context, c) {
             final compact = c.maxWidth < 600;
@@ -93,6 +96,33 @@ class _FinancePageState extends State<FinancePage> {
     );
   }
 }
+
+List<List<Object?>> _partyRows(List<PartyBalance> rows) => [
+      for (final r in rows)
+        [r.name, r.count, r.amount, r.balance, r.balance < 0 ? 'عليه للمنصة' : r.balance > 0 ? 'له عند المنصة' : 'مسوّى']
+    ];
+
+ReportDoc _financeDoc(FinanceReport r, DateTime from, DateTime to) => ReportDoc(
+      title: 'تقرير الميزانيات',
+      subtitle: 'من ${L.date(from)} إلى ${L.date(to)}',
+      fileName: 'تقرير الميزانيات ${fileDate(from)} - ${fileDate(to)}',
+      sheets: [
+        ReportSheet(name: 'الملخص', headers: const [], rows: const [], summary: [
+          ('إيراد المنصة', L.money(r.platformTotal)),
+          ('عمولات المتاجر', L.money(r.commissions)),
+          ('حصة التوصيل', L.money(r.deliveryShare)),
+          ('الإعلانات', L.money(r.ads)),
+        ]),
+        ReportSheet(
+            name: 'المتاجر',
+            headers: const ['المتجر', 'طلبات', 'المبيعات', 'الرصيد', 'الحالة'],
+            rows: _partyRows(r.stores), counts: const {1}),
+        ReportSheet(
+            name: 'الكباتن',
+            headers: const ['الكابتن', 'توصيلات', 'أرباح الكابتن', 'الرصيد', 'الحالة'],
+            rows: _partyRows(r.couriers), counts: const {1}),
+      ],
+    );
 
 /// Company-vehicle captains in "daily wage" mode: credit yesterday's (or a chosen day's) wage.
 /// Runs automatically every night on the server; this button is for re-running a day.
@@ -140,6 +170,38 @@ class _StatementDialog extends StatelessWidget {
   final DateTime from;
   final DateTime to;
 
+  // a statement to send to the store or captain
+  ReportDoc _doc(PartyStatement st) => ReportDoc(
+        title: 'كشف حساب ${party.name}',
+        subtitle: 'الفترة: ${L.period(from, to)}',
+        fileName: 'كشف حساب ${party.name} ${fileDate(from)} - ${fileDate(to)}',
+        sheets: [
+          ReportSheet(
+            name: 'الكشف',
+            headers: const ['البند', 'المبلغ'],
+            rows: [
+              ['الرصيد في بداية الفترة', st.opening],
+              for (final e in st.byType.entries) [_entryLabels[e.key] ?? e.key, e.value],
+              ['الرصيد في نهاية الفترة', st.closing],
+            ],
+            summary: [
+              (
+                'الخلاصة',
+                st.closing < 0
+                    ? '${party.name} عليه ${L.money(-st.closing)} للمنصة'
+                    : st.closing > 0
+                        ? 'المنصة عليها ${L.money(st.closing)} لـ ${party.name}'
+                        : 'الحساب مسوّى'
+              ),
+            ],
+          ),
+          if (st.settlements.isNotEmpty)
+            ReportSheet(name: 'التسويات المسجلة', headers: const ['التاريخ', 'الطريقة', 'المبلغ'], rows: [
+              for (final x in st.settlements) [L.date(x.at), x.method == 'cash' ? 'نقدًا' : 'تحويل', x.amount],
+            ]),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -170,6 +232,8 @@ class _StatementDialog extends StatelessWidget {
               for (final x in st.settlements)
                 KeyValue('${L.date(x.at)} · ${x.method == 'cash' ? 'نقدًا' : 'تحويل'}', L.money(x.amount)),
             ],
+            const SizedBox(height: 8),
+            Align(alignment: AlignmentDirectional.centerEnd, child: ExportMenu(label: 'تنزيل الكشف', report: () => _doc(st))),
           ]),
         ),
       ),
@@ -195,10 +259,14 @@ class _PartyTable extends StatelessWidget {
   final DateTime from;
   final DateTime to;
 
-  String _tsv() => [
-        ['الاسم', countLabel, amountLabel, 'الرصيد'].join('\t'),
-        for (final r in rows) [r.name, r.count, r.amount.toStringAsFixed(2), r.balance.toStringAsFixed(2)].join('\t'),
-      ].join('\n');
+  ReportDoc _doc() => ReportDoc(
+        title: title,
+        subtitle: 'من ${L.date(from)} إلى ${L.date(to)}',
+        fileName: '$title ${fileDate(from)} - ${fileDate(to)}',
+        sheets: [
+          ReportSheet(name: title, headers: ['الاسم', countLabel, amountLabel, 'الرصيد', 'الحالة'], rows: _partyRows(rows), counts: const {1}),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -209,14 +277,7 @@ class _PartyTable extends StatelessWidget {
           child: Row(children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const Spacer(),
-            TextButton.icon(
-              icon: const Icon(Icons.copy_all_outlined),
-              label: const Text('نسخ للصق في Excel'),
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: _tsv()));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ، الصقه في Excel')));
-              },
-            ),
+            ExportMenu(report: _doc),
           ]),
         ),
         // Phones: one line per party (balance always visible, tap the name for the statement).
