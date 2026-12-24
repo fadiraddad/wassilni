@@ -54,8 +54,8 @@ class _LoginPageState extends State<LoginPage> {
               child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Center(child: Logo(size: 34)),
-                  const SizedBox(height: 6),
+                  const Center(child: Image(image: AssetImage('assets/logo.png'), width: 220, color: Brand.orange, semanticLabel: Brand.name)),
+                  const SizedBox(height: 12),
                   const Text('لوحة تحكم الإدارة', textAlign: TextAlign.center, style: TextStyle(color: Brand.grey)),
                   const SizedBox(height: 28),
                   TextField(

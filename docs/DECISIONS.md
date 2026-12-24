@@ -231,3 +231,10 @@
 - The photos go to a private storage bucket (`courier-docs/<captain id>/…`): only the captain and the admin team with the «الكباتن» permission can open them, through links that last an hour.
 - The admin team gets an alert «أوراق كابتن للمراجعة», and the request shows at the top of «الكباتن» with the photos. «اعتماد» saves the new expiry date and numbers on the captain and lifts a suspension that was only for an expired licence. «رفض مع السبب» sends the reason to the captain. The captain gets a notification either way.
 - A new sending replaces one that is still waiting. Approving the captain's account itself stays a separate button.
+## App icons and names on the phone (2026-12-24)
+
+- Obada chose a logo from their own concepts: the name «Wassilli» in English, with the W sweeping up in an arc to a location pin. Customer: white on orange. Store: white on black with PARTNER. Captain: orange on white with CAPTAIN. Lettering is outlined from M PLUS Rounded 1c Black (SIL OFL).
+- The name under the icon follows it: Wassilli, Wassilli Partner, Wassilli Captain. Inside the apps the name stays «وصّللي».
+- Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
+- The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
+- The admin panel shows the same logo in the side menu and at sign-in. Its browser tab shows the W alone; added to a phone's home screen it is «Wassilli Admin», orange on light orange with ADMIN.

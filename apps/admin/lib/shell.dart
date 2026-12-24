@@ -156,7 +156,7 @@ class _Sidebar extends StatelessWidget {
       color: Brand.black,
       child: SafeArea(
         child: Column(children: [
-          const Padding(padding: EdgeInsets.fromLTRB(20, 24, 20, 4), child: Align(alignment: AlignmentDirectional.centerStart, child: Logo(size: 24, light: true))),
+          const Padding(padding: EdgeInsets.fromLTRB(20, 24, 20, 4), child: Align(alignment: AlignmentDirectional.centerStart, child: Image(image: AssetImage('assets/logo.png'), width: 150, color: Colors.white, semanticLabel: Brand.name))),
           const Padding(
             padding: EdgeInsetsDirectional.only(start: 20, bottom: 16),
             child: Align(alignment: AlignmentDirectional.centerStart, child: Text('الإدارة', style: TextStyle(color: Colors.white54))),

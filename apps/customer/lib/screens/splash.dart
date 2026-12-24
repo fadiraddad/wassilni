@@ -16,9 +16,21 @@ class _SplashIntroState extends State<SplashIntro> with SingleTickerProviderStat
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed && mounted) setState(() => _done = true);
-    })
-    ..forward();
+    });
+  static const _logo = AssetImage('assets/logo.png');
+  bool _started = false;
   bool _done = false;
+
+  // start once the logo is ready, so it doesn't pop in halfway
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    precacheImage(_logo, context, onError: (_, _) {}).whenComplete(() {
+      if (mounted) _c.forward();
+    });
+  }
 
   @override
   void dispose() {
@@ -61,24 +73,12 @@ class _SplashIntroState extends State<SplashIntro> with SingleTickerProviderStat
                           scale: 0.6 + 0.4 * logoIn,
                           child: Opacity(
                             opacity: logoIn.clamp(0.0, 1.0),
-                            child: Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.rtl, children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: onOrange ? Colors.white : Brand.orange,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Icon(Icons.delivery_dining, size: 44, color: onOrange ? Brand.orange : Colors.white),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(Brand.name,
-                                  style: TextStyle(
-                                      fontSize: 48,
-                                      fontWeight: FontWeight.w900,
-                                      color: onOrange ? Colors.white : Brand.orange,
-                                      fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback)),
-                            ]),
+                            child: Image(
+                              image: _logo,
+                              width: math.min(280, size.width * 0.7),
+                              color: onOrange ? Colors.white : Brand.orange,
+                              semanticLabel: Brand.name,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -87,6 +87,7 @@ class _SplashIntroState extends State<SplashIntro> with SingleTickerProviderStat
                           child: Transform.translate(
                             offset: Offset(0, 12 * (1 - slogan)),
                             child: const Text(Brand.slogan,
+                                textDirection: TextDirection.rtl, // Arabic in every app language
                                 style: TextStyle(
                                     color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback)),
                           ),
