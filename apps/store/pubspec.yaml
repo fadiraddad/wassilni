@@ -13,6 +13,10 @@ dependencies:
     sdk: flutter
   wassilni_core:
     path: ../../packages/wassilni_core
+  # receipt printer: Bluetooth (ESC/POS), and the phone's own printing
+  print_bluetooth_thermal: ^1.2.5
+  printing: ^6.0.0
+  pdf: ^3.11.0
 
 
 dev_dependencies:

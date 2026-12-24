@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../printing/printer_screen.dart';
+
 /// Accept: choose the preparation time.
 Future<void> acceptOrder(BuildContext context, Order o) async {
   final mins = await showModalBottomSheet<int>(
@@ -31,8 +33,15 @@ Future<void> acceptOrder(BuildContext context, Order o) async {
     ),
   );
   if (mins == null || !context.mounted) return;
-  await runAction(context, () => context.backend.storeAccept(o.id, mins),
+  final backend = context.backend;
+  final ok = await runAction(context, () => backend.storeAccept(o.id, mins),
       success: o.scheduledFor == null ? 'تم قبول الطلب، مدة التجهيز $mins دقيقة' : 'تم تأكيد الطلب المجدول، بنذكّرك وقت التجهيز');
+  if (!ok || !context.mounted) return;
+  // the receipt, with the prep time, when this device prints automatically
+  try {
+    final fresh = await backend.storeOrder(o.id);
+    if (context.mounted) await autoPrintReceipt(context, fresh);
+  } catch (_) {}
 }
 
 /// Reject: a reason is required (it goes to the admin).
@@ -153,7 +162,11 @@ Future<void> showOrderSheet(BuildContext context, String orderId) => showModalBo
               const Spacer(),
               StatusChip(o.status, kind: o.kind, fulfillment: o.fulfillment),
             ]),
-            Text(L.dateTime(o.createdAt), style: const TextStyle(color: Brand.grey)),
+            Row(children: [
+              Expanded(child: Text(L.dateTime(o.createdAt), style: const TextStyle(color: Brand.grey))),
+              if (o.items.isNotEmpty)
+                TextButton.icon(icon: const Icon(Icons.print_outlined), label: const Text('طباعة'), onPressed: () => printNow(ctx, o)),
+            ]),
             const SizedBox(height: 12),
             if (o.customerName != null) KeyValue('الزبون', o.customerName!),
             if (o.kind == 'store_courier_request') ...[

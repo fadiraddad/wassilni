@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import '../printing/printer_screen.dart';
 import 'order_sheet.dart';
 
 /// Active orders: three counters on top (new, preparing, ready) that filter the list.
@@ -310,15 +311,20 @@ class _ActiveCard extends StatelessWidget {
             if (o.status == 'on_hold')
               const Text('بانتظار رد الزبون على تعديل الطلب، لا تكمّل التجهيز هلأ',
                   style: TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
-            if (o.status == 'preparing' && !own && o.items.length > 1)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.remove_shopping_cart_outlined),
-                  label: const Text('صنف مش متوفر'),
-                  onPressed: () => markUnavailable(context, o),
+            if (!own && o.items.isNotEmpty && o.status != 'on_hold')
+              Wrap(spacing: 4, children: [
+                if (o.status == 'preparing' && o.items.length > 1)
+                  TextButton.icon(
+                    icon: const Icon(Icons.remove_shopping_cart_outlined),
+                    label: const Text('صنف مش متوفر'),
+                    onPressed: () => markUnavailable(context, o),
+                  ),
+                TextButton.icon(
+                  icon: const Icon(Icons.print_outlined),
+                  label: const Text('طباعة'),
+                  onPressed: () => printNow(context, o),
                 ),
-              ),
+              ]),
             if (o.status == 'preparing')
               Row(children: [
                 OutlinedButton(onPressed: () => delayOrder(context, o), child: const Text('تأخير')),

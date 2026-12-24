@@ -183,6 +183,16 @@
 - الزبون بيرفض أو ما بيرد خلال مهلة «الطلب المعدّل» ← الطلب بينلغى (ما بينفع «يكمل زي ما هو» لأنه في صنف ناقص)، والمتجر والكابتن بيوصلهم إشعار.
 - «اقتراح التعديل» من الإدارة ضل زي ما هو.
 
+## Receipt printing in the store app (2026-12-23)
+
+- «طابعة الفواتير» in صفحة المتجر, saved on the device (each phone / tablet / POS machine has its own printer):
+  - Bluetooth: any paired ESC/POS receipt printer. The printer inside Sunmi-type POS machines shows up as the paired device «InnerPrinter», so it is the same path.
+  - Wi-Fi / network: printer IP, port 9100.
+  - طباعة التلفون: the phone's own print dialog, for any printer added there (also the web).
+  - Paper 58 or 80 mm, number of copies, and when it prints by itself: «أول ما يوصل الطلب» (default, Obada 2026-12-23), «لما أقبل الطلب» (with the prep time) or only from the «طباعة» button. Each order prints by itself once per device.
+- The receipt is drawn as a picture (receipt printers have no Arabic letters) and sent as an ESC/POS raster image, so Arabic always prints right.
+- Prints by itself as chosen above (new orders are caught by the same watcher as the new-order sound, so the app must be open), and from a «طباعة» button on the order card and the order sheet.
+- Receipt: store name, order number, delivery / pickup, scheduled time, customer name, prep time and ready time, items with size, add-ons and notes, products total, discount, payment method, customer notes. No phone numbers or address.
 ## Map pin for the customer's address (2026-12-23)
 
 - «عنوان جديد» opens with a map and a pin fixed in the middle. The customer moves the map until the pin is on their door, or taps the my-location button (GPS) to jump there and fine-tune.
