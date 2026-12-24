@@ -619,19 +619,44 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                       ]),
                     ),
                   const SizedBox(height: 10),
-                  const Text('الإضافات', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Row(children: [
+                    Expanded(
+                      child: Text(
+                          addons.isEmpty
+                              ? 'الإضافات'
+                              : 'الإضافات (${addons.where((a) => picked.contains(a.id)).length} من ${addons.length} مختارة)',
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                    if (addons.isNotEmpty)
+                      TextButton(
+                        onPressed: () => set(() {
+                          final all = addons.every((a) => picked.contains(a.id));
+                          for (final a in addons) {
+                            all ? picked.remove(a.id) : picked.add(a.id);
+                          }
+                        }),
+                        child: Text(addons.every((a) => picked.contains(a.id)) ? 'إلغاء الكل' : 'اختيار الكل'),
+                      ),
+                  ]),
                   if (addons.isEmpty)
                     const Text('ما في إضافات لهالمتجر بعد. ضيفها من زر «الإضافات» فوق.',
                         style: TextStyle(color: Brand.grey, fontSize: 12.5))
-                  else
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final a in addons)
-                        FilterChip(
-                          label: Text('${a.name} +${L.money(a.price)}'),
-                          selected: picked.contains(a.id),
-                          onSelected: (v) => set(() => v ? picked.add(a.id) : picked.remove(a.id)),
-                        ),
-                    ]),
+                  else ...[
+                    const Text('علّم ✓ على الإضافات اللي بدك ياها تظهر للزبون مع هالمنتج.',
+                        style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+                    for (final a in addons)
+                      InkWell(
+                        onTap: () => set(() => picked.contains(a.id) ? picked.remove(a.id) : picked.add(a.id)),
+                        child: Row(children: [
+                          Checkbox(
+                              value: picked.contains(a.id),
+                              onChanged: (v) => set(() => v == true ? picked.add(a.id) : picked.remove(a.id))),
+                          Expanded(child: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                          Text('+${L.money(a.price)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          const SizedBox(width: 8),
+                        ]),
+                      ),
+                  ],
                 ]),
               ),
             ),
