@@ -144,8 +144,12 @@ select public.courier_confirm_pickup((select id from t where k = 'o1'));
 select public.courier_update_location(32.4740, 35.0997);
 select public.courier_confirm_delivery((select id from t where k = 'o1'));
 reset role;
-select pg_temp.check((select array_agg(title order by created_at) from notifications where user_id = :customer)
-                     = array['الكابتن استلم طلبك','الكابتن اقترب من موقعك'], 'customer got only the 2 agreed notifications');
+select pg_temp.check((select array_agg(title order by title) from notifications where user_id = :customer)
+                     = (select array_agg(x order by x) from unnest(array['المتجر قبل طلبك','الكابتن استلم طلبك',
+                                                                         'الكابتن اقترب من موقعك','وصل طلبك']) x),
+                     'customer got the 4 agreed notifications');
+select pg_temp.check((select body from notifications where user_id = :customer and data->>'type' = 'delivered')
+                     like 'تم تسليم طلبك رقم %، بالهنا والعافية', 'delivered notification has the order number');
 select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'store') = -4.80, 'store owes 4.80 commission');
 select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'courier') = -1.20, 'captain owes platform 12% of 10 = 1.20');
 select pg_temp.check((select sum(amount) from ledger_entries where party_type = 'platform') = 6.00, 'platform revenue 4.80 + 1.20 = 6.00');
@@ -905,6 +909,28 @@ exception when others then
   raise notice 'ok  Hebrew banner picture must be a link';
 end $$;
 reset role;
+select pg_temp.check(public.translate_text('تم تسليم طلبك رقم 77، بالهنا والعافية', 'he') = 'ההזמנה שלך מס׳ 77 נמסרה, בתיאבון!',
+                     'delivered notification translates to Hebrew');
+
+-- ---------- pickup order: accepted and ready notifications ----------
+select pg_temp.as_user(:customer);
+insert into t select 'pk', (public.place_order(:store2,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'فخفخينا'), 'quantity', 1, 'size', 'كبير')),
+  'pickup', null, 'أحمد', '+970590000002')).id;
+reset role;
+select pg_temp.as_user(:owner2);
+select public.store_accept_order((select id from t where k = 'pk'), 10);
+select public.store_mark_ready((select id from t where k = 'pk'));
+reset role;
+select pg_temp.check((select array_agg(data->>'type' order by data->>'type') from notifications
+                      where user_id = :customer and data->>'order_id' = (select id from t where k = 'pk')::text)
+                     = array['ready_for_pickup','store_accepted'], 'pickup: customer told it was accepted and is ready');
+select pg_temp.as_user(:owner2);
+select public.store_mark_collected((select id from t where k = 'pk'));
+reset role;
+select pg_temp.check((select count(*) from notifications where user_id = :customer and data->>'type' = 'delivered'
+                      and data->>'order_id' = (select id from t where k = 'pk')::text) = 0,
+                     'pickup collected: no «وصل طلبك»');
 
 -- ---------- browse sections (admin) ----------
 select pg_temp.as_user(:admin);

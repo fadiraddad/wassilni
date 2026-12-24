@@ -28,7 +28,7 @@
 | منتجات المتجر | الإدارة تبني صفحة المتجر ومنتجاته وصوره وأسعاره. المتجر يفتح ويغلق (بدون سبب) ويحدد المنتجات غير المتوفرة فقط |
 | حذف متجر | إذا ما عنده طلبات يُحذف نهائيًا؛ إذا عنده طلبات سابقة يُؤرشف (يختفي من كل مكان ويبقى سجله المالي) |
 | الموظفون والصلاحيات | المدير ينشئ حسابات موظفين برقم الهاتف ويختار أقسامهم: الطلبات، المتاجر، الكباتن، العروض، الشكاوى، الميزانيات، الإعدادات. الموظف يرد على الشكاوى ويغيّر حالتها ويحوّلها، لكن **الإغلاق النهائي للمدير فقط**. إدارة الموظفين للمدير فقط |
-| إشعارات الزبون | فقط: «الكابتن استلم طلبك» و«الكابتن اقترب»، وللطرد إشعار عند التسليم |
+| إشعارات الزبون | «المتجر قبل طلبك»، «الكابتن استلم طلبك»، «الكابتن اقترب»، «وصل طلبك» (وللاستلام من المتجر: «طلبك جاهز للاستلام»)، وللطرد إشعار عند التسليم. عُدّل 2026-12-23 |
 | تسجيل المتاجر والكباتن | الإدارة تفتح الحساب؛ عند دخولهم بنفس رقم الهاتف يرتبط الحساب تلقائيًا |
 | رخصة الكابتن | إيقاف تلقائي عند انتهائها حتى تجديدها واعتمادها |
 | العروض | عرض مجاني لكل متجر كل 30 يوم، والإضافي مدفوع، وكلها تحتاج موافقة الإدارة |
@@ -189,3 +189,8 @@
 - Banners carry the ad text inside the picture, so each banner can have an optional Hebrew and English picture (and title). No picture for the language → the Arabic one.
 - Customer search matches a section in any of its three names.
 - Store names, product names and store menu sections stay as the store wrote them.
+## More customer notifications (2026-12-23)
+
+- Obada asked for two more: «المتجر قبل طلبك» when the store accepts, and «وصل طلبك» when a delivery order is delivered. Pickup orders also get «طلبك جاهز للاستلام» when the store marks them ready (and no «وصل طلبك» when collected).
+- One trigger on `orders` (`orders_customer_notify`) sends them, so it works the same from the store app, the admin and automatic steps. Store orders only; parcels keep their own delivered notification.
+- Hebrew and English texts are in `notification_texts`.
