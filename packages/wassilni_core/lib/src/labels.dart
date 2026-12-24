@@ -62,8 +62,12 @@ class L {
         _ => k,
       };
 
-  static String cycle(String c) => c == 'weekly' ? tr('أسبوعية') : tr('شهرية');
-  static String period(DateTime a, DateTime b) => '${date(a)} - ${date(b)}';
+  static String cycle(String c) => switch (c) {
+        'daily' => tr('يومية'),
+        'weekly' => tr('أسبوعية'),
+        _ => tr('شهرية'),
+      };
+  static String period(DateTime a, DateTime b) => date(a) == date(b) ? date(a) : '${date(a)} - ${date(b)}';
 
   static String payment(String p) => p == 'card' ? tr('بطاقة عند الاستلام') : tr('نقدًا عند الاستلام');
   static String fulfillment(String f) => f == 'pickup' ? tr('استلام من المتجر') : tr('توصيل');

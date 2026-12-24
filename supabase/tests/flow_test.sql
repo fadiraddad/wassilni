@@ -331,6 +331,23 @@ select pg_temp.check((select period_start = '2026-12-19' and period_end = '2026-
                       from public.settlement_period('weekly', '2026-12-21')), 'weekly cycle runs Saturday → Friday');
 select pg_temp.check((select period_start = '2026-12-01' and period_end = '2026-12-31'
                       from public.settlement_period('monthly', '2026-12-19')), 'monthly cycle');
+select pg_temp.check((select period_start = '2026-12-19' and period_end = '2026-12-19'
+                      from public.settlement_period('daily', '2026-12-19')), 'daily cycle is one day');
+begin;
+update platform_settings set courier_settlement_cycle = 'daily';
+select pg_temp.as_user(:cap1);
+select pg_temp.check((public.courier_wallet()->>'period_start')::date = (now() at time zone 'Asia/Hebron')::date
+                     and public.courier_wallet()->>'period_end' = public.courier_wallet()->>'period_start',
+                     'daily captain settlement: the wallet period is today');
+rollback;
+begin;
+insert into ledger_entries(party_type, party_id, entry_type, amount, description, created_at)
+values ('courier', :cap1, 'adjustment', -7, 'after midnight', timestamp '2026-01-11 00:30' at time zone 'Asia/Hebron');
+select pg_temp.as_user(:admin);
+select pg_temp.check((select (c->>'balance')::numeric = -7 from jsonb_array_elements(
+                        public.admin_finance_report('2026-01-11', '2026-01-11')->'couriers') c where c->>'id' = :cap1::text),
+                     'daily report counts an entry after midnight on its local day');
+rollback;
 select pg_temp.check((select courier_settlement_cycle = 'monthly' and store_settlement_cycle = 'monthly'
                       and courier_platform_pct_own = 12 from platform_settings), 'defaults: monthly settlements, captain 12%');
 

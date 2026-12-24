@@ -128,7 +128,11 @@ class _AdminShellState extends State<AdminShell> {
       child: Scaffold(
         appBar: wide
             ? null
-            : AppBar(title: Text(_section.label), backgroundColor: Brand.black, foregroundColor: Colors.white),
+            : AppBar(
+                title: Text(_section.label,
+                    style: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: Colors.white)),
+                backgroundColor: Brand.black,
+                foregroundColor: Colors.white),
         drawer: wide ? null : Drawer(backgroundColor: Brand.black, child: sidebar),
         body: Row(children: [
           if (wide) SizedBox(width: 250, child: sidebar),

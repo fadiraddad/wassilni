@@ -46,6 +46,7 @@ const Map<String, (String, String)> translations = {
   'اطلب كابتن (متجر)': ('הזמן שליח (חנות)', 'Request a captain (store)'),
   'طرد': ('חבילה', 'Parcel'),
   'أسبوعية': ('שבועית', 'Weekly'),
+  'يومية': ('יומית', 'Daily'),
   'شهرية': ('חודשית', 'Monthly'),
   'بطاقة عند الاستلام': ('כרטיס במסירה', 'Card on delivery'),
   'نقدًا عند الاستلام': ('מזומן במסירה', 'Cash on delivery'),

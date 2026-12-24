@@ -153,12 +153,17 @@ class _FormState extends State<_Form> {
                   items: const [
                     DropdownMenuItem(value: 'monthly', child: Text('شهرية')),
                     DropdownMenuItem(value: 'weekly', child: Text('أسبوعية')),
+                    DropdownMenuItem(value: 'daily', child: Text('يومية')),
                   ],
                   onChanged: (v) => setState(() => s.courierSettlementCycle = v!),
                 ),
             ]),
             const SizedBox(height: 6),
-            const Text('الأسبوع من السبت إلى الجمعة.', style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+            Text(
+                s.courierSettlementCycle == 'daily'
+                    ? 'الأسبوع من السبت إلى الجمعة. اليومية: الكابتن بيتحاسب آخر كل يوم من «عهدة الكباتن وكاش اليوم» في الميزانيات.'
+                    : 'الأسبوع من السبت إلى الجمعة.',
+                style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
           ]),
           _group('الخدمات', [
             SwitchListTile(

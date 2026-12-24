@@ -1252,7 +1252,7 @@ class PlatformSettings {
   String companyCourierPayMode; // percent | daily_wage
   double companyCourierDailyWage;
   String storeSettlementCycle; // weekly | monthly
-  String courierSettlementCycle;
+  String courierSettlementCycle; // daily | weekly | monthly
   bool cardPaymentEnabled;
   bool carDeliveryEnabled;
   bool personalParcelEnabled;
@@ -1943,10 +1943,11 @@ class PartyStatement {
       );
 }
 
-/// Period (week Saturday→Friday, or calendar month) that contains [day].
+/// Period (one day, week Saturday→Friday, or calendar month) that contains [day].
 ({DateTime start, DateTime end}) settlementPeriod(String cycle, [DateTime? day]) {
   final d = day ?? DateTime.now();
   final today = DateTime(d.year, d.month, d.day);
+  if (cycle == 'daily') return (start: today, end: today);
   if (cycle == 'weekly') {
     final back = (today.weekday + 1) % 7; // Saturday = 0
     final start = today.subtract(Duration(days: back));
