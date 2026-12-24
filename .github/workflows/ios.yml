@@ -22,7 +22,7 @@ env:
 jobs:
   build:
     name: iPhone build
-    runs-on: macos-26-intel   # the App Store takes only apps built with Xcode 26 or newer; Intel because GitHub is short of Apple-silicon machines
+    runs-on: macos-26   # the App Store takes only apps built with Xcode 26 or newer
     timeout-minutes: 90
     defaults:
       run:
@@ -47,7 +47,7 @@ jobs:
 
   simulator:
     name: Walk through on an iPhone simulator
-    runs-on: macos-26-intel
+    runs-on: macos-26-intel   # the other kind of Mac, so a shortage of one doesn't stop both jobs
     timeout-minutes: 90
     defaults:
       run:

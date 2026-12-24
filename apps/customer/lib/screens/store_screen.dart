@@ -251,13 +251,14 @@ class _ProductTile extends StatelessWidget {
   }
 
   Future<void> _choose(BuildContext context) async {
-    final ok = await showModalBottomSheet<bool>(
+    var added = false;
+    await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => ProductOptionsSheet(store: store, product: product, addons: addons),
+      builder: (_) => ProductOptionsSheet(store: store, product: product, addons: addons, onAdded: () => added = true),
     );
-    if (ok == true && context.mounted) _remindIfClosed(context);
+    if (added && context.mounted) _remindIfClosed(context);
   }
 
   void _add(BuildContext context) {
@@ -276,10 +277,11 @@ class _ProductTile extends StatelessWidget {
 
 /// Pick a size (required when the product has sizes), add-ons and quantity.
 class ProductOptionsSheet extends StatefulWidget {
-  const ProductOptionsSheet({super.key, required this.store, required this.product, required this.addons});
+  const ProductOptionsSheet({super.key, required this.store, required this.product, required this.addons, this.onAdded});
   final Store store;
   final Product product;
   final List<StoreAddon> addons;
+  final VoidCallback? onAdded;
   @override
   State<ProductOptionsSheet> createState() => _ProductOptionsSheetState();
 }
@@ -288,6 +290,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
   ProductSize? _size;
   final _picked = <String>{};
   int _qty = 1;
+  // lines added while the sheet stays open («أضف وكمّل»), shown at the top
+  final _added = <String>[];
 
   Product get p => widget.product;
   // unavailable add-ons are hidden
@@ -298,6 +302,26 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
   void initState() {
     super.initState();
     _size = p.sizes.where((z) => z.isAvailable).firstOrNull;
+  }
+
+  void _addLine(CartLine line) {
+    carts.add(widget.store, p, size: line.size, addons: line.addons, qty: _qty);
+    widget.onAdded?.call();
+  }
+
+  /// Adds this one and clears the choices for the next one, keeping the sheet open.
+  void _addAndAnother(CartLine line) {
+    _addLine(line);
+    final parts = [
+      if (line.size != null) L.sizeLabel(line.size!.code),
+      ...line.addons.map((a) => a.name),
+    ];
+    setState(() {
+      _added.add('${parts.isEmpty ? p.name : parts.join(' + ')} × $_qty');
+      _picked.clear();
+      _qty = 1;
+      _size = p.sizes.where((z) => z.isAvailable).firstOrNull;
+    });
   }
 
   CartLine get _line => CartLine(p, _qty, size: _size, addons: _offered.where((a) => _picked.contains(a.id)).toList());
@@ -318,6 +342,18 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
             ],
             Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (p.description != null) Text(p.description!, style: const TextStyle(color: Brand.grey)),
+            if (_added.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: context.tint(const Color(0xFFE8F5E9)), borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('انضاف للسلة:'), style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.success)),
+                  for (final a in _added) Text('✓ $a', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(tr('اختار التاني تحت، أو سكّر الشاشة إذا خلصت.'), style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
+                ]),
+              ),
             if (p.hasSizes) ...[
               const SizedBox(height: 14),
               Text(tr('الحجم'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -357,7 +393,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: canAdd
                       ? () {
-                          carts.add(widget.store, p, size: line.size, addons: line.addons, qty: _qty);
+                          _addLine(line);
                           Navigator.pop(context, true);
                         }
                       : null,
@@ -365,6 +401,16 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 ),
               ),
             ]),
+            if (canAdd && (p.hasSizes || _offered.isNotEmpty))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                  icon: const Icon(Icons.add_circle_outline),
+                  label: Text(tr('أضف هاد واختار واحد تاني')),
+                  onPressed: () => _addAndAnother(line),
+                ),
+              ),
           ]),
         ),
       ),

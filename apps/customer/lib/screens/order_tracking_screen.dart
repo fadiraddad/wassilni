@@ -124,7 +124,12 @@ class _TrackingBody extends StatelessWidget {
                       Text(tr('هدول مش متوفرين وبينشالوا من طلبك:')),
                       for (final i in o.items.indexed)
                         if (o.pendingChange!.removedItemIds.contains(i.$2.id ?? '#${i.$1}'))
-                          Text('• ${i.$2.quantity}× ${i.$2.fullText}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text('• ${i.$2.quantity}× ${i.$2.fullText}', style: const TextStyle(fontWeight: FontWeight.w700))
+                        else
+                          for (final a in o.pendingChange!.removedAddons)
+                            if (a.itemId == (i.$2.id ?? '#${i.$1}'))
+                              Text('• ${tr('{0} (من {1})', [a.name, '${i.$2.quantity}× ${i.$2.title}'])}',
+                                  style: const TextStyle(fontWeight: FontWeight.w700)),
                     ] else
                       Text(o.pendingChange!.description),
                     if (o.pendingChange!.newTotal != null)

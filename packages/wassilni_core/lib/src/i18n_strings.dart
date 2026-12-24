@@ -663,4 +663,8 @@ const Map<String, (String, String)> translations = {
   'ليلي (غامق)': ('לילה (כהה)', 'Night (dark)'),
   'حسب التلفون': ('לפי הטלפון', 'Same as the phone'),
   'أوراق كابتن للمراجعة': ('מסמכי שליח לבדיקה', 'Captain documents to review'),
+  'انضاف للسلة:': ('נוסף לסל:', 'Added to cart:'),
+  'اختار التاني تحت، أو سكّر الشاشة إذا خلصت.': ('בחר את הבא למטה, או סגור את המסך כשסיימת.', 'Pick the next one below, or close this when you\'re done.'),
+  'أضف هاد واختار واحد تاني': ('הוסף ובחר עוד אחד', 'Add this and pick another'),
+  '{0} (من {1})': ('{0} (מתוך {1})', '{0} (from {1})'),
 };
