@@ -8,6 +8,14 @@ DateTime? _dt(dynamic v) => v == null ? null : DateTime.parse(v as String).toLoc
 double _d(dynamic v) => v == null ? 0 : (v as num).toDouble();
 double? _dn(dynamic v) => v == null ? null : (v as num).toDouble();
 
+/// The text in the app's language: Hebrew / English when the admin wrote one, else Arabic.
+String? _inLang(String? ar, String? he, String? en) {
+  final t = switch (AppLang.current.value) { 'he' => he, 'en' => en, _ => null };
+  return (t != null && t.trim().isNotEmpty) ? t : ar;
+}
+
+String? _blank(String? s) => (s == null || s.trim().isEmpty) ? null : s.trim();
+
 enum UserRole { admin, staff, customer, storeOwner, courier }
 
 UserRole roleFromDb(String? r) => switch (r) {
@@ -147,7 +155,9 @@ class DeliveryFee {
 class StoreCategory {
   final String id;
   final String slug;
-  final String name;
+  final String name; // Arabic
+  final String? nameHe;
+  final String? nameEn;
   final String? icon; // a name from L.icons
   final String? imageUrl; // photo on the home tile (icon is the fallback)
   final String group;
@@ -157,6 +167,8 @@ class StoreCategory {
     required this.id,
     required this.slug,
     required this.name,
+    this.nameHe,
+    this.nameEn,
     this.icon,
     this.imageUrl,
     this.group = 'food',
@@ -167,20 +179,43 @@ class StoreCategory {
         id: j['id'],
         slug: j['slug'],
         name: j['name'],
+        nameHe: j['name_he'],
+        nameEn: j['name_en'],
         icon: j['icon'],
         imageUrl: j['image_url'],
         group: j['group_key'] ?? 'food',
         sortOrder: j['sort_order'] ?? 0,
         isActive: j['is_active'] ?? true,
       );
-  Map<String, dynamic> toJson() =>
-      {'slug': slug, 'name': name, 'icon': icon, 'image_url': imageUrl, 'group_key': group, 'sort_order': sortOrder, 'is_active': isActive};
+  /// The name in the app's language (customer screens).
+  String get label => _inLang(name, nameHe, nameEn)!;
+  Map<String, dynamic> toJson() => {
+        'slug': slug,
+        'name': name,
+        'name_he': _blank(nameHe),
+        'name_en': _blank(nameEn),
+        'icon': icon,
+        'image_url': imageUrl,
+        'group_key': group,
+        'sort_order': sortOrder,
+        'is_active': isActive,
+      };
   StoreCategory copyWith(
-          {String? name, String? icon, String? imageUrl, bool clearImage = false, String? group, int? sortOrder, bool? isActive}) =>
+          {String? name,
+          String? nameHe, // '' clears (same for nameEn)
+          String? nameEn,
+          String? icon,
+          String? imageUrl,
+          bool clearImage = false,
+          String? group,
+          int? sortOrder,
+          bool? isActive}) =>
       StoreCategory(
         id: id,
         slug: slug,
         name: name ?? this.name,
+        nameHe: _blank(nameHe ?? this.nameHe),
+        nameEn: _blank(nameEn ?? this.nameEn),
         icon: icon ?? this.icon,
         imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
         group: group ?? this.group,
@@ -408,8 +443,12 @@ class Store {
 /// An ad banner on the customer home (sliding at the top, and between sections).
 class HomeBanner {
   final String id;
-  final String imageUrl;
+  final String imageUrl; // Arabic picture (and the fallback)
+  final String? imageUrlHe; // the same ad drawn in Hebrew / English, optional
+  final String? imageUrlEn;
   final String? title;
+  final String? titleHe;
+  final String? titleEn;
   final String? storeId; // tapping opens this store
   final String group; // food | shops | all
   final String placement; // top | bottom: which home slider it shows in
@@ -420,7 +459,11 @@ class HomeBanner {
   const HomeBanner({
     required this.id,
     required this.imageUrl,
+    this.imageUrlHe,
+    this.imageUrlEn,
     this.title,
+    this.titleHe,
+    this.titleEn,
     this.storeId,
     this.group = 'food',
     this.placement = 'top',
@@ -430,6 +473,10 @@ class HomeBanner {
     this.endsAt,
   });
   bool showsIn(String g) => group == 'all' || group == g;
+
+  /// Picture and title in the app's language (customer home).
+  String get localImageUrl => _inLang(imageUrl, imageUrlHe, imageUrlEn)!;
+  String? get localTitle => _inLang(title, titleHe, titleEn);
   bool get isLive {
     final now = DateTime.now();
     return isActive && (startsAt == null || !startsAt!.isAfter(now)) && (endsAt == null || endsAt!.isAfter(now));
@@ -438,7 +485,11 @@ class HomeBanner {
   factory HomeBanner.fromJson(Map<String, dynamic> j) => HomeBanner(
         id: j['id'],
         imageUrl: j['image_url'],
+        imageUrlHe: j['image_url_he'],
+        imageUrlEn: j['image_url_en'],
         title: j['title'],
+        titleHe: j['title_he'],
+        titleEn: j['title_en'],
         storeId: j['store_id'],
         group: j['group_key'] ?? 'food',
         placement: j['placement'] ?? 'top',
@@ -449,7 +500,11 @@ class HomeBanner {
       );
   Map<String, dynamic> toJson() => {
         'image_url': imageUrl,
+        'image_url_he': _blank(imageUrlHe),
+        'image_url_en': _blank(imageUrlEn),
         'title': title,
+        'title_he': _blank(titleHe),
+        'title_en': _blank(titleEn),
         'store_id': storeId,
         'group_key': group,
         'placement': placement,
@@ -460,7 +515,11 @@ class HomeBanner {
       };
   HomeBanner copyWith(
           {String? imageUrl,
+          String? imageUrlHe, // '' clears (same for the other he/en fields)
+          String? imageUrlEn,
           String? title,
+          String? titleHe,
+          String? titleEn,
           String? storeId,
           bool clearStore = false,
           String? group,
@@ -470,7 +529,11 @@ class HomeBanner {
       HomeBanner(
         id: id,
         imageUrl: imageUrl ?? this.imageUrl,
+        imageUrlHe: _blank(imageUrlHe ?? this.imageUrlHe),
+        imageUrlEn: _blank(imageUrlEn ?? this.imageUrlEn),
         title: title ?? this.title,
+        titleHe: _blank(titleHe ?? this.titleHe),
+        titleEn: _blank(titleEn ?? this.titleEn),
         storeId: clearStore ? null : (storeId ?? this.storeId),
         group: group ?? this.group,
         placement: placement ?? this.placement,

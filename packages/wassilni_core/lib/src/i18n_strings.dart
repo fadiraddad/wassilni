@@ -202,8 +202,6 @@ const Map<String, (String, String)> translations = {
   'ما في صلاحية للموقع. بتقدر تختار منطقتك يدويًا وتكتب وصف المكان.': ('אין הרשאת מיקום. אפשר לבחור אזור ידנית ולכתוב תיאור של המקום.', 'No location permission. You can pick your area by hand and describe the place.'),
   'ما قدرنا نحدد موقعك. اختر منطقتك يدويًا واكتب وصف المكان.': ('לא הצלחנו לאתר את המיקום שלך. בחר אזור ידנית וכתוב תיאור של המקום.', 'We could not find your location. Pick your area by hand and describe the place.'),
   'استخدم موقعي الحالي (GPS)': ('השתמש במיקום הנוכחי שלי (GPS)', 'Use my current location (GPS)'),
-  'تم تحديد موقعك ✓': ('המיקום שלך נקבע ✓', 'Your location is set ✓'),
-  'الإحداثيات: {0}, {1}': ('קואורדינטות: {0}, {1}', 'Coordinates: {0}, {1}'),
   'المنطقة': ('אזור', 'Area'),
   'اسم العنوان': ('שם הכתובת', 'Address name'),
   'البيت، الشغل...': ('בית, עבודה...', 'Home, work...'),
@@ -656,4 +654,6 @@ const Map<String, (String, String)> translations = {
   'ما بتقدر تستعمل كودك': ('אי אפשר להשתמש בקוד שלך', 'You can’t use your own code'),
   'استعملت كود صاحب من قبل': ('כבר השתמשת בקוד של חבר', 'You already used a friend’s code'),
   'كود الصاحب للزبائن الجدد قبل أول طلب': ('קוד חבר מיועד ללקוחות חדשים לפני ההזמנה הראשונה', 'A friend’s code is for new customers before their first order'),
+  'حرّك الخريطة لحد ما يصير الدبوس على باب بيتك، أو اضغط على زر موقعي.': ('הזיזו את המפה עד שהסיכה על דלת הבית, או לחצו על כפתור המיקום שלי.', 'Move the map until the pin is on your door, or tap the my-location button.'),
+  'تمام ✓ الكابتن رح يوصل لمكان الدبوس بالضبط.': ('מעולה ✓ השליח יגיע בדיוק למקום הסיכה.', 'Great ✓ the captain will come right to the pin.'),
 };

@@ -123,6 +123,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   Future<void> _edit(BuildContext context, StoreCategory? c) async {
     final name = TextEditingController(text: c?.name);
+    final nameHe = TextEditingController(text: c?.nameHe);
+    final nameEn = TextEditingController(text: c?.nameEn);
     var icon = c?.icon ?? 'storefront';
     var group = c?.group ?? _group;
     String? image = c?.imageUrl;
@@ -136,6 +138,24 @@ class _CategoriesPageState extends State<CategoriesPage> {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم القسم')),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                        controller: nameHe,
+                        textDirection: TextDirection.rtl,
+                        decoration: const InputDecoration(labelText: 'الاسم بالعبري (اختياري)')),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                        controller: nameEn,
+                        textDirection: TextDirection.ltr,
+                        decoration: const InputDecoration(labelText: 'الاسم بالإنجليزي (اختياري)')),
+                  ),
+                ]),
+                const SizedBox(height: 4),
+                const Text('إذا تركتهم فاضيين، الزبون بيشوف الاسم العربي.', style: TextStyle(color: Brand.grey, fontSize: 12)),
                 const SizedBox(height: 12),
                 SegmentedButton<String>(
                   showSelectedIcon: false,
@@ -210,12 +230,14 @@ class _CategoriesPageState extends State<CategoriesPage> {
             id: '',
             slug: 'cat_${DateTime.now().millisecondsSinceEpoch}',
             name: name.text,
+            nameHe: nameHe.text,
+            nameEn: nameEn.text,
             icon: icon,
             group: group,
             imageUrl: image,
             sortOrder: 9000, // new sections go to the end
           )
-        : c.copyWith(name: name.text, icon: icon, group: group, imageUrl: image, clearImage: image == null);
+        : c.copyWith(name: name.text, nameHe: nameHe.text, nameEn: nameEn.text, icon: icon, group: group, imageUrl: image, clearImage: image == null);
     await runAction(context, () => context.backend.saveCategory(saved), success: 'تم الحفظ');
   }
 }

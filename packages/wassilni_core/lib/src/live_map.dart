@@ -70,3 +70,58 @@ class LiveMap extends StatelessWidget {
         ),
       );
 }
+
+/// A map with a pin fixed in the middle: the customer moves the map until the
+/// pin is on their door. [onMoved] gets the point under the pin after each move.
+class PinMap extends StatelessWidget {
+  const PinMap({super.key, required this.controller, required this.initial, required this.onMoved, this.height = 280});
+  final MapController controller;
+  final LatLng initial;
+  final ValueChanged<LatLng> onMoved;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Stack(alignment: Alignment.center, children: [
+        FlutterMap(
+          mapController: controller,
+          options: MapOptions(
+            initialCenter: initial,
+            initialZoom: 17,
+            minZoom: 12,
+            maxZoom: 19,
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+            onMapEvent: (e) {
+              if (e is MapEventMoveEnd || e is MapEventFlingAnimationEnd || e is MapEventDoubleTapZoomEnd) {
+                onMoved(e.camera.center);
+              }
+            },
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'ps.wassilni.app',
+            ),
+            const SimpleAttributionWidget(source: Text('OpenStreetMap')),
+          ],
+        ),
+        // the pin's tip sits on the map centre
+        const IgnorePointer(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: 44),
+            child: Icon(Icons.location_on, size: 48, color: Brand.orange, shadows: [Shadow(blurRadius: 8, color: Colors.black38)]),
+          ),
+        ),
+        IgnorePointer(
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+          ),
+        ),
+      ]),
+    );
+  }
+}

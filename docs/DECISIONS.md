@@ -28,7 +28,7 @@
 | منتجات المتجر | الإدارة تبني صفحة المتجر ومنتجاته وصوره وأسعاره. المتجر يفتح ويغلق (بدون سبب) ويحدد المنتجات غير المتوفرة فقط |
 | حذف متجر | إذا ما عنده طلبات يُحذف نهائيًا؛ إذا عنده طلبات سابقة يُؤرشف (يختفي من كل مكان ويبقى سجله المالي) |
 | الموظفون والصلاحيات | المدير ينشئ حسابات موظفين برقم الهاتف ويختار أقسامهم: الطلبات، المتاجر، الكباتن، العروض، الشكاوى، الميزانيات، الإعدادات. الموظف يرد على الشكاوى ويغيّر حالتها ويحوّلها، لكن **الإغلاق النهائي للمدير فقط**. إدارة الموظفين للمدير فقط |
-| إشعارات الزبون | فقط: «الكابتن استلم طلبك» و«الكابتن اقترب»، وللطرد إشعار عند التسليم |
+| إشعارات الزبون | «المتجر قبل طلبك»، «الكابتن استلم طلبك»، «الكابتن اقترب»، «وصل طلبك» (وللاستلام من المتجر: «طلبك جاهز للاستلام»)، وللطرد إشعار عند التسليم. عُدّل 2026-12-23 |
 | تسجيل المتاجر والكباتن | الإدارة تفتح الحساب؛ عند دخولهم بنفس رقم الهاتف يرتبط الحساب تلقائيًا |
 | رخصة الكابتن | إيقاف تلقائي عند انتهائها حتى تجديدها واعتمادها |
 | العروض | عرض مجاني لكل متجر كل 30 يوم، والإضافي مدفوع، وكلها تحتاج موافقة الإدارة |
@@ -190,3 +190,30 @@
 - The admin sets both gifts in «العروض» ← «ادعُ صاحبك»: fixed amount, percent with an optional cap, or free delivery, plus a minimum order and how many days a gift lasts (default 30). The program starts switched off on the live system.
 - Gifts are personal coupons (`coupons.owner_id`): one use, only for that customer, paid by the platform like platform coupons, and they work even when general coupons are switched off. The admin coupon list leaves them out. The checkout shows the code box when the customer has a usable gift.
 - One friend code per new customer; your own code is refused.
+## Receipt printing in the store app (2026-12-23)
+
+- «طابعة الفواتير» in صفحة المتجر, saved on the device (each phone / tablet / POS machine has its own printer):
+  - Bluetooth: any paired ESC/POS receipt printer. The printer inside Sunmi-type POS machines shows up as the paired device «InnerPrinter», so it is the same path.
+  - Wi-Fi / network: printer IP, port 9100.
+  - طباعة التلفون: the phone's own print dialog, for any printer added there (also the web).
+  - Paper 58 or 80 mm, number of copies, and when it prints by itself: «أول ما يوصل الطلب» (default, Obada 2026-12-23), «لما أقبل الطلب» (with the prep time) or only from the «طباعة» button. Each order prints by itself once per device.
+- The receipt is drawn as a picture (receipt printers have no Arabic letters) and sent as an ESC/POS raster image, so Arabic always prints right.
+- Prints by itself as chosen above (new orders are caught by the same watcher as the new-order sound, so the app must be open), and from a «طباعة» button on the order card and the order sheet.
+- Receipt: store name, order number, delivery / pickup, scheduled time, customer name, prep time and ready time, items with size, add-ons and notes, products total, discount, payment method, customer notes. No phone numbers or address.
+## Map pin for the customer's address (2026-12-23)
+
+- «عنوان جديد» opens with a map and a pin fixed in the middle. The customer moves the map until the pin is on their door, or taps the my-location button (GPS) to jump there and fine-tune.
+- The pin's point is saved as the address latitude/longitude, which already goes on the order as the drop-off point for the captain's navigation and the «الكابتن اقترب» notification.
+- The delivery area is picked from the closest area centre while the customer moves the pin, unless they tapped an area themselves.
+- Map tiles are the free OpenStreetMap ones, same as the tracking map.
+## Section and banner names in Hebrew and English (2026-12-23)
+
+- Browse sections have optional `name_he` / `name_en`, typed in «الأقسام» in the admin. The customer sees the name in their app language; empty means Arabic. The built-in sections came with a starting translation.
+- Banners carry the ad text inside the picture, so each banner can have an optional Hebrew and English picture (and title). No picture for the language → the Arabic one.
+- Customer search matches a section in any of its three names.
+- Store names, product names and store menu sections stay as the store wrote them.
+## More customer notifications (2026-12-23)
+
+- Obada asked for two more: «المتجر قبل طلبك» when the store accepts, and «وصل طلبك» when a delivery order is delivered. Pickup orders also get «طلبك جاهز للاستلام» when the store marks them ready (and no «وصل طلبك» when collected).
+- One trigger on `orders` (`orders_customer_notify`) sends them, so it works the same from the store app, the admin and automatic steps. Store orders only; parcels keep their own delivered notification.
+- Hebrew and English texts are in `notification_texts`.
