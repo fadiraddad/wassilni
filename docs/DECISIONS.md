@@ -183,6 +183,13 @@
 - الزبون بيرفض أو ما بيرد خلال مهلة «الطلب المعدّل» ← الطلب بينلغى (ما بينفع «يكمل زي ما هو» لأنه في صنف ناقص)، والمتجر والكابتن بيوصلهم إشعار.
 - «اقتراح التعديل» من الإدارة ضل زي ما هو.
 
+## Invite a friend «ادعُ صاحبك» (2026-12-23)
+
+- Every customer has a 6-letter invite code (made the first time they open «ادعُ صاحبك»), with a WhatsApp share button.
+- A new customer (no orders yet) types a friend's code once and gets the friend gift straight away. When their first order is delivered (or collected), the inviter gets the inviter gift and a notification.
+- The admin sets both gifts in «العروض» ← «ادعُ صاحبك»: fixed amount, percent with an optional cap, or free delivery, plus a minimum order and how many days a gift lasts (default 30). The program starts switched off on the live system.
+- Gifts are personal coupons (`coupons.owner_id`): one use, only for that customer, paid by the platform like platform coupons, and they work even when general coupons are switched off. The admin coupon list leaves them out. The checkout shows the code box when the customer has a usable gift.
+- One friend code per new customer; your own code is refused.
 ## Receipt printing in the store app (2026-12-23)
 
 - «طابعة الفواتير» in صفحة المتجر, saved on the device (each phone / tablet / POS machine has its own printer):

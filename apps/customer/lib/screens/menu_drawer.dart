@@ -4,6 +4,7 @@ import 'package:wassilni_core/wassilni_core.dart';
 import '../main.dart';
 import 'account_screen.dart';
 import 'home_screen.dart';
+import 'invite_screen.dart';
 import 'notifications_screen.dart';
 import 'onboarding.dart';
 import 'parcel_screen.dart';
@@ -130,6 +131,8 @@ List<Widget> customerMenu(BuildContext context, {bool inDrawer = false}) {
     SavedCardsGate(
         child: MenuTile(icon: Icons.credit_card, label: tr('بطاقاتي'), onTap: () => go(const SavedCardsScreen(), login: true))),
     MenuTile(icon: Icons.favorite_border, label: tr('المحلات المفضلة'), onTap: () => go(const FavoritesScreen())),
+    InviteGate(
+        child: MenuTile(icon: Icons.card_giftcard, label: tr('ادعُ صاحبك'), onTap: () => go(const InviteScreen(), login: true))),
     MenuTile(icon: Icons.inventory_2_outlined, label: tr('إرسال طرد'), onTap: () => go(const ParcelScreen(), login: true)),
     MenuTile(icon: Icons.notifications_none, label: tr('الإشعارات'), onTap: () => go(const NotificationsScreen(), login: true)),
     MenuTile(icon: Icons.support_agent, label: tr('تواصل معنا'), onTap: () => go(const SupportScreen())),

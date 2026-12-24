@@ -53,6 +53,12 @@ class DemoBackend extends Backend {
         newCustomersOnly: true),
     const Coupon(id: 'cp2', code: 'FREE', title: 'توصيل مجاني', kind: 'free_delivery', minOrder: 40),
   ];
+  // «ادعُ صاحبك» (on in the demo so it can be tried; SAMI23 is a demo friend's code)
+  var _referral = const ReferralProgram(enabled: true);
+  final _giftOwner = <String, String>{}; // gift coupon code → customer id
+  final _inviteCodes = <String, String>{'demo-friend': 'SAMI23'}; // customer id → invite code
+  final _invitedBy = <String, String>{}; // invitee → inviter
+  final _rewardedInvites = <String>{};
   final _deliveryOffers = <String, StoreDeliveryOffer>{
     's1': const StoreDeliveryOffer(storeId: 's1', kind: 'free', minOrder: 50),
     's2': const StoreDeliveryOffer(storeId: 's2', kind: 'half'),
@@ -1181,6 +1187,7 @@ class DemoBackend extends Backend {
         _replace(_copy(cur, deliveredAt: DateTime.now(), paymentStatus: 'collected'));
         _update(id, 'delivered');
         _recordFinance(_orders.firstWhere((o) => o.id == id));
+        _rewardInviter(cur.customerId);
         if (cur.isParcel) {
           _notify('تم تسليم الطرد', 'تم تسليم طردك رقم ${cur.number} بنجاح', {'type': 'delivered', 'order_id': id});
         } else {
@@ -1658,9 +1665,10 @@ class DemoBackend extends Backend {
 
   CouponQuote _quoteCoupon(String raw, String storeId, double products, double fee) {
     CouponQuote no(String m) => CouponQuote(ok: false, message: m);
-    if (!_settings.couponsEnabled) return no('الكوبونات غير متاحة حاليًا');
     final c = _coupons.where((x) => x.code == raw.trim().toUpperCase()).firstOrNull;
-    if (c == null || !c.isActive) return no('الكود غير صحيح');
+    final owner = c == null ? null : _giftOwner[c.code];
+    if (c == null || !c.isActive || (owner != null && owner != _user?.id)) return no('الكود غير صحيح');
+    if (owner == null && !_settings.couponsEnabled) return no('الكوبونات غير متاحة حاليًا');
     if (c.endsAt != null && c.endsAt!.isBefore(DateTime.now())) return no('الكود منتهي أو لم يبدأ بعد');
     if (c.storeId != null && c.storeId != storeId) return no('الكود خاص بمتجر آخر');
     if (products < c.minOrder) return no('الكود لطلبات من ${L.money(c.minOrder)} وأكثر');
@@ -1733,7 +1741,7 @@ class DemoBackend extends Backend {
   Future<List<Coupon>> adminCoupons() async {
     _requirePerm('offers');
     return _delay([
-      for (final c in _coupons.reversed)
+      for (final c in _coupons.reversed.where((c) => !_giftOwner.containsKey(c.code)))
         Coupon.fromJson({
           ...c.toJson(),
           'id': c.id,
@@ -1759,6 +1767,102 @@ class DemoBackend extends Backend {
     final i = _coupons.indexWhere((x) => x.id == c.id);
     i < 0 ? _coupons.add(saved) : _coupons[i] = saved;
     notifyListeners();
+  }
+
+  String _gift(String owner, String title, Coupon shape, {required bool firstOrder}) {
+    final rnd = Random();
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final code = 'GIFT-${List.generate(6, (_) => abc[rnd.nextInt(abc.length)]).join()}';
+    _coupons.add(Coupon(
+      id: _nid('cp'),
+      code: code,
+      title: title,
+      kind: shape.kind,
+      value: shape.kind == 'free_delivery' ? 0 : shape.value,
+      maxDiscount: shape.kind == 'percent' ? shape.maxDiscount : null,
+      minOrder: shape.minOrder,
+      newCustomersOnly: firstOrder,
+      maxUses: 1,
+      endsAt: DateTime.now().add(Duration(days: _referral.validDays)),
+    ));
+    _giftOwner[code] = owner;
+    return code;
+  }
+
+  /// The inviter's gift once the friend's first order is done.
+  void _rewardInviter(String? customerId) {
+    final inviter = customerId == null ? null : _invitedBy[customerId];
+    if (inviter == null || _rewardedInvites.contains(customerId) || !_referral.enabled) return;
+    _rewardedInvites.add(customerId!);
+    final code = _gift(inviter, 'هدية دعوة صاحبك', _referral.inviter, firstOrder: false);
+    if (inviter == _user?.id) {
+      _notify('صاحبك عمل أول طلب، وإلك هدية!', 'استعمل الكود $code على طلبك الجاي', {'type': 'referral_reward', 'code': code});
+    }
+  }
+
+  @override
+  Future<ReferralProgram> referralProgram() async => _delay(_referral);
+
+  @override
+  Future<void> saveReferralProgram(ReferralProgram p) async {
+    _requirePerm('offers');
+    for (final r in [p.friend, p.inviter]) {
+      if (r.kind != 'free_delivery' && r.value <= 0) throw AppException('اكتب قيمة الهدية');
+      if (r.kind == 'percent' && r.value > 100) throw AppException('النسبة لازم تكون 100% أو أقل');
+    }
+    _referral = p;
+    notifyListeners();
+  }
+
+  @override
+  Future<({int invited, int rewarded})> referralStats() async {
+    _requirePerm('offers');
+    return _delay((invited: _invitedBy.length, rewarded: _rewardedInvites.length));
+  }
+
+  @override
+  Future<MyReferral> myReferral() async {
+    _requireUser();
+    final me = _user!.id;
+    final rnd = Random();
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final code = _inviteCodes.putIfAbsent(me, () => List.generate(6, (_) => abc[rnd.nextInt(abc.length)]).join());
+    final hasOrders =
+        _orders.any((o) => o.customerId == me && o.kind == 'store_order' && !['cancelled', 'rejected'].contains(o.status));
+    return _delay(MyReferral(
+      code: code,
+      invited: _invitedBy.values.where((v) => v == me).length,
+      rewarded: _invitedBy.entries.where((e) => e.value == me && _rewardedInvites.contains(e.key)).length,
+      canRedeem: !_invitedBy.containsKey(me) && !hasOrders,
+      coupons: [
+        for (final c in _coupons.reversed.where((c) => _giftOwner[c.code] == me))
+          GiftCoupon(
+            code: c.code,
+            title: c.title,
+            shape: c,
+            endsAt: c.endsAt,
+            used: _orders.any((o) => o.couponCode == c.code && !['cancelled', 'rejected'].contains(o.status)),
+          ),
+      ],
+    ));
+  }
+
+  @override
+  Future<String> redeemReferral(String code) async {
+    _requireUser();
+    final me = _user!.id;
+    if (!_referral.enabled) throw AppException('دعوة الأصحاب غير متاحة حاليًا');
+    final inviter = _inviteCodes.entries.where((e) => e.value == code.trim().toUpperCase()).firstOrNull?.key;
+    if (inviter == null) throw AppException('الكود غير صحيح');
+    if (inviter == me) throw AppException('ما بتقدر تستعمل كودك');
+    if (_invitedBy.containsKey(me)) throw AppException('استعملت كود صاحب من قبل');
+    if (_orders.any((o) => o.customerId == me && o.kind == 'store_order' && !['cancelled', 'rejected'].contains(o.status))) {
+      throw AppException('كود الصاحب للزبائن الجدد قبل أول طلب');
+    }
+    _invitedBy[me] = inviter;
+    final gift = _gift(me, 'هدية من صاحبك', _referral.friend, firstOrder: true);
+    notifyListeners();
+    return _delay(gift);
   }
 
   @override

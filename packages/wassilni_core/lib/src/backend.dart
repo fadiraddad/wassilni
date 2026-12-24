@@ -169,6 +169,13 @@ abstract class Backend extends ChangeNotifier {
   Future<List<Coupon>> adminCoupons();
   Future<void> saveCoupon(Coupon coupon); // empty id = new
   Future<void> deleteCoupon(String id);
+
+  // «ادعُ صاحبك»
+  Future<ReferralProgram> referralProgram();
+  Future<void> saveReferralProgram(ReferralProgram p); // admin (offers)
+  Future<({int invited, int rewarded})> referralStats(); // admin
+  Future<MyReferral> myReferral(); // customer
+  Future<String> redeemReferral(String code); // customer; returns the gift code
   /// null removes the store's delivery offer.
   Future<void> saveDeliveryOffer(String storeId, StoreDeliveryOffer? offer);
 
