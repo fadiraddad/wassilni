@@ -163,6 +163,10 @@ abstract class Backend extends ChangeNotifier {
   Future<void> saveStoreSizes(String storeId, List<StoreSize> sizes);
   Future<void> reviewProduct(String productId, bool approve, {String? reason});
   Future<void> addSection(String storeId, String name);
+  Future<void> renameSection(String sectionId, String name);
+
+  /// Only an empty section can be deleted (move or delete its products first).
+  Future<void> deleteSection(String sectionId);
 
   Future<List<Offer>> adminOffers();
   Future<void> reviewOffer(String offerId, bool approve);
