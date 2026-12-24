@@ -113,7 +113,7 @@ class _InviteScreenState extends State<InviteScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                 decoration: BoxDecoration(
-                  color: Brand.orangeSoft,
+                  color: context.soft,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Brand.orange, width: 1.5),
                 ),

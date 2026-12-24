@@ -19,7 +19,7 @@ class SupportScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Card(
               child: ListTile(
-                leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.mail_outline, color: Brand.orange)),
+                leading: CircleAvatar(backgroundColor: context.soft, child: const Icon(Icons.mail_outline, color: Brand.orange)),
                 title: Text(tr('مراسلة إدارة {0}', [Brand.name]), style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(tr('أرسل رسالة أو شكوى مباشرة للإدارة')),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ComplaintForm())),
@@ -28,7 +28,7 @@ class SupportScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Card(
               child: ListTile(
-                leading: const CircleAvatar(backgroundColor: Color(0xFFE7F8EE), child: Icon(Icons.chat, color: Color(0xFF25D366))),
+                leading: CircleAvatar(backgroundColor: context.tint(const Color(0xFFE7F8EE)), child: const Icon(Icons.chat, color: Color(0xFF25D366))),
                 title: Text(tr('دردشة واتساب'), style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(s.supportWhatsapp, textDirection: TextDirection.ltr, textAlign: TextAlign.end),
                 onTap: () {

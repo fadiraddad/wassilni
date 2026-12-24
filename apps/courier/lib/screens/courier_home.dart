@@ -204,7 +204,7 @@ class _Today extends StatelessWidget {
       if (blocked)
         Container(
           width: double.infinity,
-          color: const Color(0xFFFFE3E0),
+          color: context.tint(const Color(0xFFFFE3E0)),
           padding: const EdgeInsets.all(12),
           child: Text(me.isSuspended
               ? 'حسابك موقوف${me.suspensionReason != null ? ': ${me.suspensionReason}' : ''}. تواصل مع الإدارة.'
@@ -240,7 +240,7 @@ class _Idle extends StatelessWidget {
             Container(
               width: 120,
               height: 120,
-              decoration: BoxDecoration(color: online ? Brand.orangeSoft : Brand.surface, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: online ? context.soft : context.page, shape: BoxShape.circle),
               child: Icon(online ? Icons.radar : Icons.bedtime_outlined, size: 64, color: online ? Brand.orange : Brand.grey),
             ),
             const SizedBox(height: 16),

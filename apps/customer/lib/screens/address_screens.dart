@@ -139,7 +139,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 child: FloatingActionButton.small(
                   heroTag: 'gps',
                   tooltip: tr('استخدم موقعي الحالي (GPS)'),
-                  backgroundColor: Colors.white,
+                  backgroundColor: context.card,
                   onPressed: _locating ? null : () => _useGps(areas),
                   child: _locating
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -149,7 +149,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             ]),
             Container(
               width: double.infinity,
-              color: Brand.orangeSoft,
+              color: context.soft,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 _lat == null

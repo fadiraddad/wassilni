@@ -55,7 +55,7 @@ class _SearchBoxState extends State<SearchBox> {
             prefixIcon: const Icon(Icons.search),
             isDense: true,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: context.card,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.08))),
             enabledBorder:
                 OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.08))),

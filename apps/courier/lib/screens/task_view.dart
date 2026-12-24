@@ -39,7 +39,7 @@ class OfferCard extends StatelessWidget {
                         value: (left / total).clamp(0, 1),
                         strokeWidth: 6,
                         color: left <= 5 ? Brand.danger : Brand.orange,
-                        backgroundColor: Brand.orangeSoft,
+                        backgroundColor: context.soft,
                       ),
                       Text('${left.ceil()}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                     ]),
@@ -139,7 +139,7 @@ class TaskView extends StatelessWidget {
             if (t.parcelFragile) const Text('⚠️ قابل للكسر', style: TextStyle(color: Brand.danger, fontWeight: FontWeight.w700)),
           ],
           if (!pickedUp && (t.payStoreAmount ?? 0) > 0)
-            _Money('ادفع للمتجر', t.payStoreAmount!, Brand.black),
+            _Money('ادفع للمتجر', t.payStoreAmount!, context.ink),
           if (!pickedUp) ...[
             const SizedBox(height: 8),
             if (waitingStore)
@@ -174,7 +174,7 @@ class TaskView extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: const Color(0xFFFFF8D6), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: context.tint(const Color(0xFFFFF8D6)), borderRadius: BorderRadius.circular(8)),
               child: Text('ملاحظة: ${t.notes}'),
             ),
           if (t.collectFromCustomer > 0) _Money('اجمع من الزبون', t.collectFromCustomer, Brand.success),

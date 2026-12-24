@@ -86,7 +86,7 @@ class AccountTab extends StatelessWidget {
           start: 16,
           child: Container(
             padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.card, shape: BoxShape.circle),
             child: PhotoCircle(store.logoUrl,
                 radius: 32,
                 icon: Icons.storefront,
@@ -211,6 +211,8 @@ class AccountTab extends StatelessWidget {
             onTap: () => changePhoto(context, current: user?.avatarUrl, save: context.backend.setMyAvatar),
           ),
           const Divider(height: 1),
+          const ThemeModeTile(),
+          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.logout, color: Brand.danger),
             title: const Text('تسجيل الخروج', style: TextStyle(color: Brand.danger)),
@@ -231,7 +233,7 @@ class _InfoBox extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-        color: color,
+        color: context.tint(color),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -260,7 +262,7 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: context.page, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
           Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),

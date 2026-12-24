@@ -150,7 +150,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(color: const Color(0xFFFFF8D6), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: context.tint(const Color(0xFFFFF8D6)), borderRadius: BorderRadius.circular(12)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(tr('انتبه، صار تغيير على سلتك:'), style: TextStyle(fontWeight: FontWeight.w800)),
                         for (final w in _warnings) Text('• $w'),
@@ -380,10 +380,10 @@ class _WhenOption extends StatelessWidget {
   Widget build(BuildContext context) => Opacity(
         opacity: enabled ? 1 : .5,
         child: Material(
-          color: selected ? Brand.orangeSoft : Colors.white,
+          color: selected ? context.soft : context.card,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: selected ? Brand.orange : const Color(0xFFE5E5E5), width: selected ? 2 : 1)),
+              side: BorderSide(color: selected ? Brand.orange : context.line, width: selected ? 2 : 1)),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: enabled ? onTap : null,

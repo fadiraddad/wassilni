@@ -119,7 +119,7 @@ class _ParcelScreenState extends State<ParcelScreen> {
             if (_size == 'oversized')
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFFFFF8D6), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: context.tint(const Color(0xFFFFF8D6)), borderRadius: BorderRadius.circular(12)),
                 child: Text(tr('الطرود الكبيرة جدًا بتحتاج سيارة. بعد ما تبعت الطلب، الإدارة بتتواصل معك لتتفقوا على السعر، وبيظهرلك السعر لتأكده.')),
               ),
             SwitchListTile(title: Text(tr('قابل للكسر')), value: _fragile, onChanged: (v) => setState(() => _fragile = v)),

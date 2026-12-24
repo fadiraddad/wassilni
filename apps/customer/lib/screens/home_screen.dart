@@ -103,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
               start: 16,
               bottom: 20,
               child: Material(
-                color: Colors.white,
+                color: context.card,
                 shape: const CircleBorder(side: BorderSide(color: Brand.orange, width: 1.5)),
                 child: InkWell(
                   customBorder: const CircleBorder(),
@@ -120,8 +120,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _header(BuildContext context, List<Area> areas) => SliverAppBar(
         pinned: true,
         toolbarHeight: 72,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: context.card,
+        surfaceTintColor: context.card,
         elevation: 1,
         shadowColor: Colors.black26,
         automaticallyImplyLeading: false,
@@ -268,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
             margin: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             padding: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.card,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 10)],
             ),
@@ -384,7 +384,7 @@ class StoreCard extends StatelessWidget {
               Container(
                 height: big ? 92 : 72,
                 width: double.infinity,
-                color: Brand.orangeSoft,
+                color: context.soft,
                 child: Stack(children: [
                   if (s.logoUrl != null)
                     Positioned.fill(child: LayoutBuilder(builder: (_, c) => ProductThumb(s.logoUrl, size: c.maxWidth, radius: 0)))
@@ -454,7 +454,7 @@ class _EmptySection extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
           Icon(icon, color: Brand.orange, size: 32),
           const SizedBox(width: 12),

@@ -69,8 +69,8 @@ class _HomeShellState extends State<HomeShell> {
         builder: (context, _) => NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: setTab,
-          backgroundColor: Colors.white,
-          indicatorColor: Brand.orangeSoft,
+          backgroundColor: context.card,
+          indicatorColor: context.soft,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
             NavigationDestination(

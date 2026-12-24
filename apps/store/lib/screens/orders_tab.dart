@@ -63,7 +63,7 @@ class _OrdersTabState extends State<OrdersTab> {
                 Container(
                   width: 130,
                   height: 130,
-                  decoration: const BoxDecoration(color: Brand.orangeSoft, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: context.soft, shape: BoxShape.circle),
                   child: const Icon(Icons.inbox_outlined, size: 64, color: Brand.orange),
                 ),
                 const SizedBox(height: 14),
@@ -117,7 +117,7 @@ class _Counter extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-        color: bg,
+        color: context.tint(bg),
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? fg : Colors.transparent, width: 2)),
         child: InkWell(
@@ -183,7 +183,7 @@ class _NewOrderCard extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(color: const Color(0xFFEDE7FF), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: context.tint(const Color(0xFFEDE7FF)), borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
                 const Icon(Icons.event, color: _schedColor, size: 20),
                 const SizedBox(width: 6),
@@ -211,7 +211,7 @@ class _NewOrderCard extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: const Color(0xFFFFF8D6), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: context.tint(const Color(0xFFFFF8D6)), borderRadius: BorderRadius.circular(8)),
               child: Text('ملاحظة: ${o.notes}'),
             ),
           const Divider(height: 20),
@@ -290,7 +290,7 @@ class _ActiveCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     left >= 0 ? 'جاهز الساعة ${L.time(o.expectedReadyAt!)} (بعد $left دقيقة)' : 'تأخر ${-left} دقيقة عن الموعد',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: left >= 0 ? Brand.black : Brand.danger),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: left >= 0 ? context.ink : Brand.danger),
                   ),
                 );
               }),

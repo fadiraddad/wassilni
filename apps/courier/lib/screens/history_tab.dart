@@ -135,7 +135,7 @@ class _TripCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                  color: ok ? const Color(0xFFE3F5EA) : const Color(0xFFFFE3E0), borderRadius: BorderRadius.circular(8)),
+                  color: context.tint(ok ? const Color(0xFFE3F5EA) : const Color(0xFFFFE3E0)), borderRadius: BorderRadius.circular(8)),
               child: Text(ok ? 'تم التسليم' : 'ملغي',
                   style: TextStyle(color: ok ? Brand.success : Brand.danger, fontSize: 12, fontWeight: FontWeight.w700)),
             ),
@@ -148,7 +148,7 @@ class _TripCard extends StatelessWidget {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: context.page, borderRadius: BorderRadius.circular(10)),
                 child: Text(
                   t.paymentMethod == 'card'
                       ? 'مدفوع بالبطاقة'

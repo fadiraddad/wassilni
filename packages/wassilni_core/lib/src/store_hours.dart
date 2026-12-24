@@ -150,10 +150,10 @@ Future<void> changeStoreStatus(BuildContext context,
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Material(
-          color: selected ? Colors.white : Brand.surface,
+          color: selected ? ctx.card : ctx.page,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: selected ? Brand.black : Colors.transparent, width: 1.4)),
+              side: BorderSide(color: selected ? ctx.ink : Colors.transparent, width: 1.4)),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
@@ -334,7 +334,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
               Card(
-                color: widget.hoursEnabled ? Brand.orangeSoft : const Color(0xFFFFEDEB),
+                color: widget.hoursEnabled ? context.soft : context.tint(const Color(0xFFFFEDEB)),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(widget.hoursEnabled
@@ -357,8 +357,9 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                   child: Column(children: [
                     for (final d in days)
                       ListTile(
-                        leading: const CircleAvatar(
-                            backgroundColor: Color(0xFFFFEDEB), child: Icon(Icons.event_busy, color: Brand.danger)),
+                        leading: CircleAvatar(
+                            backgroundColor: context.tint(const Color(0xFFFFEDEB)),
+                            child: const Icon(Icons.event_busy, color: Brand.danger)),
                         title: Text('${_weekdays[d.weekday - 1]} ${L.date(d)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         trailing: IconButton(
                           tooltip: tr('حذف'),

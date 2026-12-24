@@ -99,7 +99,7 @@ class _RequestCourierScreenState extends State<RequestCourierScreen> {
           TextField(controller: _notes, decoration: const InputDecoration(labelText: 'ملاحظات للكابتن (اختياري)')),
           const SizedBox(height: 16),
           if (_fee != null)
-            Card(color: Brand.orangeSoft, child: Padding(padding: const EdgeInsets.all(12), child: KeyValue('أجرة التوصيل', L.money(_fee!), bold: true))),
+            Card(color: context.soft, child: Padding(padding: const EdgeInsets.all(12), child: KeyValue('أجرة التوصيل', L.money(_fee!), bold: true))),
           const SizedBox(height: 10),
           FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),

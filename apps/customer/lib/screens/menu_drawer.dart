@@ -86,11 +86,11 @@ class MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Brand.black;
+    final c = color ?? context.ink;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Material(
-        color: Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -102,13 +102,13 @@ class MenuTile extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                    color: color == null ? Brand.orangeSoft : c.withValues(alpha: .1),
+                    color: color == null ? context.soft : c.withValues(alpha: .1),
                     borderRadius: BorderRadius.circular(10)),
                 child: Icon(icon, color: color ?? Brand.orange, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: c))),
-              Icon(Icons.chevron_left, color: c == Brand.black ? Brand.grey : c),
+              Icon(Icons.chevron_left, color: color == null ? Brand.grey : c),
             ]),
           ),
         ),
@@ -178,7 +178,7 @@ class MenuDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor: Brand.surface,
+      backgroundColor: context.page,
       child: ListView(padding: EdgeInsets.zero, children: [
         const ProfileHeader(compact: true),
         const SizedBox(height: 12),

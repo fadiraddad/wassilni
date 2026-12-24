@@ -43,7 +43,7 @@ class StoreTile extends StatelessWidget {
     };
     final isNew = !soon && s.ratingCount == 0 && s.isNewWithin(newDays);
     final card = Material(
-      color: Colors.white,
+      color: context.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: Colors.black.withValues(alpha: .07)),
@@ -73,7 +73,7 @@ class StoreTile extends StatelessWidget {
                 opacity: soon ? .35 : 1,
                 child: ClipOval(
                   child: ProductThumb(s.logoUrl,
-                      size: 92, radius: 46, icon: L.categoryIcon(s.categorySlug), background: Brand.orangeSoft),
+                      size: 92, radius: 46, icon: L.categoryIcon(s.categorySlug), background: context.soft),
                 ),
               ),
             ),
@@ -90,7 +90,7 @@ class StoreTile extends StatelessWidget {
                 Text(tr('جديد!'), style: TextStyle(fontWeight: FontWeight.w800)),
                 const Text(' ✨'),
               ] else ...[
-                const Icon(Icons.star_rounded, size: 18, color: Brand.black),
+                Icon(Icons.star_rounded, size: 18, color: context.ink),
                 const SizedBox(width: 2),
                 if (s.ratingCount == 0)
                   Text(tr('لا يوجد تقييم'), style: TextStyle(fontSize: 13))
@@ -167,13 +167,13 @@ class CategoryTile extends StatelessWidget {
                 width: 84,
                 height: 84,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.card,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 2))],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: (imageUrl ?? '').isEmpty
-                    ? ColoredBox(color: Brand.orangeSoft, child: Icon(icon, color: Brand.orange, size: 40))
+                    ? ColoredBox(color: context.soft, child: Icon(icon, color: Brand.orange, size: 40))
                     : ProductThumb(imageUrl, size: 84, radius: 0, icon: icon),
               ),
               const SizedBox(height: 8),
@@ -321,7 +321,7 @@ class HomeSectionTitle extends StatelessWidget {
           if (onSeeAll != null)
             TextButton(
               style: TextButton.styleFrom(
-                backgroundColor: Brand.orangeSoft,
+                backgroundColor: context.soft,
                 foregroundColor: Brand.orange,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -385,7 +385,7 @@ class _StoreGridState extends State<StoreGrid> {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              backgroundColor: Brand.orangeSoft,
+              backgroundColor: context.soft,
               foregroundColor: Brand.orange,
               side: const BorderSide(color: Brand.orange),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -408,7 +408,7 @@ class HomeBand extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(top: 10),
         padding: EdgeInsets.only(bottom: padBottom),
-        color: Colors.white,
+        color: context.card,
         child: child,
       );
 }
@@ -433,7 +433,7 @@ class EmptyIllustration extends StatelessWidget {
           Container(
             width: 150,
             height: 150,
-            decoration: const BoxDecoration(color: Brand.orangeSoft, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.soft, shape: BoxShape.circle),
             child: Stack(alignment: Alignment.center, children: [
               Icon(icon, size: 74, color: Brand.orange),
               const Positioned(top: 26, right: 28, child: Icon(Icons.auto_awesome, size: 20, color: Color(0xFFFFB74D))),

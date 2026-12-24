@@ -36,7 +36,7 @@ class CartsScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
-                    leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.storefront, color: Brand.orange)),
+                    leading: CircleAvatar(backgroundColor: context.soft, child: const Icon(Icons.storefront, color: Brand.orange)),
                     title: Text(carts.storeName(id), style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(tr('{0} منتج · {1}', [carts.count(id), L.money(carts.subtotal(id) - carts.discount(id))])),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [

@@ -31,13 +31,13 @@ class OrdersScreen extends StatelessWidget {
               height: 44,
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(24)),
+              decoration: BoxDecoration(color: context.page, borderRadius: BorderRadius.circular(24)),
               child: TabBar(
                 dividerColor: Colors.transparent,
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(color: Brand.orange, borderRadius: BorderRadius.circular(20)),
                 labelColor: Colors.white,
-                unselectedLabelColor: Brand.black,
+                unselectedLabelColor: context.ink,
                 labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback),
                 tabs: [Tab(text: tr('طلباتي الحالية')), Tab(text: tr('سجل الطلبات'))],
               ),
@@ -77,7 +77,7 @@ class _OrderTile extends StatelessWidget {
         child: ListTile(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderTrackingScreen(orderId: o.id))),
           leading: CircleAvatar(
-            backgroundColor: Brand.orangeSoft,
+            backgroundColor: context.soft,
             child: Icon(o.isParcel ? Icons.inventory_2_outlined : Icons.storefront, color: Brand.orange),
           ),
           title: Text(o.isParcel ? tr('طرد إلى {0}', [o.recipientName]) : (o.storeName ?? ''),

@@ -179,7 +179,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                               value: r.total == 0 ? 0 : b.total / r.buckets.map((x) => x.total).reduce((a, c) => a > c ? a : c),
                               minHeight: 12,
                               color: Brand.orange,
-                              backgroundColor: Brand.orangeSoft,
+                              backgroundColor: context.soft,
                             ),
                           ),
                         ),

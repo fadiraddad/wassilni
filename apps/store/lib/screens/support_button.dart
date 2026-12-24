@@ -23,7 +23,8 @@ class StoreSupportButton extends StatelessWidget {
               child: Text('بدك مساعدة؟', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             ),
             ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFFE3F6EA), child: Icon(Icons.chat, color: Color(0xFF128C3E))),
+              leading: CircleAvatar(
+                  backgroundColor: context.tint(const Color(0xFFE3F6EA)), child: const Icon(Icons.chat, color: Color(0xFF128C3E))),
               title: const Text('واتساب الإدارة', style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: const Text('رد سريع من فريق الدعم'),
               onTap: () async {
@@ -33,7 +34,7 @@ class StoreSupportButton extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const CircleAvatar(backgroundColor: Brand.orangeSoft, child: Icon(Icons.edit_note, color: Brand.orange)),
+              leading: CircleAvatar(backgroundColor: context.soft, child: const Icon(Icons.edit_note, color: Brand.orange)),
               title: const Text('إرسال ملاحظة للإدارة', style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: const Text('بتوصل للوحة الإدارة بقسم الشكاوى والدعم'),
               onTap: () async {

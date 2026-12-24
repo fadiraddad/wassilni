@@ -11,6 +11,7 @@ import 'screens/store_home.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppTheme.load();
   await OrderAlarm.instance.loadVolume();
   // a new order's push prints the receipt even while the app is closed (Android)
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && !isDemoMode && PushConfig.enabled) {
@@ -31,16 +32,21 @@ class StoreApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BackendScope(
       backend: backend,
-      child: MaterialApp(
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: AppTheme.mode,
+        builder: (context, mode, _) => MaterialApp(
         scaffoldMessengerKey: Push.messenger,
         title: '${Brand.name} — المتاجر',
         debugShowCheckedModeBanner: false,
         theme: wassilniTheme(),
+        darkTheme: wassilniDarkTheme(),
+        themeMode: mode,
         locale: wassilniLocale,
         supportedLocales: const [wassilniLocale],
         localizationsDelegates: wassilniLocalizations,
         builder: phoneFrame,
         home: const _Gate(),
+        ),
       ),
     );
   }

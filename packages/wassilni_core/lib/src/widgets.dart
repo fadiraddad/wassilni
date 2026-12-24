@@ -158,7 +158,7 @@ class Logo extends StatelessWidget {
                 fontFamily: Brand.font, fontFamilyFallback: Brand.fontFallback,
                 fontSize: size,
                 fontWeight: FontWeight.w800,
-                color: light ? Colors.white : Brand.black,
+                color: light ? Colors.white : context.ink,
                 height: 1.1)),
       ]);
 }
@@ -267,18 +267,18 @@ Future<bool> confirm(BuildContext context, String title, {String? body, String? 
 /// Handles both web addresses and the demo's in-memory `data:` addresses.
 class ProductThumb extends StatelessWidget {
   const ProductThumb(this.url,
-      {super.key, this.size = 56, this.radius = 12, this.icon = Icons.fastfood_outlined, this.background = Brand.orangeSoft});
+      {super.key, this.size = 56, this.radius = 12, this.icon = Icons.fastfood_outlined, this.background});
   final String? url;
   final double size;
   final double radius;
   final IconData icon;
-  final Color background;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     final u = url;
     Widget placeholder() => Container(
-          color: background,
+          color: background ?? context.soft,
           alignment: Alignment.center,
           child: Icon(icon, color: Brand.orange, size: size * .45),
         );
@@ -327,7 +327,7 @@ class PhotoCircle extends StatelessWidget {
           end: -2,
           child: Container(
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFEDEDED))),
+            decoration: BoxDecoration(color: context.card, shape: BoxShape.circle, border: Border.all(color: context.line)),
             child: const Icon(Icons.photo_camera, size: 14, color: Brand.orange),
           ),
         ),

@@ -33,13 +33,15 @@ class AccountTab extends StatelessWidget {
       ),
       if (me.licenseExpiry != null)
         Card(
-          color: soon ? const Color(0xFFFFF3E0) : null,
+          color: soon ? context.tint(const Color(0xFFFFF3E0)) : null,
           child: ListTile(
             leading: Icon(Icons.badge_outlined, color: soon ? Brand.orange : Brand.grey),
             title: Text('الرخصة تنتهي ${L.date(me.licenseExpiry!)}'),
             subtitle: soon ? const Text('جدّد الرخصة وأرسلها للإدارة قبل انتهائها حتى ما يتوقف حسابك') : null,
           ),
         ),
+      const SizedBox(height: 4),
+      const Card(child: ThemeModeTile()),
       const SizedBox(height: 4),
       const SupportCard(),
       const SizedBox(height: 4),

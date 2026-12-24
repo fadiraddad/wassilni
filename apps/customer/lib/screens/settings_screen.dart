@@ -16,14 +16,14 @@ class SettingsScreen extends StatelessWidget {
     BackendScope.of(context);
     Widget item(IconData icon, String label, VoidCallback onTap, {Color? color}) => ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-          leading: Icon(icon, color: color ?? Brand.black, size: 28),
+          leading: Icon(icon, color: color ?? context.ink, size: 28),
           title: Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: color)),
           trailing: color == null ? const Icon(Icons.chevron_left) : null,
           onTap: onTap,
         );
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('الإعدادات'))),
+      backgroundColor: context.card,
+      appBar: AppBar(backgroundColor: context.card, title: Text(tr('الإعدادات'))),
       body: ListView(padding: const EdgeInsets.symmetric(vertical: 24), children: [
         item(Icons.smartphone, tr('تغيير رقم الهاتف'),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePhoneScreen()))),
@@ -32,6 +32,7 @@ class SettingsScreen extends StatelessWidget {
             child: item(Icons.credit_card, tr('بطاقاتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedCardsScreen())))),
         item(Icons.translate, tr('تغيير لغة التطبيق'), () => _language(context)),
+        item(Icons.dark_mode_outlined, tr('المظهر'), () => ThemeModeTile.pick(context)),
         item(Icons.notifications_none, tr('الإشعارات'),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()))),
         item(Icons.delete_outline, tr('حذف الحساب'), () => _delete(context), color: Brand.danger),
@@ -187,8 +188,8 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
   Widget build(BuildContext context) {
     final b = BackendScope.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('تغيير رقم الهاتف'))),
+      backgroundColor: context.card,
+      appBar: AppBar(backgroundColor: context.card, title: Text(tr('تغيير رقم الهاتف'))),
       body: ListView(padding: const EdgeInsets.all(24), children: [
         Text(tr('رقمك الحالي: '), style: const TextStyle(color: Brand.grey)),
         Text(b.currentUser?.phone ?? '', textDirection: TextDirection.ltr, textAlign: TextAlign.end,
@@ -242,7 +243,7 @@ class _ChangePhoneScreenState extends State<ChangePhoneScreen> {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(12)),
             child: Text(tr('نسخة تجريبية: الرمز هو 123456')),
           ),
         ],
@@ -259,8 +260,8 @@ class NotificationSettingsScreen extends StatelessWidget {
     final b = BackendScope.of(context);
     final u = b.currentUser;
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, title: Text(tr('الإشعارات'))),
+      backgroundColor: context.card,
+      appBar: AppBar(backgroundColor: context.card, title: Text(tr('الإشعارات'))),
       body: ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
         SwitchListTile(
           value: true,

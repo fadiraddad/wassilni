@@ -224,3 +224,10 @@
 - Each order still prints by itself once per device: the background print and the open app share the printed list (read fresh each time). A background print that fails is released, so the app prints it when it opens. While the app is in front it prints as before.
 - Some phones stop apps in the background to save battery. «طابعة الفواتير» shows whether the app is allowed and opens the battery settings, with a note for Xiaomi's auto-start.
 - «طباعة التلفون» needs the app open (it shows a dialog). iPhone: the app must stay open (Apple doesn't allow this); the push with its sound still arrives.
+
+## Night mode (2026-12-24)
+
+- The customer, store and captain apps have «المظهر»: «حسب التلفون» (default), «فاتح» or «ليلي (غامق)». Customer: الإعدادات. Store and captain: حسابي. Saved on the phone. A web link can force it with `?theme=dark`.
+- Night colours: near-black pages and cards, light text, the same orange. Pale coloured boxes (green, red, yellow…) keep their hue in a dark shade. The orange splash and onboarding, the black headers and the maps stay as they are.
+- In code: use `context.ink / card / page / soft / line` and `context.tint(paleColour)` instead of `Brand.black`, white, `Brand.surface`, `Brand.orangeSoft` or a pale colour for text and backgrounds (`theme.dart`).
+- The admin panel stays light (office screens).

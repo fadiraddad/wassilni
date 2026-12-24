@@ -19,6 +19,7 @@ Future<void> main() async {
   favorites = await Favorites.load();
   await Onboarding.load();
   await AppLang.load();
+  await AppTheme.load();
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.customer)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);
@@ -32,7 +33,9 @@ class CustomerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, _) => ValueListenableBuilder<String>(
       valueListenable: AppLang.current,
       builder: (context, lang, _) => BackendScope(
         key: ValueKey(lang),
@@ -42,6 +45,8 @@ class CustomerApp extends StatelessWidget {
           title: Brand.name,
           debugShowCheckedModeBanner: false,
           theme: wassilniTheme(),
+          darkTheme: wassilniDarkTheme(),
+          themeMode: mode,
           locale: AppLang.locale,
           supportedLocales: const [Locale('ar'), Locale('he'), Locale('en')],
           localizationsDelegates: wassilniLocalizations,
@@ -67,6 +72,7 @@ class CustomerApp extends StatelessWidget {
           },
           home: const SplashIntro(child: _Gate()),
         ),
+      ),
       ),
     );
   }

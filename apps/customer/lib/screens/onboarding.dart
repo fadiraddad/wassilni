@@ -115,7 +115,7 @@ class _PermissionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.card,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 12, 28, 20),
@@ -129,7 +129,7 @@ class _PermissionPage extends StatelessWidget {
               child: Container(
                 width: 190,
                 height: 190,
-                decoration: const BoxDecoration(color: Brand.orangeSoft, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: context.soft, shape: BoxShape.circle),
                 child: Stack(alignment: Alignment.center, children: [
                   Container(
                     width: 118,
@@ -197,7 +197,7 @@ class _ConsentPageState extends State<_ConsentPage> {
             const Spacer(flex: 2),
             Container(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+              decoration: BoxDecoration(color: context.card, borderRadius: BorderRadius.circular(22)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _check(
                   value: _marketing,
@@ -354,9 +354,9 @@ class _LoginFlowState extends State<LoginFlow> {
         if (!didPop) setState(() => _sentTo = null);
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: context.card,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: context.card,
           leading: _sentTo != null
               ? BackButton(onPressed: () => setState(() => _sentTo = null))
               : widget.asSheet
@@ -397,7 +397,7 @@ class _LoginFlowState extends State<LoginFlow> {
               child: Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: context.page, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   Text('+$_cc', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const Icon(Icons.arrow_drop_down),
@@ -433,7 +433,7 @@ class _LoginFlowState extends State<LoginFlow> {
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(12)),
             child: Text(tr('نسخة تجريبية: اكتب أي رقم، والرمز هو 123456')),
           ),
         ],
@@ -473,7 +473,7 @@ class _LoginFlowState extends State<LoginFlow> {
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Brand.orangeSoft, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.soft, borderRadius: BorderRadius.circular(12)),
             child: Text(tr('نسخة تجريبية: الرمز هو 123456')),
           ),
         ],
@@ -529,9 +529,9 @@ class _CodeBoxesState extends State<_CodeBoxes> {
                 height: 56,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Brand.surface,
+                  color: context.page,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: i == v.length ? Brand.orange : const Color(0xFFE6E6E6), width: i == v.length ? 2 : 1),
+                  border: Border.all(color: i == v.length ? Brand.orange : context.line, width: i == v.length ? 2 : 1),
                 ),
                 child: Text(i < v.length ? v[i] : '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
               ),
@@ -594,7 +594,7 @@ class GuestPrompt extends StatelessWidget {
           Container(
             width: 140,
             height: 140,
-            decoration: const BoxDecoration(color: Brand.orangeSoft, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.soft, shape: BoxShape.circle),
             child: Icon(icon, size: 70, color: Brand.orange),
           ),
           const SizedBox(height: 20),
