@@ -661,4 +661,5 @@ const Map<String, (String, String)> translations = {
   'فاتح': ('בהיר', 'Light'),
   'ليلي (غامق)': ('לילה (כהה)', 'Night (dark)'),
   'حسب التلفون': ('לפי הטלפון', 'Same as the phone'),
+  'أوراق كابتن للمراجعة': ('מסמכי שליח לבדיקה', 'Captain documents to review'),
 };

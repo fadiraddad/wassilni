@@ -380,6 +380,15 @@ Future<void> changePhoto(BuildContext context, {required String? current, requir
 }
 
 /// Picks a photo from the device and uploads it with [upload]. Returns its address, or null.
+/// A photo from the camera or the gallery, made smaller; null if cancelled.
+Future<({Uint8List bytes, String type})?> pickPhoto({bool camera = false, double maxWidth = 1600}) async {
+  final x = await ImagePicker()
+      .pickImage(source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: maxWidth, imageQuality: 85);
+  if (x == null) return null;
+  final type = switch (x.mimeType) { 'image/png' => 'image/png', 'image/webp' => 'image/webp', _ => 'image/jpeg' };
+  return (bytes: await x.readAsBytes(), type: type);
+}
+
 Future<String?> pickAndUpload(BuildContext context,
     {required Future<String> Function(Uint8List bytes, String contentType) upload, double maxWidth = 1200}) async {
   final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: maxWidth, imageQuality: 82);

@@ -8,6 +8,8 @@ import 'package:wassilni_core/wassilni_core.dart';
 
 import 'account_tab.dart';
 import 'history_tab.dart';
+import 'idle_map.dart';
+import 'notifications_screen.dart';
 import 'task_view.dart';
 import 'today_card.dart';
 import 'wallet_tab.dart';
@@ -186,6 +188,7 @@ class _Today extends StatelessWidget {
                   style: TextStyle(color: me.isOnline && !blocked ? const Color(0xFF7DDC9C) : Colors.white60)),
             ]),
           ),
+          const NotificationsBell(),
           IconButton(
             tooltip: muted ? 'تشغيل صوت الطلبات' : 'كتم صوت الطلبات',
             onPressed: onMute,
@@ -221,6 +224,7 @@ class _Today extends StatelessWidget {
             if (offer != null) return OfferCard(task: offer);
             return ListView(padding: const EdgeInsets.all(14), children: [
               const TodayCard(),
+              const IdleMap(),
               _Idle(online: me.isOnline),
             ]);
           },
@@ -236,13 +240,13 @@ class _Idle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 120,
-              height: 120,
+              width: 84,
+              height: 84,
               decoration: BoxDecoration(color: online ? context.soft : context.page, shape: BoxShape.circle),
-              child: Icon(online ? Icons.radar : Icons.bedtime_outlined, size: 64, color: online ? Brand.orange : Brand.grey),
+              child: Icon(online ? Icons.radar : Icons.bedtime_outlined, size: 46, color: online ? Brand.orange : Brand.grey),
             ),
             const SizedBox(height: 16),
             Text(online ? 'بانتظار طلب قريب منك...' : 'أنت غير متاح حاليًا',

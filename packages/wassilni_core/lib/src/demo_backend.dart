@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import 'backend.dart';
+import 'demo_documents.dart';
 import 'labels.dart';
 import 'models.dart';
 import 'phone.dart';
@@ -411,6 +412,19 @@ class DemoBackend extends Backend {
           licenseExpiry: now.add(const Duration(days: 600)),
           documentsStatus: 'pending'),
     ]);
+    // the captain waiting for approval sent his licence and ID photos
+    _courierDocs.add(CourierDocuments(
+        id: _nid('doc'),
+        courierId: 'k4',
+        courierName: 'يوسف (بانتظار الاعتماد)',
+        courierPhone: '+970590000024',
+        licenseFront: demoLicenseImage,
+        licenseBack: demoLicenseBackImage,
+        idCard: demoIdImage,
+        licenseNumber: 'L-1004',
+        licenseExpiry: now.add(const Duration(days: 600)),
+        nationalId: '401234567',
+        createdAt: now.subtract(const Duration(hours: 2))));
 
     // A few past/active orders so the admin dashboard is not empty
     if (role == UserRole.admin || role == UserRole.staff) _seedAdminOrders(now);
@@ -2832,7 +2846,101 @@ class DemoBackend extends Backend {
 
   Courier get _me => _couriers.firstWhere((c) => c.id == _meCourier);
 
+  final _courierDocs = <CourierDocuments>[];
+
+  @override
+  Future<CourierDocuments?> myCourierDocuments() async {
+    _requireCourier();
+    final mine = _courierDocs.where((d) => d.courierId == _meCourier).toList();
+    return _delay(mine.isEmpty ? null : mine.last);
+  }
+
+  @override
+  Future<String> uploadCourierDocument(String kind, Uint8List bytes, {String contentType = 'image/jpeg'}) async {
+    _requireCourier();
+    return 'data:$contentType;base64,${base64Encode(bytes)}';
+  }
+
+  @override
+  Future<void> submitCourierDocuments(
+      {required String licenseFront,
+      String? licenseBack,
+      required String idCard,
+      String? licenseNumber,
+      required DateTime licenseExpiry,
+      String? nationalId}) async {
+    _requireCourier();
+    final today = DateTime.now();
+    if (!licenseExpiry.isAfter(DateTime(today.year, today.month, today.day))) {
+      throw AppException('تاريخ انتهاء الرخصة لازم يكون بالمستقبل');
+    }
+    for (var i = 0; i < _courierDocs.length; i++) {
+      final d = _courierDocs[i];
+      if (d.courierId == _meCourier && d.isPending) _courierDocs[i] = d.reviewed(false, 'أرسل صورًا أحدث');
+    }
+    final me = _me;
+    _courierDocs.add(CourierDocuments(
+        id: _nid('doc'),
+        courierId: me.id,
+        courierName: me.name,
+        courierPhone: me.phone,
+        licenseFront: licenseFront,
+        licenseBack: licenseBack,
+        idCard: idCard,
+        licenseNumber: licenseNumber,
+        licenseExpiry: licenseExpiry,
+        nationalId: nationalId,
+        createdAt: DateTime.now()));
+    final i = _couriers.indexWhere((c) => c.id == me.id);
+    _couriers[i] = me.copyWith(documentsStatus: 'pending');
+    notifyListeners();
+  }
+
+  @override
+  Future<List<CourierDocuments>> courierDocumentRequests({bool pendingOnly = true}) async {
+    _requirePerm('couriers');
+    final list = pendingOnly ? _courierDocs.where((d) => d.isPending).toList() : _courierDocs.reversed.toList();
+    return _delay(list);
+  }
+
+  @override
+  Future<String> courierDocumentUrl(String path) async => path;
+
+  @override
+  Future<void> reviewCourierDocuments(String id, {required bool approve, String? reason}) async {
+    _requirePerm('couriers');
+    final i = _courierDocs.indexWhere((d) => d.id == id);
+    final d = _courierDocs[i];
+    if (!d.isPending) throw AppException('تمت مراجعة هذا الطلب سابقًا');
+    if (!approve && (reason ?? '').trim().isEmpty) throw AppException('اكتب سبب الرفض للكابتن');
+    _courierDocs[i] = d.reviewed(approve, reason?.trim());
+    final c = _couriers.indexWhere((k) => k.id == d.courierId);
+    if (c >= 0) {
+      final k = _couriers[c];
+      final licenceStop = k.isSuspended && k.suspensionReason == 'انتهت رخصة القيادة';
+      _couriers[c] = approve
+          ? k.copyWith(
+              documentsStatus: 'approved',
+              licenseExpiry: d.licenseExpiry,
+              isSuspended: licenceStop ? false : null)
+          : k.copyWith(documentsStatus: 'rejected');
+    }
+    notifyListeners();
+  }
+
   void _seedCourierHistory(DateTime now) {
+    // what a captain usually finds in «الإشعارات»
+    _notifications.addAll([
+      AppNotification(
+          id: _nid('n'), title: 'عهدة اليوم', body: 'سجّلت الإدارة معك عهدة 200 ₪ لليوم',
+          at: now.subtract(const Duration(hours: 5)), read: true, data: const {'type': 'courier_float'}),
+      AppNotification(
+          id: _nid('n'), title: 'مهمة جديدة من الإدارة', body: 'تم تعيينك للطلب رقم 1038',
+          at: now.subtract(const Duration(hours: 3)), read: true, data: const {'type': 'assigned'}),
+      AppNotification(
+          id: _nid('n'), title: 'تم إلغاء المهمة', body: 'ألغى الزبون الطلب رقم 1040',
+          at: now.subtract(const Duration(minutes: 40)), data: const {'type': 'cancelled'}),
+    ]);
     final menus = [
       ('s1', [('وجبة برغر لحم', 1)]),
       ('s2', [('عصير مانجا', 2)]),

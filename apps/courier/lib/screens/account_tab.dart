@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'documents_screen.dart';
+
 class AccountTab extends StatelessWidget {
   const AccountTab({super.key, required this.me});
   final CourierMe me;
@@ -31,15 +33,20 @@ class AccountTab extends StatelessWidget {
           ]),
         ),
       ),
-      if (me.licenseExpiry != null)
-        Card(
-          color: soon ? context.tint(const Color(0xFFFFF3E0)) : null,
-          child: ListTile(
-            leading: Icon(Icons.badge_outlined, color: soon ? Brand.orange : Brand.grey),
-            title: Text('الرخصة تنتهي ${L.date(me.licenseExpiry!)}'),
-            subtitle: soon ? const Text('جدّد الرخصة وأرسلها للإدارة قبل انتهائها حتى ما يتوقف حسابك') : null,
-          ),
+      Card(
+        color: soon ? context.tint(const Color(0xFFFFF3E0)) : null,
+        child: ListTile(
+          leading: Icon(Icons.badge_outlined, color: soon ? Brand.orange : Brand.grey),
+          title: const Text('الرخصة والهوية'),
+          subtitle: Text(me.licenseExpiry == null
+              ? 'صوّرهم وابعتهم للإدارة'
+              : soon
+                  ? 'الرخصة تنتهي ${L.date(me.licenseExpiry!)}. جدّدها وابعت صورها قبل ما يتوقف حسابك'
+                  : 'الرخصة تنتهي ${L.date(me.licenseExpiry!)}'),
+          trailing: const Icon(Icons.chevron_left),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
         ),
+      ),
       const SizedBox(height: 4),
       const Card(child: ThemeModeTile()),
       const SizedBox(height: 4),

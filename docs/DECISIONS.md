@@ -231,6 +231,21 @@
 - Night colours: near-black pages and cards, light text, the same orange. Pale coloured boxes (green, red, yellow…) keep their hue in a dark shade. The orange splash and onboarding, the black headers and the maps stay as they are.
 - In code: use `context.ink / card / page / soft / line` and `context.tint(paleColour)` instead of `Brand.black`, white, `Brand.surface`, `Brand.orangeSoft` or a pale colour for text and backgrounds (`theme.dart`).
 - The admin panel stays light (office screens).
+## Captain licence and ID photos (2026-12-24)
+
+- In the captain app, «حسابي» → «الرخصة والهوية»: he photographs the licence (front, and the back if wanted) and his ID card with the camera or from his photos, picks the licence expiry date, and can add the licence and ID numbers. He sees whether it is waiting, approved, or needs fixing (with the reason).
+- The photos go to a private storage bucket (`courier-docs/<captain id>/…`): only the captain and the admin team with the «الكباتن» permission can open them, through links that last an hour.
+- The admin team gets an alert «أوراق كابتن للمراجعة», and the request shows at the top of «الكباتن» with the photos. «اعتماد» saves the new expiry date and numbers on the captain and lifts a suspension that was only for an expired licence. «رفض مع السبب» sends the reason to the captain. The captain gets a notification either way.
+- A new sending replaces one that is still waiting. Approving the captain's account itself stays a separate button.
+## Captain home: map and notifications (2026-12-24)
+
+- While the captain waits for an order, the home screen shows a map: where he is (the phone's GPS, a button to re-centre) and the stores around him, orange when open and grey when closed. Tap a store to see its name. Free OpenStreetMap tiles, like the other maps.
+- A bell in the header with the number of unread notifications opens «الإشعارات»: everything sent to the captain (new task from the admin, cancelled or withdrawn task, the day's float), newest first. Opening it marks them read.
+## Exporting reports from the admin panel (2026-12-24)
+
+- «تصدير» on the finance report (summary, stores, captains), each store/captain table, a store's or captain's statement («تنزيل الكشف», to send them), the captains' daily cash, and the orders list. Each one offers an Excel file, a printable PDF, or copy for pasting.
+- Excel: right-to-left sheets, numbers stay numbers. PDF: A4 (landscape for wide tables), Cairo font, the وصّللي header, page numbers and the time it was made.
+- The files are built in the browser from the numbers on screen; nothing new on the server.
 ## App icons and names on the phone (2026-12-24)
 
 - Obada chose a logo from their own concepts: the name «Wassilli» in English, with the W sweeping up in an arc to a location pin. Customer: white on orange. Store: white on black with PARTNER. Captain: orange on white with CAPTAIN. Lettering is outlined from M PLUS Rounded 1c Black (SIL OFL).
