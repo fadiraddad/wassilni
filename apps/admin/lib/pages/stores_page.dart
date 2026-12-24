@@ -892,6 +892,7 @@ class _AddonsDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true, // long add-on lists scroll on phones
       title: Text('إضافات ${store.name}'),
       content: SizedBox(
         width: 460,
