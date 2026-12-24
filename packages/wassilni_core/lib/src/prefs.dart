@@ -19,9 +19,12 @@ class DevicePrefs {
 
 /// Small lists kept on the device (favourite stores, ...).
 class DeviceLists {
-  static Future<List<String>> get(String key) async {
+  /// [fresh]: read what another part of the app (like a background print) saved meanwhile.
+  static Future<List<String>> get(String key, {bool fresh = false}) async {
     try {
-      return (await SharedPreferences.getInstance()).getStringList(key) ?? const [];
+      final p = await SharedPreferences.getInstance();
+      if (fresh) await p.reload();
+      return p.getStringList(key) ?? const [];
     } catch (_) {
       return const [];
     }

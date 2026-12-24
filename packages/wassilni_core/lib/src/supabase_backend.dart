@@ -21,6 +21,7 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
   Timer? _poll;
   bool _foreground = true;
   Map<String, String> _storeNames = {};
+  bool _quiet = false; // background job: no live updates
 
   @override
   bool get isDemo => false;
@@ -37,6 +38,17 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
     b._poll = Timer.periodic(const Duration(seconds: 15), (_) {
       if (b._foreground && b._user != null) b.notifyListeners();
     });
+    return b;
+  }
+
+  /// For a short job while the app is closed (a push woke it up): the saved
+  /// sign-in, no live updates or timers.
+  static Future<SupabaseBackend> connectForBackground({required String url, required String anonKey}) async {
+    try {
+      await sb.Supabase.initialize(url: url, publishableKey: anonKey);
+    } catch (_) {} // already set up in this isolate
+    final b = SupabaseBackend._(sb.Supabase.instance.client).._quiet = true;
+    await b._loadProfile();
     return b;
   }
 
@@ -98,7 +110,7 @@ class SupabaseBackend extends Backend with WidgetsBindingObserver {
 
   // Live updates: any change to these tables makes the screens reload.
   void _listen() {
-    if (_channel != null) return;
+    if (_channel != null || _quiet) return;
     final ch = _db.channel('wassilni-live');
     for (final t in ['orders', 'admin_alerts', 'notifications', 'dispatch_offers', 'order_status_history']) {
       ch.onPostgresChanges(

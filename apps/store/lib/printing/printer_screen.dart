@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
+import 'battery.dart';
 import 'printer.dart';
 import 'receipt_image.dart';
 
@@ -177,13 +178,14 @@ class _PrinterScreenState extends State<PrinterScreen> {
                     RadioListTile(
                       value: 'arrive',
                       title: Text('أول ما يوصل الطلب'),
-                      subtitle: Text('بتطلع الفاتورة لحالها مع صوت الطلب الجديد. خلّي التطبيق مفتوح.'),
+                      subtitle: Text('بتطلع الفاتورة لحالها مع صوت الطلب الجديد، حتى والتطبيق مسكّر (أندرويد).'),
                     ),
                     RadioListTile(value: 'accept', title: Text('لما أقبل الطلب'), subtitle: Text('وبتطلع عليها مدة التجهيز')),
                     RadioListTile(value: 'manual', title: Text('بس لما أضغط «طباعة»')),
                   ]),
                 ),
                 const Text('وبتقدر تطبع أي طلب بأي وقت من زر «طباعة».', style: TextStyle(color: Brand.grey, fontSize: 12)),
+                if (s.printWhen == 'arrive') _ClosedAppCard(settings: s),
                 const SizedBox(height: 8),
                 Row(children: [
                   const Expanded(child: Text('عدد النسخ', style: TextStyle(fontWeight: FontWeight.w700))),
@@ -235,15 +237,20 @@ Future<void> autoPrintReceipt(BuildContext context, Order o) async {
   await printNow(context, o, settings: s);
 }
 
-final _arrivalSeen = <String>{}; // this run, checked before any wait
+final _arrivalBusy = <String>{}; // printing now in this run, checked before any wait
 
-/// A new order reached the store: prints it once when this device prints on arrival.
+/// A new order reached the store: prints it once (per device, also counting
+/// prints made while the app was closed) when this device prints on arrival.
 Future<void> printOnArrival(BuildContext context, Order o) async {
-  if (!_arrivalSeen.add(o.id)) return;
-  final s = await PrinterSettings.load();
-  if (!s.ready || s.printWhen != 'arrive') return;
-  if (!await PrintedOrders.claim(o.id) || !context.mounted) return;
-  await printNow(context, o, settings: s);
+  if (!_arrivalBusy.add(o.id)) return;
+  try {
+    final s = await PrinterSettings.load(fresh: true);
+    if (!s.ready || s.printWhen != 'arrive') return;
+    if (!await PrintedOrders.claim(o.id) || !context.mounted) return;
+    await printNow(context, o, settings: s);
+  } finally {
+    _arrivalBusy.remove(o.id);
+  }
 }
 
 /// The «طباعة» button.
@@ -265,5 +272,81 @@ Future<void> printNow(BuildContext context, Order o, {PrinterSettings? settings}
     await printReceipt(o, s);
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e is AppException ? e.message : 'ما زبطت الطباعة: $e')));
+  }
+}
+
+
+/// Printing while the app is closed: what works, and the battery saver switch.
+class _ClosedAppCard extends StatefulWidget {
+  const _ClosedAppCard({required this.settings});
+  final PrinterSettings settings;
+  @override
+  State<_ClosedAppCard> createState() => _ClosedAppCardState();
+}
+
+class _ClosedAppCardState extends State<_ClosedAppCard> with WidgetsBindingObserver {
+  bool? _free;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // back from the phone's settings
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    final v = await BatterySaver.unrestricted();
+    if (mounted) setState(() => _free = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.settings;
+    final String text;
+    Widget? action;
+    var good = false;
+    if (!BatterySaver.applies) {
+      text = 'على الآيفون لازم يضل التطبيق مفتوح لتطلع الفاتورة. الإشعار بصوته بيوصل دايمًا.';
+    } else if (s.type == 'system') {
+      text = '«طباعة التلفون» بتشتغل بس والتطبيق مفتوح. للطباعة والتطبيق مسكّر اختار بلوتوث أو واي فاي.';
+    } else if (_free == false) {
+      text = 'عشان تنطبع الطلبات والتطبيق مسكّر، اسمح للتطبيق يشتغل بالخلفية: '
+          'افتح الإعدادات، دوّر على «وصّللي - المتجر» واختار «بدون قيود» أو «عدم التحسين».\n'
+          'على شاومي كمان: الإعدادات ← التطبيقات ← وصّللي - المتجر ← شغّل «التشغيل التلقائي».';
+      action = OutlinedButton.icon(
+        icon: const Icon(Icons.battery_saver_outlined),
+        label: const Text('افتح إعدادات البطارية'),
+        onPressed: BatterySaver.openSettings,
+      );
+    } else {
+      good = true;
+      text = 'جاهز ✓ الطلبات بتنطبع حتى لو التطبيق مسكّر. خلّي البلوتوث والطابعة شغّالين.';
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: good ? const Color(0xFFE8F5E9) : Brand.orangeSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('والتطبيق مسكّر', style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(text),
+        if (action != null) ...[const SizedBox(height: 8), action],
+      ]),
+    );
   }
 }

@@ -1,14 +1,21 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:wassilni_core/wassilni_core.dart';
 
 import 'config.dart';
+import 'printing/background_print.dart';
 import 'screens/store_home.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await OrderAlarm.instance.loadVolume();
+  // a new order's push prints the receipt even while the app is closed (Android)
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && !isDemoMode && PushConfig.enabled) {
+    FirebaseMessaging.onBackgroundMessage(storeBackgroundMessage);
+  }
   final Backend backend = isDemoMode
       ? DemoBackend(role: UserRole.storeOwner)
       : await SupabaseBackend.connect(url: supabaseUrl, anonKey: supabaseAnonKey);

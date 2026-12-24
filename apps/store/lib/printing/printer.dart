@@ -36,6 +36,9 @@ class PrinterSettings {
   final String printWhen;
   final int copies;
 
+  /// Bluetooth and Wi-Fi can print while the app is closed (Android); the phone's print dialog can't.
+  bool get printsInBackground => ready && printWhen == 'arrive' && (type == 'bluetooth' || type == 'network');
+
   bool get ready => switch (type) {
         'bluetooth' => btAddress != null,
         'network' => (host ?? '').isNotEmpty,
@@ -95,8 +98,8 @@ class PrinterSettings {
 
   static const _key = 'receipt_printer';
 
-  static Future<PrinterSettings> load() async {
-    final saved = await DeviceLists.get(_key);
+  static Future<PrinterSettings> load({bool fresh = false}) async {
+    final saved = await DeviceLists.get(_key, fresh: fresh);
     if (saved.isEmpty) return const PrinterSettings();
     try {
       return PrinterSettings.fromJson(jsonDecode(saved.first) as Map<String, dynamic>);
@@ -113,12 +116,19 @@ class PrintedOrders {
   static const _key = 'receipt_printed_orders';
 
   /// true the first time for [orderId] (and remembers it), false after that.
+  /// Reads fresh, because a background print may have claimed it meanwhile.
   static Future<bool> claim(String orderId) async {
-    final list = await DeviceLists.get(_key);
+    final list = await DeviceLists.get(_key, fresh: true);
     if (list.contains(orderId)) return false;
     final next = [...list, orderId];
     await DeviceLists.set(_key, next.length > 300 ? next.sublist(next.length - 300) : next);
     return true;
+  }
+
+  /// A print that failed: let the next try (app opened) print it.
+  static Future<void> release(String orderId) async {
+    final list = await DeviceLists.get(_key, fresh: true);
+    if (list.contains(orderId)) await DeviceLists.set(_key, [...list]..remove(orderId));
   }
 }
 
