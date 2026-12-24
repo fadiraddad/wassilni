@@ -63,4 +63,4 @@ alerts, cancellation rules, parcels, modified orders, licence expiry).
 - Push notifications: an Edge Function that sends FCM messages for new rows in
   `notifications` (tokens are stored in `device_tokens`).
 - Google Maps key for live tracking and the map pin.
-- App icons and store listings.
+- Store listings. (App icons are drawn from `tool/app_icons/*.svg`; after a change run `node tool/app_icons/generate.js`.)

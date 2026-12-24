@@ -230,3 +230,10 @@
 - «تصدير» on the finance report (summary, stores, captains), each store/captain table, a store's or captain's statement («تنزيل الكشف», to send them), the captains' daily cash, and the orders list. Each one offers an Excel file, a printable PDF, or copy for pasting.
 - Excel: right-to-left sheets, numbers stay numbers. PDF: A4 (landscape for wide tables), Cairo font, the وصّللي header, page numbers and the time it was made.
 - The files are built in the browser from the numbers on screen; nothing new on the server.
+## App icons and names on the phone (2026-12-24)
+
+- Obada chose a logo from their own concepts: the name «Wassilli» in English, with the W sweeping up in an arc to a location pin. Customer: white on orange. Store: white on black with PARTNER. Captain: orange on white with CAPTAIN. Lettering is outlined from M PLUS Rounded 1c Black (SIL OFL).
+- The name under the icon follows it: Wassilli, Wassilli Partner, Wassilli Captain. Inside the apps the name stays «وصّللي».
+- Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
+- The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
+- The admin panel shows the same logo in the side menu and at sign-in. Its browser tab shows the W alone; added to a phone's home screen it is «Wassilli Admin», orange on light orange with ADMIN.

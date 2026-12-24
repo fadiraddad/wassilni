@@ -1,11 +1,11 @@
 {
-    "name": "wassilni_courier",
-    "short_name": "wassilni_courier",
+    "name": "Wassilli Captain",
+    "short_name": "Wassilli Captain",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#FF7900",
+    "description": "استلام وتوصيل الطلبات",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
