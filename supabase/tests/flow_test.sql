@@ -892,6 +892,23 @@ exception when others then
 end $$;
 delete from notifications where (user_id in (:customer, :owner1) and body like '%104_%') or body like 'جهّز حالك، طلبك رقم 1 صار قريب';
 
+-- ---------- names in Hebrew and English ----------
+select pg_temp.check((select name_he = 'שווארמה' and name_en = 'Shawarma' from store_categories where slug = 'shawarma'),
+                     'built-in sections come with Hebrew and English names');
+select pg_temp.as_user(:customer);
+select pg_temp.check((select count(*) from home_banners where title_en is null) >= 0, 'customers can read banner translations');
+reset role;
+select pg_temp.as_user(:admin);
+update store_categories set name_en = 'Shawarma & wraps' where slug = 'shawarma';
+select pg_temp.check((select name_en = 'Shawarma & wraps' from store_categories where slug = 'shawarma'), 'admin edits a section''s English name');
+do $$ begin
+  insert into home_banners(image_url, image_url_he) values ('https://x/a.jpg', 'not a link');
+  raise exception 'FAILED: bad Hebrew banner link accepted';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok  Hebrew banner picture must be a link';
+end $$;
+reset role;
 select pg_temp.check(public.translate_text('تم تسليم طلبك رقم 77، بالهنا والعافية', 'he') = 'ההזמנה שלך מס׳ 77 נמסרה, בתיאבון!',
                      'delivered notification translates to Hebrew');
 

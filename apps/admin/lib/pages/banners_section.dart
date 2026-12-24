@@ -90,6 +90,10 @@ class BannersSection extends StatelessWidget {
 
   Future<void> _edit(BuildContext context, HomeBanner? bn, List<Store> stores, int count) async {
     final title = TextEditingController(text: bn?.title);
+    final titleHe = TextEditingController(text: bn?.titleHe);
+    final titleEn = TextEditingController(text: bn?.titleEn);
+    var imageHe = bn?.imageUrlHe;
+    var imageEn = bn?.imageUrlEn;
     final order = TextEditingController(text: '${bn?.sortOrder ?? count + 1}');
     var image = bn?.imageUrl ?? '';
     var group = bn?.group ?? 'all';
@@ -135,7 +139,54 @@ class BannersSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان (اختياري، للإدارة)')),
-                const SizedBox(height: 12),
+                const SizedBox(height: 4),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  initiallyExpanded: imageHe != null || imageEn != null,
+                  title: const Text('نسخة بالعبري والإنجليزي (اختياري)', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('إذا البانر فيه كتابة، ارفع نفس الإعلان مكتوب بالعبري أو الإنجليزي. '
+                      'الزبون اللي لغته عبري أو إنجليزي بيشوفه، وإذا ما في بيشوف العربي.',
+                      style: TextStyle(color: Brand.grey, fontSize: 12)),
+                  children: [
+                    for (final (lang, label) in const [('he', 'صورة بالعبري'), ('en', 'صورة بالإنجليزي')])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () async {
+                              final b = ctx.backend;
+                              final url = await pickAndUpload(ctx,
+                                  upload: (bytes, type) => b.uploadHomeImage('banners', bytes, contentType: type));
+                              if (url != null) set(() => lang == 'he' ? imageHe = url : imageEn = url);
+                            },
+                            child: (lang == 'he' ? imageHe : imageEn) != null
+                                ? ProductThumb(lang == 'he' ? imageHe : imageEn, size: 64, radius: 10)
+                                : Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(10)),
+                                    child: const Icon(Icons.add_photo_alternate_outlined, color: Brand.orange),
+                                  ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: lang == 'he' ? titleHe : titleEn,
+                              decoration: InputDecoration(labelText: '$label · عنوان (اختياري)'),
+                            ),
+                          ),
+                          if ((lang == 'he' ? imageHe : imageEn) != null)
+                            IconButton(
+                              tooltip: 'إزالة الصورة',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => set(() => lang == 'he' ? imageHe = null : imageEn = null),
+                            ),
+                        ]),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<String?>(
                   initialValue: storeId,
                   isExpanded: true,
@@ -205,7 +256,11 @@ class BannersSection extends StatelessWidget {
     final saved = HomeBanner(
       id: bn?.id ?? '',
       imageUrl: image,
+      imageUrlHe: imageHe,
+      imageUrlEn: imageEn,
       title: title.text.trim().isEmpty ? null : title.text.trim(),
+      titleHe: titleHe.text.trim().isEmpty ? null : titleHe.text.trim(),
+      titleEn: titleEn.text.trim().isEmpty ? null : titleEn.text.trim(),
       storeId: storeId,
       group: group,
       placement: placement,
