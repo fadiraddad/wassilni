@@ -2833,6 +2833,18 @@ class DemoBackend extends Backend {
   Courier get _me => _couriers.firstWhere((c) => c.id == _meCourier);
 
   void _seedCourierHistory(DateTime now) {
+    // what a captain usually finds in «الإشعارات»
+    _notifications.addAll([
+      AppNotification(
+          id: _nid('n'), title: 'عهدة اليوم', body: 'سجّلت الإدارة معك عهدة 200 ₪ لليوم',
+          at: now.subtract(const Duration(hours: 5)), read: true, data: const {'type': 'courier_float'}),
+      AppNotification(
+          id: _nid('n'), title: 'مهمة جديدة من الإدارة', body: 'تم تعيينك للطلب رقم 1038',
+          at: now.subtract(const Duration(hours: 3)), read: true, data: const {'type': 'assigned'}),
+      AppNotification(
+          id: _nid('n'), title: 'تم إلغاء المهمة', body: 'ألغى الزبون الطلب رقم 1040',
+          at: now.subtract(const Duration(minutes: 40)), data: const {'type': 'cancelled'}),
+    ]);
     final menus = [
       ('s1', [('وجبة برغر لحم', 1)]),
       ('s2', [('عصير مانجا', 2)]),
