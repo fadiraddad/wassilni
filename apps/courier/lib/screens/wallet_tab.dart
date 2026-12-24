@@ -11,6 +11,7 @@ class WalletTab extends StatelessWidget {
       load: (b) => b.courierWallet(),
       builder: (context, w) {
         final owes = w.balance < 0;
+        final daily = w.periodStart == w.periodEnd;
         return ListView(padding: const EdgeInsets.all(14), children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
@@ -36,7 +37,7 @@ class WalletTab extends StatelessWidget {
                 const Icon(Icons.date_range, color: Brand.orange, size: 18),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('الفترة الحالية ${L.period(w.periodStart, w.periodEnd)}',
+                  child: Text(daily ? 'اليوم ${L.date(w.periodStart)}' : 'الفترة الحالية ${L.period(w.periodStart, w.periodEnd)}',
                       style: const TextStyle(color: Colors.white70, fontSize: 13)),
                 ),
                 Text('${w.periodDeliveries} توصيلة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
@@ -46,10 +47,10 @@ class WalletTab extends StatelessWidget {
           const SizedBox(height: 12),
           const _TodayCash(),
           const SizedBox(height: 6),
-          const Padding(
-            padding: EdgeInsets.all(6),
-            child: Text('التسوية مع الإدارة في نهاية كل فترة: تدفع ما عليك أو تستلم ما لك.',
-                style: TextStyle(color: Brand.grey, fontSize: 12.5)),
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: Text('التسوية مع الإدارة في نهاية كل ${daily ? 'يوم' : 'فترة'}: تدفع ما عليك أو تستلم ما لك.',
+                style: const TextStyle(color: Brand.grey, fontSize: 12.5)),
           ),
           const SizedBox(height: 6),
           const Text('الحركات اليومية', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
