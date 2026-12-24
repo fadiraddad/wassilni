@@ -223,7 +223,7 @@ class _NewOrderCard extends StatelessWidget {
               child: Text('تأخر الرد، تم إبلاغ الإدارة', style: TextStyle(color: Brand.danger, fontSize: 12.5)),
             );
           }),
-          if (o.items.length > 1)
+          if (o.items.length > 1 || o.items.any((i) => i.addons.isNotEmpty))
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
@@ -313,7 +313,7 @@ class _ActiveCard extends StatelessWidget {
                   style: TextStyle(color: Brand.orange, fontWeight: FontWeight.w700)),
             if (!own && o.items.isNotEmpty && o.status != 'on_hold')
               Wrap(spacing: 4, children: [
-                if (o.status == 'preparing' && o.items.length > 1)
+                if (o.status == 'preparing' && (o.items.length > 1 || o.items.any((i) => i.addons.isNotEmpty)))
                   TextButton.icon(
                     icon: const Icon(Icons.remove_shopping_cart_outlined),
                     label: const Text('صنف مش متوفر'),
