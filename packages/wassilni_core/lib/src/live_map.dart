@@ -125,3 +125,88 @@ class PinMap extends StatelessWidget {
     );
   }
 }
+
+/// A place on [AreaMap]: tap it to see its name.
+class MapSpot {
+  const MapSpot({required this.point, required this.label, this.active = true});
+  final LatLng point;
+  final String label;
+
+  /// Open store (orange) or closed (grey).
+  final bool active;
+}
+
+/// The captain's home map: where he is and the stores around him.
+class AreaMap extends StatelessWidget {
+  const AreaMap({super.key, this.me, this.spots = const [], this.height = 260, this.controller});
+  final LatLng? me;
+  final List<MapSpot> spots;
+  final double height;
+  final MapController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final pts = <LatLng>[if (me != null) me!, for (final s in spots) s.point];
+    if (pts.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: FlutterMap(
+          mapController: controller,
+          options: MapOptions(
+            initialCenter: me ?? pts.first,
+            initialZoom: 16,
+            initialCameraFit: me == null && pts.length > 1
+                ? CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(40), maxZoom: 16)
+                : null,
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'ps.wassilni.app',
+            ),
+            MarkerLayer(markers: [
+              for (final s in spots)
+                Marker(
+                  point: s.point,
+                  width: 34,
+                  height: 34,
+                  child: Tooltip(
+                    message: s.label,
+                    triggerMode: TooltipTriggerMode.tap,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: s.active ? Brand.orange : Brand.grey,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2.5),
+                        boxShadow: const [BoxShadow(blurRadius: 5, color: Colors.black26)],
+                      ),
+                      child: const Icon(Icons.storefront, color: Colors.white, size: 17),
+                    ),
+                  ),
+                ),
+              if (me != null)
+                Marker(
+                  point: me!,
+                  width: 46,
+                  height: 46,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Brand.black,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black38)],
+                    ),
+                    child: const Icon(Icons.delivery_dining, color: Colors.white, size: 26),
+                  ),
+                ),
+            ]),
+            const SimpleAttributionWidget(source: Text('OpenStreetMap')),
+          ],
+        ),
+      ),
+    );
+  }
+}
