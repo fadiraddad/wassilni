@@ -231,3 +231,10 @@
 - Night colours: near-black pages and cards, light text, the same orange. Pale coloured boxes (green, red, yellow…) keep their hue in a dark shade. The orange splash and onboarding, the black headers and the maps stay as they are.
 - In code: use `context.ink / card / page / soft / line` and `context.tint(paleColour)` instead of `Brand.black`, white, `Brand.surface`, `Brand.orangeSoft` or a pale colour for text and backgrounds (`theme.dart`).
 - The admin panel stays light (office screens).
+## App icons and names on the phone (2026-12-24)
+
+- Obada chose a logo from their own concepts: the name «Wassilli» in English, with the W sweeping up in an arc to a location pin. Customer: white on orange. Store: white on black with PARTNER. Captain: orange on white with CAPTAIN. Lettering is outlined from M PLUS Rounded 1c Black (SIL OFL).
+- The name under the icon follows it: Wassilli, Wassilli Partner, Wassilli Captain. Inside the apps the name stays «وصّللي».
+- Masters are in `tool/app_icons`; `generate.js` writes every Android, iPhone and web size. Android notifications show the white W with its arc and pin.
+- The customer app's opening animation keeps its motion (logo, light-orange wave, orange, slogan) with this logo in place of the scooter and the Arabic name.
+- The admin panel shows the same logo in the side menu and at sign-in. Its browser tab shows the W alone; added to a phone's home screen it is «Wassilli Admin», orange on light orange with ADMIN.

@@ -323,8 +323,8 @@ class _ClosedAppCardState extends State<_ClosedAppCard> with WidgetsBindingObser
       text = '«طباعة التلفون» بتشتغل بس والتطبيق مفتوح. للطباعة والتطبيق مسكّر اختار بلوتوث أو واي فاي.';
     } else if (_free == false) {
       text = 'عشان تنطبع الطلبات والتطبيق مسكّر، اسمح للتطبيق يشتغل بالخلفية: '
-          'افتح الإعدادات، دوّر على «وصّللي - المتجر» واختار «بدون قيود» أو «عدم التحسين».\n'
-          'على شاومي كمان: الإعدادات ← التطبيقات ← وصّللي - المتجر ← شغّل «التشغيل التلقائي».';
+          'افتح الإعدادات، دوّر على «Wassilli Partner» واختار «بدون قيود» أو «عدم التحسين».\n'
+          'على شاومي كمان: الإعدادات ← التطبيقات ← Wassilli Partner ← شغّل «التشغيل التلقائي».';
       action = OutlinedButton.icon(
         icon: const Icon(Icons.battery_saver_outlined),
         label: const Text('افتح إعدادات البطارية'),
