@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+// Draws every launcher icon from the SVGs next to this file:
+//   customer.svg / store.svg / courier.svg  the full icon (512x512, first <rect> is the background)
+//   notification.svg                        the white W in the Android status bar
+// Needs Playwright with Chromium. Run from the repo root: node tool/app_icons/generate.js
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '../..');
+const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+const inner = (svg) => svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+
+  // body is drawn on a 512x512 canvas and saved size x size pixels
+  async function png(body, size, file) {
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(`<style>body{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}">${body}</svg>`);
+    const out = path.join(root, file);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    await page.screenshot({ path: out, omitBackground: true });
+  }
+  const scaled = (body, k) => `<g transform="translate(256 256) scale(${k}) translate(-256 -256)">${body}</g>`;
+
+  for (const app of ['customer', 'store', 'courier']) {
+    const full = inner(read(`${app}.svg`));
+    const bg = full.match(/<rect id="bg"[^>]*fill="(#\w+)"/)[1];
+    const art = full.replace(/<rect id="bg"[^>]*\/>/, '');
+    const rounded = `<clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><g clip-path="url(#r)">${full}</g>`;
+    // Android 8+ shows the middle 72 of 108 units, in the phone's own shape; .93 keeps the pin inside a circle
+    const layer = scaled(art, (72 / 108) * 0.93);
+
+    const res = `apps/${app}/android/app/src/main/res`;
+    for (const [name, k] of Object.entries(densities)) {
+      await png(rounded, 48 * k, `${res}/mipmap-${name}/ic_launcher.png`);
+      await png(layer, 108 * k, `${res}/mipmap-${name}/ic_launcher_foreground.png`);
+      await png(inner(read('notification.svg')), 24 * k, `${res}/drawable-${name}/ic_notification.png`);
+    }
+    fs.writeFileSync(path.join(root, res, 'values/ic_launcher_background.xml'),
+      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${bg}</color>\n</resources>\n`);
+    fs.mkdirSync(path.join(root, res, 'mipmap-anydpi-v26'), { recursive: true });
+    fs.writeFileSync(path.join(root, res, 'mipmap-anydpi-v26/ic_launcher.xml'),
+      `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+`);
+
+    // iPhone: square, Apple rounds the corners itself
+    const set = `apps/${app}/ios/Runner/Assets.xcassets/AppIcon.appiconset`;
+    for (const img of JSON.parse(fs.readFileSync(path.join(root, set, 'Contents.json'))).images) {
+      await png(full, Math.round(parseFloat(img.size) * parseInt(img.scale)), `${set}/${img.filename}`);
+    }
+
+    const web = `apps/${app}/web`;
+    await png(rounded, 32, `${web}/favicon.png`);
+    for (const s of [192, 512]) {
+      await png(rounded, s, `${web}/icons/Icon-${s}.png`);
+      await png(`<rect width="512" height="512" fill="${bg}"/>${scaled(art, 0.88)}`, s, `${web}/icons/Icon-maskable-${s}.png`);
+    }
+  }
+  await browser.close();
+})();
