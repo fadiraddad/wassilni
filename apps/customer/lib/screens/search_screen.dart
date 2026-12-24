@@ -52,12 +52,15 @@ class _SearchScreenState extends State<SearchScreen> {
           if (q.isEmpty) {
             return _Hint(icon: Icons.search, text: tr('اكتب اسم المتجر أو نوع الأكل'));
           }
-          final catNames = {for (final c in cats) c.id: normalizeArabic(c.name)};
+          // a section matches in any of its languages
+          final catNames = {
+            for (final c in cats) c.id: normalizeArabic('${c.name} ${c.nameHe ?? ''} ${c.nameEn ?? ''}').toLowerCase()
+          };
           int rank(Store s) {
             final n = normalizeArabic(s.name);
             if (n.startsWith(q)) return 0;
             if (n.contains(q)) return 1;
-            if (s.categoryIds.any((id) => catNames[id]?.contains(q) ?? false)) return 2;
+            if (s.categoryIds.any((id) => catNames[id]?.contains(q.toLowerCase()) ?? false)) return 2;
             return -1;
           }
 

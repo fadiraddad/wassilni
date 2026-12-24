@@ -58,14 +58,24 @@ class DemoBackend extends Backend {
     's2': const StoreDeliveryOffer(storeId: 's2', kind: 'half'),
   };
   final _banners = <HomeBanner>[
-    const HomeBanner(id: 'bn1', imageUrl: 'demo:0', title: 'وجبة البركة العائلية بـ 60 ₪', storeId: 's1', sortOrder: 1),
-    const HomeBanner(id: 'bn2', imageUrl: 'demo:1', title: 'عصير طبيعي كل يوم · خصم 20%', storeId: 's2', sortOrder: 2),
+    const HomeBanner(id: 'bn1', imageUrl: 'demo:0', title: 'وجبة البركة العائلية بـ 60 ₪',
+        titleHe: 'ארוחה משפחתית של אל-ברכה ב־60 ₪',
+        titleEn: 'Al-Baraka family meal for 60 ₪', storeId: 's1', sortOrder: 1),
+    const HomeBanner(id: 'bn2', imageUrl: 'demo:1', title: 'عصير طبيعي كل يوم · خصم 20%',
+        titleHe: 'מיץ טבעי כל יום · 20% הנחה',
+        titleEn: 'Fresh juice every day · 20% off', storeId: 's2', sortOrder: 2),
     const HomeBanner(
-        id: 'bn3', imageUrl: 'demo:2', title: 'شاورما الغربية: وجبة عائلية مع بطاطا', storeId: 's5', placement: 'bottom', sortOrder: 3),
+        id: 'bn3', imageUrl: 'demo:2', title: 'شاورما الغربية: وجبة عائلية مع بطاطا',
+        titleHe: 'שווארמה אל-ע׳רביה: ארוחה משפחתית עם צ׳יפס',
+        titleEn: 'Al-Gharbiya shawarma: family meal with fries', storeId: 's5', placement: 'bottom', sortOrder: 3),
     const HomeBanner(
-        id: 'bn4', imageUrl: 'demo:3', title: 'حلويات السلطان: كنافة سخنة كل يوم', storeId: 's4', placement: 'bottom', sortOrder: 4),
+        id: 'bn4', imageUrl: 'demo:3', title: 'حلويات السلطان: كنافة سخنة كل يوم',
+        titleHe: 'ממתקי אל-סולטאן: כנאפה חמה כל יום',
+        titleEn: 'Al-Sultan sweets: hot knafeh every day', storeId: 's4', placement: 'bottom', sortOrder: 4),
     const HomeBanner(
-        id: 'bn5', imageUrl: 'demo:1', title: 'سوبر ماركت المدينة: كل أغراض البيت لعندك', storeId: 's3', group: 'shops', sortOrder: 5),
+        id: 'bn5', imageUrl: 'demo:1', title: 'سوبر ماركت المدينة: كل أغراض البيت لعندك',
+        titleHe: 'סופרמרקט אל-מדינה: כל מה שהבית צריך עד אליך',
+        titleEn: 'Al-Madina supermarket: everything for home, delivered', storeId: 's3', group: 'shops', sortOrder: 5),
   ];
   final _addresses = <Address>[];
   final _orders = <Order>[];
@@ -135,11 +145,48 @@ class DemoBackend extends Backend {
       ('pharmacy', 'صيدليات', 'local_pharmacy'), ('bakery', 'مخابز', 'breakfast_dining'),
       ('home_kitchen', 'المنزل والمطبخ', 'kitchen'),
     ];
+    const names = {
+      'burgers': ('המבורגרים וכריכים', 'Burgers & sandwiches'),
+      'shawarma': ('שווארמה', 'Shawarma'),
+      'pizza': ('פיצה ואוכל איטלקי', 'Pizza & Italian'),
+      'meals': ('ארוחות וכריכים', 'Meals & sandwiches'),
+      'broasted': ('עוף מטוגן', 'Fried chicken'),
+      'grills': ('גריל', 'Grills'),
+      'asian': ('אוכל פקיסטני / אסייתי', 'Pakistani / Asian'),
+      'home_food': ('אוכל ביתי', 'Home cooking'),
+      'hummus_falafel': ('חומוס פלאפל', 'Hummus & falafel'),
+      'pastries': ('מאפים', 'Pastries'),
+      'restaurants': ('מסעדות', 'Restaurants'),
+      'smoked_meat': ('בשרים מעושנים', 'Smoked meat'),
+      'arabic_sweets': ('מתוקים מזרחיים', 'Arabic sweets'),
+      'cakes': ('עוגות ומאפים', 'Cakes & bakes'),
+      'drinks_sweets': ('קינוחים / משקאות', 'Sweets & drinks'),
+      'ice_cream': ('גלידה', 'Ice cream'),
+      'seafood': ('פירות ים', 'Seafood'),
+      'healthy': ('אוכל בריא', 'Healthy food'),
+      'books': ('ספרים וציוד משרדי', 'Books & stationery'),
+      'sport': ('ספורט', 'Sport'),
+      'fashion': ('אופנה', 'Fashion'),
+      'electronics': ('אלקטרוניקה', 'Electronics'),
+      'gifts': ('מתנות ושוקולד', 'Gifts & chocolate'),
+      'pets': ('מוצרים לחיות מחמד', 'Pet supplies'),
+      'beauty': ('טיפוח ויופי', 'Beauty & personal care'),
+      'work_tools': ('כלי עבודה', 'Work tools'),
+      'roastery': ('קלייה ואגוזים', 'Roastery & nuts'),
+      'vegetables': ('ירקות ופירות', 'Fruit & vegetables'),
+      'butcher': ('דגים ובשר', 'Fish & meat'),
+      'grocery': ('מרקט', 'Market'),
+      'pharmacy': ('בתי מרקחת', 'Pharmacies'),
+      'bakery': ('מאפיות', 'Bakeries'),
+      'home_kitchen': ('בית ומטבח', 'Home & kitchen'),
+    };
     var order = 0;
     for (final (group, list) in [('food', food), ('shops', shops)]) {
       for (final (slug, name, icon) in list) {
         order += 10;
-        _cats.add(StoreCategory(id: 'c_$slug', slug: slug, name: name, icon: icon, group: group, sortOrder: order));
+        _cats.add(StoreCategory(
+            id: 'c_$slug', slug: slug, name: name, nameHe: names[slug]?.$1, nameEn: names[slug]?.$2,
+            icon: icon, group: group, sortOrder: order));
       }
     }
 
@@ -661,7 +708,8 @@ class DemoBackend extends Backend {
     if (b.imageUrl.isEmpty) throw AppException('اختار صورة للبنر');
     final saved = b.id.isEmpty
         ? HomeBanner(
-            id: _nid('bn'), imageUrl: b.imageUrl, title: b.title, storeId: b.storeId, group: b.group,
+            id: _nid('bn'), imageUrl: b.imageUrl, imageUrlHe: b.imageUrlHe, imageUrlEn: b.imageUrlEn,
+            title: b.title, titleHe: b.titleHe, titleEn: b.titleEn, storeId: b.storeId, group: b.group,
             placement: b.placement, sortOrder: b.sortOrder, isActive: b.isActive)
         : b;
     final i = _banners.indexWhere((x) => x.id == b.id);
@@ -1076,13 +1124,19 @@ class DemoBackend extends Backend {
         final ready = o.fulfillment == 'delivery' ? at.subtract(const Duration(minutes: 15)) : at;
         _replace(_copy(o, prepMinutes: prep, expectedReadyAt: ready));
         _update(id, 'preparing', note: 'تم تأكيد الطلب المجدول، مدة التجهيز $prep دقيقة');
+        _notify('المتجر قبل طلبك', 'تم تأكيد طلبك المجدول رقم ${o.number}', {'type': 'store_accepted', 'order_id': id});
         return;
       }
       final prep = 1; // minutes, short for the demo
       _replace(_copy(o, prepMinutes: prep, expectedReadyAt: DateTime.now().add(Duration(minutes: prep))));
       _update(id, 'preparing', note: 'مدة التجهيز $prep دقيقة');
+      _notify('المتجر قبل طلبك', 'طلبك رقم ${o.number} قيد التجهيز', {'type': 'store_accepted', 'order_id': id});
       if (o.fulfillment == 'pickup') {
-        _later(20, () => _update(id, 'ready'));
+        _later(20, () {
+          _update(id, 'ready');
+          _notify('طلبك جاهز للاستلام', 'طلبك رقم ${o.number} جاهز، تفضّل استلمه من المتجر',
+              {'type': 'ready_for_pickup', 'order_id': id});
+        });
         return;
       }
       _simulateCourier(id, fromStatus: 'preparing');
@@ -1129,6 +1183,8 @@ class DemoBackend extends Backend {
         _recordFinance(_orders.firstWhere((o) => o.id == id));
         if (cur.isParcel) {
           _notify('تم تسليم الطرد', 'تم تسليم طردك رقم ${cur.number} بنجاح', {'type': 'delivered', 'order_id': id});
+        } else {
+          _notify('وصل طلبك', 'تم تسليم طلبك رقم ${cur.number}، بالهنا والعافية', {'type': 'delivered', 'order_id': id});
         }
       });
     });
@@ -1416,7 +1472,8 @@ class DemoBackend extends Backend {
     final i = _cats.indexWhere((x) => x.id == c.id);
     final saved = i < 0
         ? StoreCategory(
-            id: 'c_${c.slug}', slug: c.slug, name: c.name.trim(), icon: c.icon, imageUrl: c.imageUrl, group: c.group,
+            id: 'c_${c.slug}', slug: c.slug, name: c.name.trim(), nameHe: c.nameHe, nameEn: c.nameEn,
+            icon: c.icon, imageUrl: c.imageUrl, group: c.group,
             sortOrder: c.sortOrder, isActive: c.isActive)
         : c.copyWith(name: c.name.trim());
     if (i < 0) {

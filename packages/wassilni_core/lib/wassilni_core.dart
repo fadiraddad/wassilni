@@ -7,6 +7,9 @@ export 'src/demo_backend.dart';
 export 'src/i18n.dart';
 export 'src/labels.dart';
 export 'src/live_map.dart';
+// map types the apps need for PinMap / LiveMap
+export 'package:flutter_map/flutter_map.dart' show MapController;
+export 'package:latlong2/latlong.dart' show LatLng;
 export 'src/models.dart';
 export 'src/order_alarm.dart';
 export 'src/phone.dart';

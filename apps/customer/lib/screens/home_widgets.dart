@@ -263,13 +263,13 @@ class BannerImage extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final u = banner.imageUrl;
+    final u = banner.localImageUrl;
     final photo = u.startsWith('http') || u.startsWith('data:');
     return GestureDetector(
       onTap: onTap,
       child: photo
           ? LayoutBuilder(builder: (_, c) => ProductThumb(u, size: c.maxWidth, radius: 0, icon: Icons.campaign_outlined))
-          : _DemoBanner(title: banner.title ?? '', seed: int.tryParse(u.substring(u.indexOf(':') + 1)) ?? u.hashCode),
+          : _DemoBanner(title: banner.localTitle ?? '', seed: int.tryParse(u.substring(u.indexOf(':') + 1)) ?? u.hashCode),
     );
   }
 }
