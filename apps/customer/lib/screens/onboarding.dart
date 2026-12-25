@@ -193,17 +193,11 @@ class _ConsentPageState extends State<_ConsentPage> {
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Spacer(),
+            // the same white logo as the opening animation
             Center(
-              child: Container(
-                width: 104,
-                height: 104,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
-                child: const Icon(Icons.delivery_dining, size: 68, color: Brand.orange),
-              ),
+              child: Image.asset('assets/logo.png', width: 260, semanticLabel: Brand.name),
             ),
-            const SizedBox(height: 18),
-            const Text(Brand.name,
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 10),
             const Text(Brand.slogan,
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 17, color: Colors.white, fontWeight: FontWeight.w600)),
             const Spacer(flex: 2),
