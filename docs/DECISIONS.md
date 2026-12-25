@@ -270,3 +270,10 @@
 - In «صنف مش متوفر», under each item the store can tick a single add-on («ما في كاشو، الصنف موجود») instead of the whole item. Items and add-ons go to the customer in one request with the new total; approve keeps the item without the add-on (price and add-on list updated), reject cancels the order, the same as missing items.
 - Add-ons are named by order item and add-on name (`removed_addons` on the change request). Offer discounts never applied to add-ons, so taking one off lowers the line by its price × quantity.
 - Demo orders for the store now carry the add-ons their products offer, so the store can try it.
+
+## «حدّث التطبيق» in the customer app (2026-12-25)
+- In «إعدادات المنصة» ← «تحديث تطبيق الزبون» the admin writes the lowest accepted build number and the store link, separately for Android and iPhone (the stores release at different times). Empty number = off, which is the default. The server refuses a number without an https link.
+- Phones with a lower number see «في نسخة جديدة من التطبيق». By default the customer can pick «لاحقًا» and is reminded after 3 days; «تحديث إجباري» blocks the app until it is updated, for changes that break old versions. Saving a mandatory update asks the admin to confirm.
+- The number is the build number (the GitHub run number of «Connect real backend»), shown in the customer's «الإعدادات» in brackets. Every store build must pass `--build-number`.
+- If the check fails (no internet), the app opens as usual. The web app never asks. In the demo, `?update=1` and `?update=required` show the message.
+- Only versions that contain this code can show it, so it has to be in the first version on the stores. The store and captain apps don't have it.

@@ -1286,5 +1286,21 @@ select pg_temp.check((select license_number is null and national_id is null and 
 select pg_temp.check((select count(*) from audit_log where action = 'delete_documents') = 1, 'deletion written to the audit log');
 update courier_profiles set is_suspended = false, suspension_reason = null where user_id = :cap2;
 
+-- «حدّث التطبيق» in the customer app
+select pg_temp.as_user(:admin);
+do $$ begin
+  update public.platform_settings set customer_min_build_android = 60 where id;
+  raise exception 'FAILED: update asked for without a link';
+exception when check_violation then
+  raise notice 'ok  asking for an update needs a link';
+end $$;
+update public.platform_settings set customer_min_build_android = 60, customer_update_required = true,
+  customer_update_url_android = 'https://play.google.com/store/apps/details?id=x' where id;
+reset role;
+set role anon;
+select pg_temp.check((select customer_min_build_android = 60 and customer_min_build_ios = 0 and customer_update_required
+                      from public_settings), 'a guest''s app reads which version is needed');
+reset role;
+
 \o
 \echo ALL TESTS PASSED

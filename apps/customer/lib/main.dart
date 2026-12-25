@@ -50,10 +50,12 @@ class CustomerApp extends StatelessWidget {
           locale: AppLang.locale,
           supportedLocales: const [Locale('ar'), Locale('he'), Locale('en')],
           localizationsDelegates: wassilniLocalizations,
-          builder: (context, child) {
+          builder: (context, page) {
+            // «حدّث التطبيق», above every page
+            final child = UpdateGate(child: page!);
             // On wide screens (web preview) keep the phone layout centred.
             final w = MediaQuery.sizeOf(context).width;
-            if (w <= 520) return child!;
+            if (w <= 520) return child;
             return ColoredBox(
               color: Brand.black,
               child: Center(
@@ -63,7 +65,7 @@ class CustomerApp extends StatelessWidget {
                     width: 420,
                     child: MediaQuery(
                       data: MediaQuery.of(context).copyWith(size: Size(420, MediaQuery.sizeOf(context).height)),
-                      child: child!,
+                      child: child,
                     ),
                   ),
                 ),
