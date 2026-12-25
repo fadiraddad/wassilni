@@ -124,9 +124,12 @@ jobs:
           # where the web apps are served (the public demo site), e.g. /wassilni-demo/live/
           WEB_BASE: ${{ vars.WEB_BASE_PATH || '/wassilni-demo/live/' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          # map tiles for a live app (Stadia Maps); without it the maps use the public OpenStreetMap server
+          STADIA_API_KEY: ${{ secrets.STADIA_API_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then echo "::error::Project address or key missing"; exit 1; fi
           DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_KEY"
+          if [ -n "$STADIA_API_KEY" ]; then DEFINES="$DEFINES --dart-define=STADIA_API_KEY=$STADIA_API_KEY"; fi
           # push notifications (public Firebase app settings from config/firebase.json)
           FB="$GITHUB_WORKSPACE/config/firebase.json"
           if [ -f "$FB" ] && [ -n "$(jq -r --arg a "$APP" '.apps[$a] // empty' "$FB")" ]; then

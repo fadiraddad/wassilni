@@ -4,8 +4,29 @@ import 'package:latlong2/latlong.dart';
 
 import 'theme.dart';
 
+/// Stadia Maps key, from the build (`--dart-define=STADIA_API_KEY=...`).
+/// Without it the maps use the public OpenStreetMap server, which is fine for
+/// testing but not for a live app with real traffic.
+const _stadiaKey = String.fromEnvironment('STADIA_API_KEY');
+
+/// The map picture under every map in the apps.
+Widget mapTiles(BuildContext context) => _stadiaKey.isEmpty
+    ? TileLayer(
+        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        userAgentPackageName: 'ps.wassilni.app',
+      )
+    : TileLayer(
+        urlTemplate: 'https://tiles.stadiamaps.com/tiles/osm_bright/{z}/{x}/{y}{r}.png?api_key=$_stadiaKey',
+        retinaMode: RetinaMode.isHighDensity(context),
+        userAgentPackageName: 'ps.wassilni.app',
+        maxNativeZoom: 20,
+      );
+
+/// The small credit line the map providers ask for.
+Widget mapAttribution() => SimpleAttributionWidget(
+    source: Text(_stadiaKey.isEmpty ? 'OpenStreetMap' : '© Stadia Maps © OpenMapTiles © OpenStreetMap'));
+
 /// A small map with the captain, the pickup place and the delivery place.
-/// Uses free OpenStreetMap tiles (no key needed).
 class LiveMap extends StatelessWidget {
   const LiveMap({super.key, this.captain, this.pickup, this.dropoff, this.height = 240});
   final LatLng? captain;
@@ -39,16 +60,13 @@ class LiveMap extends StatelessWidget {
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'ps.wassilni.app',
-            ),
+            mapTiles(context),
             MarkerLayer(markers: [
               if (pickup != null) _marker(pickup!, Icons.storefront, Brand.black),
               if (dropoff != null) _marker(dropoff!, Icons.home_rounded, Brand.info),
               if (captain != null) _marker(captain!, Icons.delivery_dining, Brand.orange, size: 46),
             ]),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap')),
+            mapAttribution(),
           ],
         ),
       ),
@@ -100,11 +118,8 @@ class PinMap extends StatelessWidget {
             },
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'ps.wassilni.app',
-            ),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap')),
+            mapTiles(context),
+            mapAttribution(),
           ],
         ),
         // the pin's tip sits on the map centre
@@ -163,10 +178,7 @@ class AreaMap extends StatelessWidget {
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'ps.wassilni.app',
-            ),
+            mapTiles(context),
             MarkerLayer(markers: [
               for (final s in spots)
                 Marker(
@@ -203,7 +215,7 @@ class AreaMap extends StatelessWidget {
                   ),
                 ),
             ]),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap')),
+            mapAttribution(),
           ],
         ),
       ),
