@@ -1,13 +1,15 @@
 # iPhone check for the customer app: builds it the way the App Store needs (without
 # signing, so no Apple account is used) and walks through it on an iPhone simulator.
 # The pictures are saved with the run as «iphone-screenshots».
+# GitHub is often short of Macs and a run takes over an hour, so it starts by itself only
+# when the iPhone project changes. Before publishing a version, start it by hand
+# (Actions → iPhone (customer) → Run workflow), best early in the morning Palestine time.
 name: iPhone (customer)
 
 on:
   pull_request:
     paths:
-      - "apps/customer/**"
-      - "packages/wassilni_core/**"
+      - "apps/customer/ios/**"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
@@ -22,8 +24,8 @@ env:
 jobs:
   build:
     name: iPhone build
-    runs-on: macos-26   # the App Store takes only apps built with Xcode 26 or newer
-    timeout-minutes: 90
+    runs-on: macos-26-intel   # the App Store takes only apps built with Xcode 26 or newer; Intel Macs are easier to get
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: apps/customer
@@ -47,8 +49,8 @@ jobs:
 
   simulator:
     name: Walk through on an iPhone simulator
-    runs-on: macos-26-intel   # the other kind of Mac, so a shortage of one doesn't stop both jobs
-    timeout-minutes: 90
+    runs-on: macos-26-intel
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: apps/customer
