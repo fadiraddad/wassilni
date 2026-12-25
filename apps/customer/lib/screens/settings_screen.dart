@@ -36,6 +36,8 @@ class SettingsScreen extends StatelessWidget {
         item(Icons.notifications_none, tr('الإشعارات'),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()))),
         item(Icons.delete_outline, tr('حذف الحساب'), () => _delete(context), color: Brand.danger),
+        const SizedBox(height: 16),
+        const AppVersionLine(),
       ]),
     );
   }

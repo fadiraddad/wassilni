@@ -667,4 +667,10 @@ const Map<String, (String, String)> translations = {
   'اختار التاني تحت، أو سكّر الشاشة إذا خلصت.': ('בחר את הבא למטה, או סגור את המסך כשסיימת.', 'Pick the next one below, or close this when you\'re done.'),
   'أضف هاد واختار واحد تاني': ('הוסף ובחר עוד אחד', 'Add this and pick another'),
   '{0} (من {1})': ('{0} (מתוך {1})', '{0} (from {1})'),
+  'في نسخة جديدة من التطبيق': ('יש גרסה חדשה לאפליקציה', 'A new version is available'),
+  'حدّث التطبيق عشان توصلك آخر التحسينات.': ('עדכנו את האפליקציה כדי ליהנות מהשיפורים האחרונים.', 'Update the app to get the latest improvements.'),
+  'لازم تحدّث التطبيق عشان تقدر تكمّل وتطلب.': ('צריך לעדכן את האפליקציה כדי להמשיך ולהזמין.', 'Please update the app to continue and place orders.'),
+  'حدّث الآن': ('עדכון עכשיו', 'Update now'),
+  'ما قدرنا نفتح رابط التحديث. جرّب مرة ثانية.': ('לא הצלחנו לפתוח את קישור העדכון. נסו שוב.', 'We couldn\'t open the update link. Please try again.'),
+  'النسخة {0}': ('גרסה {0}', 'Version {0}'),
 };

@@ -38,9 +38,64 @@ class _FormState extends State<_Form> {
   late final _hours = TextEditingController(text: s.workingHours);
   late final _terms = TextEditingController(text: s.termsText);
 
+  late final _minAndroid = TextEditingController(text: _build(s.customerMinBuildAndroid));
+  late final _minIos = TextEditingController(text: _build(s.customerMinBuildIos));
+  late final _urlAndroid = TextEditingController(text: s.customerUpdateUrlAndroid);
+  late final _urlIos = TextEditingController(text: s.customerUpdateUrlIos);
+
+  static String _build(int v) => v == 0 ? '' : '$v';
   static String _n(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : '$v';
 
+  /// The «حدّث التطبيق» fields; false (with a message) when they can't work as written.
+  Future<bool> _readUpdateFields() async {
+    String? problem;
+    int build(TextEditingController c, String phone) {
+      final text = c.text.trim();
+      final v = text.isEmpty ? 0 : int.tryParse(text);
+      if (v == null || v < 0 || v > 2000000000) problem ??= 'رقم نسخة $phone لازم يكون رقم صحيح، مثل 57';
+      return v ?? 0;
+    }
+
+    void link(int build, TextEditingController c, String phone) {
+      final u = Uri.tryParse(c.text.trim());
+      if (build > 0 && (u == null || !u.isScheme('https') || u.host.isEmpty)) {
+        problem ??= 'حط رابط التحديث لـ$phone (بيبدأ بـ https://)';
+      }
+    }
+
+    final android = build(_minAndroid, 'الأندرويد');
+    final ios = build(_minIos, 'الآيفون');
+    link(android, _urlAndroid, 'لأندرويد');
+    link(ios, _urlIos, 'لآيفون');
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem!)));
+      return false;
+    }
+    final before = widget.initial;
+    final changed = !before.customerUpdateRequired ||
+        android != before.customerMinBuildAndroid ||
+        ios != before.customerMinBuildIos;
+    if (s.customerUpdateRequired && (android > 0 || ios > 0) && changed) {
+      final sure = await confirm(context, 'توقيف النسخ القديمة؟',
+          body: [
+            if (android > 0) 'أندرويد: كل نسخة أقل من $android بتوقف.',
+            if (ios > 0) 'آيفون: كل نسخة أقل من $ios بتوقف.',
+            'الزبون ما بيقدر يطلب أو يتابع طلبه لحد ما يحدّث. تأكد إنه النسخة الجديدة نازلة وبتتحمّل من الرابط.',
+          ].join('\n'),
+          ok: 'وقّفها',
+          danger: true);
+      if (!sure) return false;
+    }
+    s
+      ..customerMinBuildAndroid = android
+      ..customerMinBuildIos = ios
+      ..customerUpdateUrlAndroid = _urlAndroid.text.trim()
+      ..customerUpdateUrlIos = _urlIos.text.trim();
+    return true;
+  }
+
   Future<void> _save() async {
+    if (!await _readUpdateFields() || !mounted) return;
     s
       ..platformName = _name.text.trim()
       ..slogan = _slogan.text.trim()
@@ -202,6 +257,27 @@ class _FormState extends State<_Form> {
             ),
             _field(_freeOffers, 'عدد العروض المجانية لكل متجر كل 30 يوم', number: true),
             _field(_newDays, 'المتجر بيضل بصف «جديد في ${Brand.name}» لمدة (يوم)', number: true),
+          ]),
+          _group('تحديث تطبيق الزبون', [
+            const Text(
+                'بتطلع رسالة «في نسخة جديدة من التطبيق» لكل زبون نسخته أقدم من الرقم اللي بتحطه. '
+                'رقم النسخة مكتوب بتطبيق الزبون آخر صفحة «الإعدادات» بين قوسين. اترك الرقم فاضي لإيقاف الرسالة.',
+                style: TextStyle(color: Brand.grey)),
+            const SizedBox(height: 12),
+            FieldsRow(children: [
+              _field(_minAndroid, 'أندرويد: أقل نسخة مقبولة', number: true),
+              _field(_urlAndroid, 'رابط التحديث للأندرويد', helper: 'رابط Google Play'),
+            ]),
+            FieldsRow(children: [
+              _field(_minIos, 'آيفون: أقل نسخة مقبولة', number: true),
+              _field(_urlIos, 'رابط التحديث للآيفون', helper: 'رابط App Store'),
+            ]),
+            SwitchListTile(
+              title: const Text('تحديث إجباري'),
+              subtitle: const Text('مطفي: الزبون بيقدر يختار «لاحقًا» وبنذكّره بعد 3 أيام. شغّال: ما بيقدر يستخدم التطبيق قبل ما يحدّث'),
+              value: s.customerUpdateRequired,
+              onChanged: (v) => setState(() => s.customerUpdateRequired = v),
+            ),
           ]),
           _group('الطلب المعدّل عند تعذر التواصل مع الزبون', [
             const Text(
