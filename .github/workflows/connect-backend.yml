@@ -149,6 +149,11 @@ jobs:
             # every run so a new APK always installs as an update
             flutter build apk --release --build-number "$GITHUB_RUN_NUMBER" $DEFINES
             cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/wassilni-$APP.apk"
+            # Google Play takes an app bundle (.aab), not an APK. Same key: it becomes the upload key.
+            if [ "$APP" = customer ] && [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+              flutter build appbundle --release --build-number "$GITHUB_RUN_NUMBER" $DEFINES
+              cp build/app/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/wassilni-$APP.aab"
+            fi
           else
             flutter build web --release --base-href "$WEB_BASE$APP/" $DEFINES
             (cd build/web && zip -qr "$GITHUB_WORKSPACE/out/wassilni-$APP-web.zip" .)

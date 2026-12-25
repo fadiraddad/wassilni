@@ -259,6 +259,13 @@
 - An active captain can't have his photos deleted: suspend him first, so nobody keeps driving without a checked licence.
 - The licence expiry date stays on the profile (the expired-licence suspension still reads it). If he comes back, he sends new photos from the app.
 
+## Customer app on the App Store and Google Play (2026-12-24)
+- Obada wants the customer app on both stores from the start. The store and captain apps are not part of this.
+- iPhone only (no iPad layout or iPad screenshots), portrait only. Built in GitHub with Xcode 26, which Apple requires; `.github/workflows/ios.yml` checks the build and walks through the app on a simulator. No signing yet: that needs the Apple Developer account.
+- Apple rules handled in the app: a reason text for location, camera and photos; the page before the location question has one button, «متابعة», and can't be skipped (Android keeps «مش هلأ»); the notifications page is hidden on the iPhone while push is off there (`Push.supported`). Build with `BYPASS_PERMISSION_LOCATION_ALWAYS=1`, so the app never asks for location «always».
+- Google Play takes an app bundle: each real build now also makes `wassilni-customer.aab`, signed with the same key as the APK.
+- Still open: the final name and app id (`ps.wassilni…`). They can't change after the first upload, and Firebase is tied to them. iPhone push needs the Apple key (APNs) and an iPhone app in Firebase.
+
 ## A missing add-on (2026-12-24)
 - In «صنف مش متوفر», under each item the store can tick a single add-on («ما في كاشو، الصنف موجود») instead of the whole item. Items and add-ons go to the customer in one request with the new total; approve keeps the item without the add-on (price and add-on list updated), reject cancels the order, the same as missing items.
 - Add-ons are named by order item and add-on name (`removed_addons` on the change request). Offer discounts never applied to add-ons, so taking one off lowers the line by its price × quantity.

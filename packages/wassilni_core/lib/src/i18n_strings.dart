@@ -319,6 +319,7 @@ const Map<String, (String, String)> translations = {
   'خلّيك على اطلاع بطلبك': ('הישאר מעודכן על ההזמנה שלך', 'Stay updated on your order'),
   'بنبعتلك إشعار لما المتجر يقبل طلبك، ولما الكابتن يطلع، ولما يوصل لعندك. وكمان العروض الجديدة.': ('נשלח לך התראה כשהחנות מאשרת את ההזמנה, כשהשליח יוצא וכשהוא מגיע. וגם על מבצעים חדשים.', 'We\'ll notify you when the store accepts your order, when the captain sets off and when they arrive. Plus new offers.'),
   'فعّل الإشعارات': ('הפעל התראות', 'Turn on notifications'),
+  'متابعة': ('המשך', 'Continue'),
   'مش هلأ': ('לא עכשיו', 'Not now'),
   'بدي توصلني العروض والخصومات الجديدة': ('אני רוצה לקבל מבצעים והנחות חדשים', 'I want to get new offers and discounts'),
   'قرأت ووافقت على ': ('קראתי ואני מסכים ל', 'I have read and agree to the '),

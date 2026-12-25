@@ -59,3 +59,7 @@ jobs:
           flutter build apk --release --target-platform android-arm64 \
             --dart-define=FIREBASE_API_KEY=test --dart-define=FIREBASE_PROJECT_ID=test \
             --dart-define=FIREBASE_SENDER_ID=1 --dart-define=FIREBASE_APP_ID=1:1:android:1
+      - name: Build the Google Play file (app bundle)
+        if: matrix.app == 'customer'
+        working-directory: apps/customer
+        run: flutter build appbundle --release

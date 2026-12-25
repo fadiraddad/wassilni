@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:wassilni_core/wassilni_core.dart';
@@ -54,8 +55,16 @@ class OnboardingFlow extends StatefulWidget {
 }
 
 class _OnboardingFlowState extends State<OnboardingFlow> {
+  // Apple refuses a page before the system's location question that can be skipped or
+  // that says «allow» itself, so on the iPhone it only has «متابعة».
+  static final _iPhone = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   int _step = 0;
-  void _next() => setState(() => _step++);
+  void _next() => setState(() {
+        _step++;
+        // no notifications page on an iPhone while push is off there
+        if (_step == 1 && _iPhone && !Push.supported) _step++;
+      });
 
   Future<void> _askLocation() async {
     try {
@@ -79,18 +88,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             icon: Icons.location_on,
             title: tr('خلّينا نعرف وين أنت'),
             body: tr('منستعمل موقعك لنعرض المتاجر القريبة منك، ونوصّل طلبك لباب البيت بالضبط.'),
-            allow: tr('اسمح بالوصول للموقع'),
+            allow: _iPhone ? tr('متابعة') : tr('اسمح بالوصول للموقع'),
             onAllow: _askLocation,
-            onSkip: _next,
+            onSkip: _iPhone ? null : _next,
           ),
         1 => _PermissionPage(
             key: const ValueKey(1),
             icon: Icons.notifications_active,
             title: tr('خلّيك على اطلاع بطلبك'),
             body: tr('بنبعتلك إشعار لما المتجر يقبل طلبك، ولما الكابتن يطلع، ولما يوصل لعندك. وكمان العروض الجديدة.'),
-            allow: tr('فعّل الإشعارات'),
+            allow: _iPhone ? tr('متابعة') : tr('فعّل الإشعارات'),
             onAllow: _next, // the phone asks once you sign in
-            onSkip: _next,
+            onSkip: _iPhone ? null : _next,
           ),
         _ => const _ConsentPage(key: ValueKey(2)),
       },
@@ -106,11 +115,12 @@ class _PermissionPage extends StatelessWidget {
     required this.body,
     required this.allow,
     required this.onAllow,
-    required this.onSkip,
+    this.onSkip,
   });
   final IconData icon;
   final String title, body, allow;
-  final VoidCallback onAllow, onSkip;
+  final VoidCallback onAllow;
+  final VoidCallback? onSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +132,9 @@ class _PermissionPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(onPressed: onSkip, child: Text(tr('مش هلأ'), style: TextStyle(color: Brand.grey))),
+              child: onSkip == null
+                  ? const SizedBox(height: 48)
+                  : TextButton(onPressed: onSkip, child: Text(tr('مش هلأ'), style: TextStyle(color: Brand.grey))),
             ),
             const Spacer(),
             Center(
@@ -181,17 +193,11 @@ class _ConsentPageState extends State<_ConsentPage> {
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Spacer(),
+            // the same white logo as the opening animation
             Center(
-              child: Container(
-                width: 104,
-                height: 104,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
-                child: const Icon(Icons.delivery_dining, size: 68, color: Brand.orange),
-              ),
+              child: Image.asset('assets/logo.png', width: 260, semanticLabel: Brand.name),
             ),
-            const SizedBox(height: 18),
-            const Text(Brand.name,
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 10),
             const Text(Brand.slogan,
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 17, color: Colors.white, fontWeight: FontWeight.w600)),
             const Spacer(flex: 2),

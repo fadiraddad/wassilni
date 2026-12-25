@@ -24,6 +24,9 @@ class PushConfig {
 class Push {
   static bool _started = false;
 
+  /// Phones that can get push notifications.
+  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   /// Put on each app's MaterialApp, so an alert that arrives while the app is
   /// open shows as a bar inside the app (Android shows nothing by itself then).
   static final messenger = GlobalKey<ScaffoldMessengerState>();
@@ -52,7 +55,7 @@ class Push {
   }
 
   static Future<void> start(Backend backend) async {
-    if (_started || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    if (_started || !supported) return;
     if (!PushConfig.enabled || backend.isDemo) return;
     _started = true;
     try {
