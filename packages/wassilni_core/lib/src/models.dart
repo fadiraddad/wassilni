@@ -1286,6 +1286,13 @@ class PlatformSettings {
   String customerUpdateUrlAndroid;
   String customerUpdateUrlIos;
   bool customerUpdateRequired; // true: the app can't be used until it is updated
+  // the same for the store and captain apps (Android only)
+  int storeMinBuildAndroid;
+  String storeUpdateUrlAndroid;
+  bool storeUpdateRequired;
+  int courierMinBuildAndroid;
+  String courierUpdateUrlAndroid;
+  bool courierUpdateRequired;
 
   PlatformSettings({
     this.platformName = Brand.name,
@@ -1322,6 +1329,12 @@ class PlatformSettings {
     this.customerUpdateUrlAndroid = '',
     this.customerUpdateUrlIos = '',
     this.customerUpdateRequired = false,
+    this.storeMinBuildAndroid = 0,
+    this.storeUpdateUrlAndroid = '',
+    this.storeUpdateRequired = false,
+    this.courierMinBuildAndroid = 0,
+    this.courierUpdateUrlAndroid = '',
+    this.courierUpdateRequired = false,
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
@@ -1359,6 +1372,12 @@ class PlatformSettings {
         customerUpdateUrlAndroid: j['customer_update_url_android'] ?? '',
         customerUpdateUrlIos: j['customer_update_url_ios'] ?? '',
         customerUpdateRequired: j['customer_update_required'] ?? false,
+        storeMinBuildAndroid: j['store_min_build_android'] ?? 0,
+        storeUpdateUrlAndroid: j['store_update_url_android'] ?? '',
+        storeUpdateRequired: j['store_update_required'] ?? false,
+        courierMinBuildAndroid: j['courier_min_build_android'] ?? 0,
+        courierUpdateUrlAndroid: j['courier_update_url_android'] ?? '',
+        courierUpdateRequired: j['courier_update_required'] ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -1396,6 +1415,12 @@ class PlatformSettings {
         'customer_update_url_android': customerUpdateUrlAndroid,
         'customer_update_url_ios': customerUpdateUrlIos,
         'customer_update_required': customerUpdateRequired,
+        'store_min_build_android': storeMinBuildAndroid,
+        'store_update_url_android': storeUpdateUrlAndroid,
+        'store_update_required': storeUpdateRequired,
+        'courier_min_build_android': courierMinBuildAndroid,
+        'courier_update_url_android': courierUpdateUrlAndroid,
+        'courier_update_required': courierUpdateRequired,
       };
 
   PlatformSettings copy() => PlatformSettings.fromJson(toJson());

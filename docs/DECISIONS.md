@@ -276,4 +276,9 @@
 - Phones with a lower number see «في نسخة جديدة من التطبيق». By default the customer can pick «لاحقًا» and is reminded after 3 days; «تحديث إجباري» blocks the app until it is updated, for changes that break old versions. Saving a mandatory update asks the admin to confirm.
 - The number is the build number (the GitHub run number of «Connect real backend»), shown in the customer's «الإعدادات» in brackets. Every store build must pass `--build-number`.
 - If the check fails (no internet), the app opens as usual. The web app never asks. In the demo, `?update=1` and `?update=required` show the message.
-- Only versions that contain this code can show it, so it has to be in the first version on the stores. The store and captain apps don't have it.
+- Only versions that contain this code can show it, so it has to be in the first version on the stores. The store and captain apps got it on 2026-12-27, below.
+
+## «حدّث التطبيق» in the store and captain apps (2026-12-27)
+- Same message and settings («إعدادات المنصة» ← «تحديث التطبيقات»), each app with its own build number, link and «تحديث إجباري». Android only, and the link can be the APK's download address.
+- It never interrupts work, even when mandatory: it waits while the store has an order to handle (a scheduled order whose time hasn't come doesn't count) or the captain has an offer or a delivery, and steps aside if one arrives while it is showing.
+- These apps stay open all day, so they also check every hour while open. The build number is at the bottom of the account page.

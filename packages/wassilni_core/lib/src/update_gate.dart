@@ -12,6 +12,9 @@ import 'models.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// Whose version and link to read from the settings.
+enum UpdateApp { customer, store, courier }
+
 /// An update the admin asks this phone to install.
 class AppUpdate {
   const AppUpdate({required this.build, required this.url, required this.required});
@@ -20,23 +23,34 @@ class AppUpdate {
   final bool required;
 
   /// The update for a phone running [installed], or null when there is nothing to ask.
-  static AppUpdate? check(PlatformSettings s, {required TargetPlatform platform, required int? installed}) {
-    final (min, url) = switch (platform) {
-      TargetPlatform.android => (s.customerMinBuildAndroid, s.customerUpdateUrlAndroid),
-      TargetPlatform.iOS => (s.customerMinBuildIos, s.customerUpdateUrlIos),
-      _ => (0, ''),
+  static AppUpdate? check(PlatformSettings s,
+      {required UpdateApp app, required TargetPlatform platform, required int? installed}) {
+    final (min, url, required) = switch ((app, platform)) {
+      (UpdateApp.customer, TargetPlatform.android) =>
+        (s.customerMinBuildAndroid, s.customerUpdateUrlAndroid, s.customerUpdateRequired),
+      (UpdateApp.customer, TargetPlatform.iOS) => (s.customerMinBuildIos, s.customerUpdateUrlIos, s.customerUpdateRequired),
+      (UpdateApp.store, TargetPlatform.android) => (s.storeMinBuildAndroid, s.storeUpdateUrlAndroid, s.storeUpdateRequired),
+      (UpdateApp.courier, TargetPlatform.android) =>
+        (s.courierMinBuildAndroid, s.courierUpdateUrlAndroid, s.courierUpdateRequired),
+      _ => (0, '', false),
     };
     if (installed == null || installed >= min || url.isEmpty) return null;
-    return AppUpdate(build: min, url: url, required: s.customerUpdateRequired);
+    return AppUpdate(build: min, url: url, required: required);
   }
 }
 
-/// Shows «في نسخة جديدة من التطبيق» above the whole customer app when the admin asks for a newer
-/// version. Checks when the app opens and when the customer comes back to it. If the check fails
+/// Shows «في نسخة جديدة من التطبيق» above the whole app when the admin asks for a newer
+/// version. Checks when the app opens and when the person comes back to it. If the check fails
 /// (no internet), the app opens as usual. The web app is always the latest, so it never asks;
 /// the demo shows the message with ?update=1 or ?update=required.
+///
+/// Stores and captains keep their app open all day and must never be stopped in the middle of an
+/// order, so they pass [busy]: the message waits while it is true, steps aside when an order
+/// arrives, and the check repeats while the app stays open.
 class UpdateGate extends StatefulWidget {
-  const UpdateGate({super.key, required this.child});
+  const UpdateGate({super.key, required this.app, this.busy, required this.child});
+  final UpdateApp app;
+  final Future<bool> Function(Backend b)? busy;
   final Widget child;
   @override
   State<UpdateGate> createState() => _UpdateGateState();
@@ -46,10 +60,13 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   static const _laterKey = 'update_later'; // «build|time» of the last «لاحقًا»
   static const _remindAfter = Duration(days: 3);
   static const _checkEvery = Duration(hours: 1);
+  static const _retryWhenBusy = Duration(minutes: 1);
   static const _openingAnimation = Duration(milliseconds: 2800);
 
   AppUpdate? _update;
+  Backend? _backend; // listened to only with [UpdateGate.busy]
   DateTime? _checkedAt;
+  bool _wasBusy = false;
   bool _checking = false;
   bool _linkFailed = false;
 
@@ -61,17 +78,36 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.busy == null) return;
+    final b = BackendScope.read(context);
+    if (b == _backend) return;
+    _backend?.removeListener(_onData);
+    _backend = b..addListener(_onData);
+  }
+
+  @override
   void dispose() {
+    _backend?.removeListener(_onData);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
     // while the message is up, ask again every time: the admin may have changed it
+    if (state == AppLifecycleState.resumed && (_update != null || _checkedAt == null || _due)) unawaited(_check());
+  }
+
+  bool get _due {
     final last = _checkedAt;
-    if (_update != null || last == null || DateTime.now().difference(last) > _checkEvery) unawaited(_check());
+    return last != null && DateTime.now().difference(last) > (_wasBusy ? _retryWhenBusy : _checkEvery);
+  }
+
+  /// Orders changed (or the 15-second refresh): a new order moves the message out of the way.
+  void _onData() {
+    if (_update != null || _due) unawaited(_check());
   }
 
   Future<void> _check({Duration wait = Duration.zero}) async {
@@ -79,8 +115,11 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
     _checking = true;
     try {
       final backend = BackendScope.read(context);
-      final (update, _) = await (_find(backend), Future<void>.delayed(wait)).wait;
+      var (update, _) = await (_find(backend), Future<void>.delayed(wait)).wait;
+      final busy = update != null && widget.busy != null && !backend.isDemo && await widget.busy!(backend);
       if (!mounted) return;
+      if (busy) update = null;
+      _wasBusy = busy;
       _checkedAt = DateTime.now();
       if (update != null && _update == null) FocusManager.instance.primaryFocus?.unfocus();
       setState(() => _update = update);
@@ -99,7 +138,7 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
     }
     if (kIsWeb) return null;
     final installed = int.tryParse((await PackageInfo.fromPlatform()).buildNumber);
-    final update = AppUpdate.check(await b.settings(), platform: defaultTargetPlatform, installed: installed);
+    final update = AppUpdate.check(await b.settings(), app: widget.app, platform: defaultTargetPlatform, installed: installed);
     if (update == null || update.required) return update;
     final later = (await SharedPreferences.getInstance()).getString(_laterKey)?.split('|');
     if (later != null && later.length == 2 && later[0] == '${update.build}') {
@@ -153,7 +192,9 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
       const SizedBox(height: 8),
       Text(
           u.required
-              ? tr('لازم تحدّث التطبيق عشان تقدر تكمّل وتطلب.')
+              ? widget.app == UpdateApp.customer
+                  ? tr('لازم تحدّث التطبيق عشان تقدر تكمّل وتطلب.')
+                  : 'لازم تحدّث التطبيق عشان تقدر تكمّل شغلك.'
               : tr('حدّث التطبيق عشان توصلك آخر التحسينات.'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 15.5, color: Brand.grey)),
@@ -185,7 +226,7 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   }
 }
 
-/// «النسخة 0.1.0 (57)»: the number in brackets is the one the admin writes in «تحديث تطبيق الزبون».
+/// «النسخة 0.1.0 (57)»: the number in brackets is the one the admin writes in «تحديث التطبيقات».
 class AppVersionLine extends StatefulWidget {
   const AppVersionLine({super.key});
   @override

@@ -1300,6 +1300,16 @@ reset role;
 set role anon;
 select pg_temp.check((select customer_min_build_android = 60 and customer_min_build_ios = 0 and customer_update_required
                       from public_settings), 'a guest''s app reads which version is needed');
+select pg_temp.check((select store_min_build_android = 0 and courier_min_build_android = 0 from public_settings),
+                     'the customer''s update does not touch the store and captain apps');
+reset role;
+select pg_temp.as_user(:admin);
+do $$ begin
+  update public.platform_settings set courier_min_build_android = 60 where id;
+  raise exception 'FAILED: captain update asked for without a link';
+exception when check_violation then
+  raise notice 'ok  a captain update needs a link too';
+end $$;
 reset role;
 
 \o

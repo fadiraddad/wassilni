@@ -59,6 +59,8 @@ class AccountTab extends StatelessWidget {
           onTap: () => confirmSignOut(context),
         ),
       ),
+      const SizedBox(height: 12),
+      const AppVersionLine(),
     ]);
   }
 }
