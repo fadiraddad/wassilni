@@ -18,6 +18,7 @@ export 'src/store_hours.dart';
 export 'src/push.dart';
 export 'src/supabase_backend.dart';
 export 'src/theme.dart';
+export 'src/update_gate.dart';
 export 'src/widgets.dart';
 
 // search boxes and Arabic-aware matching

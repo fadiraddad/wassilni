@@ -1280,6 +1280,12 @@ class PlatformSettings {
   bool savedCardsEnabled; // «بطاقاتي» in the customer app, switched by the admin
   bool couponsEnabled; // discount codes at checkout
   bool freeDeliveryEnabled; // stores' free / half-price delivery offers
+  // «حدّث التطبيق» in the customer app: phones with a lower build number see it (0 = off)
+  int customerMinBuildAndroid;
+  int customerMinBuildIos;
+  String customerUpdateUrlAndroid;
+  String customerUpdateUrlIos;
+  bool customerUpdateRequired; // true: the app can't be used until it is updated
 
   PlatformSettings({
     this.platformName = Brand.name,
@@ -1311,6 +1317,11 @@ class PlatformSettings {
     this.savedCardsEnabled = false,
     this.couponsEnabled = false,
     this.freeDeliveryEnabled = false,
+    this.customerMinBuildAndroid = 0,
+    this.customerMinBuildIos = 0,
+    this.customerUpdateUrlAndroid = '',
+    this.customerUpdateUrlIos = '',
+    this.customerUpdateRequired = false,
   });
 
   factory PlatformSettings.fromJson(Map<String, dynamic> j) => PlatformSettings(
@@ -1343,6 +1354,11 @@ class PlatformSettings {
         savedCardsEnabled: j['saved_cards_enabled'] ?? false,
         couponsEnabled: j['coupons_enabled'] ?? false,
         freeDeliveryEnabled: j['free_delivery_enabled'] ?? false,
+        customerMinBuildAndroid: j['customer_min_build_android'] ?? 0,
+        customerMinBuildIos: j['customer_min_build_ios'] ?? 0,
+        customerUpdateUrlAndroid: j['customer_update_url_android'] ?? '',
+        customerUpdateUrlIos: j['customer_update_url_ios'] ?? '',
+        customerUpdateRequired: j['customer_update_required'] ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -1375,6 +1391,11 @@ class PlatformSettings {
         'saved_cards_enabled': savedCardsEnabled,
         'coupons_enabled': couponsEnabled,
         'free_delivery_enabled': freeDeliveryEnabled,
+        'customer_min_build_android': customerMinBuildAndroid,
+        'customer_min_build_ios': customerMinBuildIos,
+        'customer_update_url_android': customerUpdateUrlAndroid,
+        'customer_update_url_ios': customerUpdateUrlIos,
+        'customer_update_required': customerUpdateRequired,
       };
 
   PlatformSettings copy() => PlatformSettings.fromJson(toJson());
