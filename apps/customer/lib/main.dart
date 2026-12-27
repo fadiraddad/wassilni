@@ -52,7 +52,7 @@ class CustomerApp extends StatelessWidget {
           localizationsDelegates: wassilniLocalizations,
           builder: (context, page) {
             // «حدّث التطبيق», above every page
-            final child = UpdateGate(child: page!);
+            final child = UpdateGate(app: UpdateApp.customer, child: page!);
             // On wide screens (web preview) keep the phone layout centred.
             final w = MediaQuery.sizeOf(context).width;
             if (w <= 520) return child;

@@ -44,12 +44,24 @@ class StoreApp extends StatelessWidget {
         locale: wassilniLocale,
         supportedLocales: const [wassilniLocale],
         localizationsDelegates: wassilniLocalizations,
-        builder: phoneFrame,
+        // «حدّث التطبيق», above every page, but never while an order needs the store
+        builder: (context, page) =>
+            phoneFrame(context, UpdateGate(app: UpdateApp.store, busy: _hasOpenOrders, child: page!)),
         home: const _Gate(),
         ),
       ),
     );
   }
+}
+
+/// Orders the store still has to handle. A scheduled order whose time hasn't come doesn't count.
+Future<bool> _hasOpenOrders(Backend b) async {
+  if (b.currentUser?.role != UserRole.storeOwner) return false;
+  for (final s in await b.myStores()) {
+    final orders = await b.storeOrders(s.id);
+    if (orders.any((o) => !o.waitsForSchedule)) return true;
+  }
+  return false;
 }
 
 class _Gate extends StatelessWidget {

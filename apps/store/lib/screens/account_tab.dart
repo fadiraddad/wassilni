@@ -221,6 +221,8 @@ class AccountTab extends StatelessWidget {
           ),
         ]),
       ),
+      const SizedBox(height: 12),
+      const AppVersionLine(),
     ]);
   }
 }

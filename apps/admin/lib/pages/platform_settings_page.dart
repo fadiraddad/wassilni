@@ -43,6 +43,11 @@ class _FormState extends State<_Form> {
   late final _urlAndroid = TextEditingController(text: s.customerUpdateUrlAndroid);
   late final _urlIos = TextEditingController(text: s.customerUpdateUrlIos);
 
+  late final _minStore = TextEditingController(text: _build(s.storeMinBuildAndroid));
+  late final _urlStore = TextEditingController(text: s.storeUpdateUrlAndroid);
+  late final _minCourier = TextEditingController(text: _build(s.courierMinBuildAndroid));
+  late final _urlCourier = TextEditingController(text: s.courierUpdateUrlAndroid);
+
   static String _build(int v) => v == 0 ? '' : '$v';
   static String _n(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : '$v';
 
@@ -67,20 +72,33 @@ class _FormState extends State<_Form> {
     final ios = build(_minIos, 'الآيفون');
     link(android, _urlAndroid, 'لأندرويد');
     link(ios, _urlIos, 'لآيفون');
+    final store = build(_minStore, 'تطبيق المتجر');
+    final courier = build(_minCourier, 'تطبيق الكابتن');
+    link(store, _urlStore, 'تطبيق المتجر');
+    link(courier, _urlCourier, 'تطبيق الكابتن');
     if (problem != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem!)));
       return false;
     }
     final before = widget.initial;
-    final changed = !before.customerUpdateRequired ||
-        android != before.customerMinBuildAndroid ||
-        ios != before.customerMinBuildIos;
-    if (s.customerUpdateRequired && (android > 0 || ios > 0) && changed) {
+    // only what this save starts blocking
+    bool blocks(bool required, int build, bool wasRequired, int oldBuild) =>
+        required && build > 0 && (!wasRequired || build != oldBuild);
+    final blockAndroid =
+        blocks(s.customerUpdateRequired, android, before.customerUpdateRequired, before.customerMinBuildAndroid);
+    final blockIos = blocks(s.customerUpdateRequired, ios, before.customerUpdateRequired, before.customerMinBuildIos);
+    final blockStore = blocks(s.storeUpdateRequired, store, before.storeUpdateRequired, before.storeMinBuildAndroid);
+    final blockCourier =
+        blocks(s.courierUpdateRequired, courier, before.courierUpdateRequired, before.courierMinBuildAndroid);
+    if (blockAndroid || blockIos || blockStore || blockCourier) {
       final sure = await confirm(context, 'توقيف النسخ القديمة؟',
           body: [
-            if (android > 0) 'أندرويد: كل نسخة أقل من $android بتوقف.',
-            if (ios > 0) 'آيفون: كل نسخة أقل من $ios بتوقف.',
-            'الزبون ما بيقدر يطلب أو يتابع طلبه لحد ما يحدّث. تأكد إنه النسخة الجديدة نازلة وبتتحمّل من الرابط.',
+            if (blockAndroid) 'الزبون (أندرويد): كل نسخة أقل من $android بتوقف.',
+            if (blockIos) 'الزبون (آيفون): كل نسخة أقل من $ios بتوقف.',
+            if (blockAndroid || blockIos) 'الزبون ما بيقدر يطلب أو يتابع طلبه لحد ما يحدّث.',
+            if (blockStore) 'المتجر: كل نسخة أقل من $store بتوقف، بعد ما يخلّص طلباته الحالية.',
+            if (blockCourier) 'الكابتن: كل نسخة أقل من $courier بتوقف، بعد ما يخلّص توصيلته.',
+            'تأكد إنه النسخة الجديدة نازلة وبتتحمّل من الرابط.',
           ].join('\n'),
           ok: 'وقّفها',
           danger: true);
@@ -90,7 +108,11 @@ class _FormState extends State<_Form> {
       ..customerMinBuildAndroid = android
       ..customerMinBuildIos = ios
       ..customerUpdateUrlAndroid = _urlAndroid.text.trim()
-      ..customerUpdateUrlIos = _urlIos.text.trim();
+      ..customerUpdateUrlIos = _urlIos.text.trim()
+      ..storeMinBuildAndroid = store
+      ..storeUpdateUrlAndroid = _urlStore.text.trim()
+      ..courierMinBuildAndroid = courier
+      ..courierUpdateUrlAndroid = _urlCourier.text.trim();
     return true;
   }
 
@@ -258,11 +280,14 @@ class _FormState extends State<_Form> {
             _field(_freeOffers, 'عدد العروض المجانية لكل متجر كل 30 يوم', number: true),
             _field(_newDays, 'المتجر بيضل بصف «جديد في ${Brand.name}» لمدة (يوم)', number: true),
           ]),
-          _group('تحديث تطبيق الزبون', [
+          _group('تحديث التطبيقات', [
             const Text(
-                'بتطلع رسالة «في نسخة جديدة من التطبيق» لكل زبون نسخته أقدم من الرقم اللي بتحطه. '
-                'رقم النسخة مكتوب بتطبيق الزبون آخر صفحة «الإعدادات» بين قوسين. اترك الرقم فاضي لإيقاف الرسالة.',
+                'بتطلع رسالة «في نسخة جديدة من التطبيق» لكل واحد نسخته أقدم من الرقم اللي بتحطه. '
+                'رقم النسخة مكتوب بين قوسين: عند الزبون آخر «الإعدادات»، وعند المتجر والكابتن آخر صفحة الحساب. '
+                'اترك الرقم فاضي لإيقاف الرسالة. المتجر والكابتن ما بتطلعلهم وقت ما يكون معهم طلب شغّال.',
                 style: TextStyle(color: Brand.grey)),
+            const SizedBox(height: 16),
+            const Text('تطبيق الزبون', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             FieldsRow(children: [
               _field(_minAndroid, 'أندرويد: أقل نسخة مقبولة', number: true),
@@ -274,9 +299,33 @@ class _FormState extends State<_Form> {
             ]),
             SwitchListTile(
               title: const Text('تحديث إجباري'),
-              subtitle: const Text('مطفي: الزبون بيقدر يختار «لاحقًا» وبنذكّره بعد 3 أيام. شغّال: ما بيقدر يستخدم التطبيق قبل ما يحدّث'),
+              subtitle: const Text('مطفي: بيقدر يختار «لاحقًا» وبنذكّره بعد 3 أيام. شغّال: ما بيقدر يستخدم التطبيق قبل ما يحدّث'),
               value: s.customerUpdateRequired,
               onChanged: (v) => setState(() => s.customerUpdateRequired = v),
+            ),
+            const Divider(height: 28),
+            const Text('تطبيق المتجر', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            FieldsRow(children: [
+              _field(_minStore, 'أندرويد: أقل نسخة مقبولة', number: true),
+              _field(_urlStore, 'رابط التحديث للأندرويد', helper: 'رابط تنزيل ملف APK أو Google Play'),
+            ]),
+            SwitchListTile(
+              title: const Text('تحديث إجباري'),
+              value: s.storeUpdateRequired,
+              onChanged: (v) => setState(() => s.storeUpdateRequired = v),
+            ),
+            const Divider(height: 28),
+            const Text('تطبيق الكابتن', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            FieldsRow(children: [
+              _field(_minCourier, 'أندرويد: أقل نسخة مقبولة', number: true),
+              _field(_urlCourier, 'رابط التحديث للأندرويد', helper: 'رابط تنزيل ملف APK أو Google Play'),
+            ]),
+            SwitchListTile(
+              title: const Text('تحديث إجباري'),
+              value: s.courierUpdateRequired,
+              onChanged: (v) => setState(() => s.courierUpdateRequired = v),
             ),
           ]),
           _group('الطلب المعدّل عند تعذر التواصل مع الزبون', [

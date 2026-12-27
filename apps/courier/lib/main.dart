@@ -36,13 +36,18 @@ class CourierApp extends StatelessWidget {
         locale: wassilniLocale,
         supportedLocales: const [wassilniLocale],
         localizationsDelegates: wassilniLocalizations,
-        builder: phoneFrame,
+        // «حدّث التطبيق», above every page, but never during an offer or a delivery
+        builder: (context, page) =>
+            phoneFrame(context, UpdateGate(app: UpdateApp.courier, busy: _hasTasks, child: page!)),
         home: const _Gate(),
         ),
       ),
     );
   }
 }
+
+Future<bool> _hasTasks(Backend b) async =>
+    b.currentUser?.role == UserRole.courier && (await b.courierTasks()).isNotEmpty;
 
 class _Gate extends StatelessWidget {
   const _Gate();
